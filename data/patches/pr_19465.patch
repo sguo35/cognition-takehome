@@ -1,0 +1,1144 @@
+diff --git a/django/contrib/admin/static/admin/css/base.css b/django/contrib/admin/static/admin/css/base.css
+index 62fe9868b7..79ea073bda 100644
+--- a/django/contrib/admin/static/admin/css/base.css
++++ b/django/contrib/admin/static/admin/css/base.css
+@@ -34,6 +34,10 @@ html[data-theme="light"],
+ 
+     --error-fg: #ba2121;
+ 
++    --message-debug-bg: #efefef;
++    --message-debug-icon: url(../img/icon-debug.svg);
++    --message-info-bg: #ccefff;
++    --message-info-icon: url(../img/icon-info.svg);
+     --message-success-bg: #dfd;
+     --message-success-icon: url(../img/icon-yes.svg);
+     --message-warning-bg: #ffc;
+@@ -642,13 +646,28 @@ ul.messagelist li {
+     margin: 0 0 10px 0;
+     color: var(--body-fg);
+     word-break: break-word;
+-    background-color: var(--message-success-bg);
+-    background-image: var(--message-success-icon);
++    background-color: var(--message-info-bg);
++    background-image: var(--message-info-icon);
+     background-position: 40px 12px;
+     background-repeat: no-repeat;
+     background-size: 16px auto;
+ }
+ 
++ul.messagelist li.debug {
++    background-color: var(--message-debug-bg);
++    background-image: var(--message-debug-icon);
++}
++
++ul.messagelist li.info {
++    background-color: var(--message-info-bg);
++    background-image: var(--message-info-icon);
++}
++
++ul.messagelist li.success {
++    background-color: var(--message-success-bg);
++    background-image: var(--message-success-icon);
++}
++
+ ul.messagelist li.warning {
+     background-color: var(--message-warning-bg);
+     background-image: var(--message-warning-icon);
+diff --git a/django/contrib/admin/static/admin/css/dark_mode.css b/django/contrib/admin/static/admin/css/dark_mode.css
+index 50f11affc0..76cbf170a7 100644
+--- a/django/contrib/admin/static/admin/css/dark_mode.css
++++ b/django/contrib/admin/static/admin/css/dark_mode.css
+@@ -20,6 +20,11 @@
+       --border-color: #353535;
+   
+       --error-fg: #e35f5f;
++
++      --message-debug-bg: #4e4e4e;
++      --message-debug-icon: url(../img/icon-debug-dark.svg);
++      --message-info-bg: #265895;
++      --message-info-icon: url(../img/icon-info-dark.svg);
+       --message-success-bg: #006b1b;
+       --message-success-icon: url(../img/icon-yes-dark.svg);
+       --message-warning-bg: #583305;
+@@ -60,6 +65,11 @@ html[data-theme="dark"] {
+     --border-color: #353535;
+ 
+     --error-fg: #e35f5f;
++
++    --message-debug-bg: #4e4e4e;
++    --message-debug-icon: url(../img/icon-debug-dark.svg);
++    --message-info-bg: #265895;
++    --message-info-icon: url(../img/icon-info-dark.svg);
+     --message-success-bg: #006b1b;
+     --message-success-icon: url(../img/icon-yes-dark.svg);
+     --message-warning-bg: #583305;
+diff --git a/django/contrib/admin/static/admin/img/icon-debug-dark.svg b/django/contrib/admin/static/admin/img/icon-debug-dark.svg
+new file mode 100644
+index 0000000000..ad76594823
+--- /dev/null
++++ b/django/contrib/admin/static/admin/img/icon-debug-dark.svg
+@@ -0,0 +1,9 @@
++<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
++  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc. -->
++  <!--
++    Icon Name: bug
++    Icon Family: classic
++    Icon Style: solid
++  -->
++  <path fill="#bfbfbf" d="M256 0c53 0 96 43 96 96l0 3.6c0 15.7-12.7 28.4-28.4 28.4l-135.1 0c-15.7 0-28.4-12.7-28.4-28.4l0-3.6c0-53 43-96 96-96zM41.4 105.4c12.5-12.5 32.8-12.5 45.3 0l64 64c.7 .7 1.3 1.4 1.9 2.1c14.2-7.3 30.4-11.4 47.5-11.4l112 0c17.1 0 33.2 4.1 47.5 11.4c.6-.7 1.2-1.4 1.9-2.1l64-64c12.5-12.5 32.8-12.5 45.3 0s12.5 32.8 0 45.3l-64 64c-.7 .7-1.4 1.3-2.1 1.9c6.2 12 10.1 25.3 11.1 39.5l64.3 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c0 24.6-5.5 47.8-15.4 68.6c2.2 1.3 4.2 2.9 6 4.8l64 64c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0l-63.1-63.1c-24.5 21.8-55.8 36.2-90.3 39.6L272 240c0-8.8-7.2-16-16-16s-16 7.2-16 16l0 239.2c-34.5-3.4-65.8-17.8-90.3-39.6L86.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l64-64c1.9-1.9 3.9-3.4 6-4.8C101.5 367.8 96 344.6 96 320l-64 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l64.3 0c1.1-14.1 5-27.5 11.1-39.5c-.7-.6-1.4-1.2-2.1-1.9l-64-64c-12.5-12.5-12.5-32.8 0-45.3z" />
++</svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-debug.svg b/django/contrib/admin/static/admin/img/icon-debug.svg
+new file mode 100644
+index 0000000000..c57d9190a7
+--- /dev/null
++++ b/django/contrib/admin/static/admin/img/icon-debug.svg
+@@ -0,0 +1,9 @@
++<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
++  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc. -->
++  <!--
++    Icon Name: bug
++    Icon Family: classic
++    Icon Style: solid
++  -->
++  <path fill="#808080" d="M256 0c53 0 96 43 96 96l0 3.6c0 15.7-12.7 28.4-28.4 28.4l-135.1 0c-15.7 0-28.4-12.7-28.4-28.4l0-3.6c0-53 43-96 96-96zM41.4 105.4c12.5-12.5 32.8-12.5 45.3 0l64 64c.7 .7 1.3 1.4 1.9 2.1c14.2-7.3 30.4-11.4 47.5-11.4l112 0c17.1 0 33.2 4.1 47.5 11.4c.6-.7 1.2-1.4 1.9-2.1l64-64c12.5-12.5 32.8-12.5 45.3 0s12.5 32.8 0 45.3l-64 64c-.7 .7-1.4 1.3-2.1 1.9c6.2 12 10.1 25.3 11.1 39.5l64.3 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-64 0c0 24.6-5.5 47.8-15.4 68.6c2.2 1.3 4.2 2.9 6 4.8l64 64c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0l-63.1-63.1c-24.5 21.8-55.8 36.2-90.3 39.6L272 240c0-8.8-7.2-16-16-16s-16 7.2-16 16l0 239.2c-34.5-3.4-65.8-17.8-90.3-39.6L86.6 502.6c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3l64-64c1.9-1.9 3.9-3.4 6-4.8C101.5 367.8 96 344.6 96 320l-64 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l64.3 0c1.1-14.1 5-27.5 11.1-39.5c-.7-.6-1.4-1.2-2.1-1.9l-64-64c-12.5-12.5-12.5-32.8 0-45.3z" />
++</svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-info-dark.svg b/django/contrib/admin/static/admin/img/icon-info-dark.svg
+new file mode 100644
+index 0000000000..76fc14279c
+--- /dev/null
++++ b/django/contrib/admin/static/admin/img/icon-info-dark.svg
+@@ -0,0 +1,9 @@
++<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
++  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc. -->
++  <!--
++    Icon Name: circle-info
++    Icon Family: classic
++    Icon Style: solid
++  -->
++  <path fill="#63b4eb" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z" />
++</svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-info.svg b/django/contrib/admin/static/admin/img/icon-info.svg
+new file mode 100644
+index 0000000000..0a240ea175
+--- /dev/null
++++ b/django/contrib/admin/static/admin/img/icon-info.svg
+@@ -0,0 +1,9 @@
++<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
++  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc. -->
++  <!--
++    Icon Name: circle-info
++    Icon Family: classic
++    Icon Style: solid
++  -->
++  <path fill="#3f8cc1" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM216 336l24 0 0-64-24 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l48 0c13.3 0 24 10.7 24 24l0 88 8 0c13.3 0 24 10.7 24 24s-10.7 24-24 24l-80 0c-13.3 0-24-10.7-24-24s10.7-24 24-24zm40-208a32 32 0 1 1 0 64 32 32 0 1 1 0-64z" />
++</svg>
+diff --git a/django/contrib/gis/db/backends/mysql/operations.py b/django/contrib/gis/db/backends/mysql/operations.py
+index f838a79da6..8af78d8703 100644
+--- a/django/contrib/gis/db/backends/mysql/operations.py
++++ b/django/contrib/gis/db/backends/mysql/operations.py
+@@ -45,7 +45,6 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+             "bboverlaps": SpatialOperator(func="MBROverlaps"),  # ...
+             "contained": SpatialOperator(func="MBRWithin"),  # ...
+             "contains": SpatialOperator(func="ST_Contains"),
+-            "coveredby": SpatialOperator(func="MBRCoveredBy"),
+             "crosses": SpatialOperator(func="ST_Crosses"),
+             "disjoint": SpatialOperator(func="ST_Disjoint"),
+             "equals": SpatialOperator(func="ST_Equals"),
+@@ -58,10 +57,9 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         }
+         if self.connection.mysql_is_mariadb:
+             operators["relate"] = SpatialOperator(func="ST_Relate")
+-            if self.connection.mysql_version < (12, 0, 1):
+-                del operators["coveredby"]
+         else:
+             operators["covers"] = SpatialOperator(func="MBRCovers")
++            operators["coveredby"] = SpatialOperator(func="MBRCoveredBy")
+         return operators
+ 
+     @cached_property
+@@ -73,10 +71,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+             models.Union,
+         ]
+         is_mariadb = self.connection.mysql_is_mariadb
+-        if is_mariadb:
+-            if self.connection.mysql_version < (12, 0, 1):
+-                disallowed_aggregates.insert(0, models.Collect)
+-        elif self.connection.mysql_version < (8, 0, 24):
++        if is_mariadb or self.connection.mysql_version < (8, 0, 24):
+             disallowed_aggregates.insert(0, models.Collect)
+         return tuple(disallowed_aggregates)
+ 
+@@ -111,8 +106,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         }
+         if self.connection.mysql_is_mariadb:
+             unsupported.remove("PointOnSurface")
+-            if self.connection.mysql_version < (12, 0, 1):
+-                unsupported.update({"GeoHash", "IsValid"})
++            unsupported.update({"GeoHash", "IsValid"})
+         return unsupported
+ 
+     def geo_db_type(self, f):
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 1d25101219..13fe8f01a4 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -1460,29 +1460,6 @@ class MigrationAutodetector:
+         for attr in new_constraint.non_db_attrs:
+             new_kwargs.pop(attr, None)
+ 
+-        # Replace renamed fields if the db_column is preserved.
+-        for (
+-            _,
+-            _,
+-            rem_db_column,
+-            rem_field_name,
+-            _,
+-            _,
+-            field,
+-            field_name,
+-        ) in self.renamed_operations:
+-            if field.db_column and rem_db_column == field.db_column:
+-                new_fields = new_kwargs["fields"]
+-                try:
+-                    new_field_idx = new_fields.index(field_name)
+-                except ValueError:
+-                    continue
+-                new_kwargs["fields"] = tuple(
+-                    new_fields[:new_field_idx]
+-                    + (rem_field_name,)
+-                    + new_fields[new_field_idx + 1 :]
+-                )
+-
+         return (old_path, old_args, old_kwargs) != (new_path, new_args, new_kwargs)
+ 
+     def create_altered_constraints(self):
+diff --git a/django/db/migrations/operations/models.py b/django/db/migrations/operations/models.py
+index 1b241230df..93d5629ebe 100644
+--- a/django/db/migrations/operations/models.py
++++ b/django/db/migrations/operations/models.py
+@@ -346,21 +346,6 @@ class CreateModel(ModelOperation):
+                         },
+                     ),
+                 ]
+-            elif isinstance(operation, AlterConstraint):
+-                options_constraints = [
+-                    constraint
+-                    for constraint in self.options.get("constraints", [])
+-                    if constraint.name != operation.name
+-                ] + [operation.constraint]
+-                return [
+-                    replace(
+-                        self,
+-                        options={
+-                            **self.options,
+-                            "constraints": options_constraints,
+-                        },
+-                    ),
+-                ]
+             elif isinstance(operation, RemoveConstraint):
+                 options_constraints = [
+                     constraint
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 20dbf7cfaa..187349a460 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -10,9 +10,7 @@ all about the internals of models in order to get the information it needs.
+ import copy
+ import difflib
+ import functools
+-import inspect
+ import sys
+-import warnings
+ from collections import Counter, namedtuple
+ from collections.abc import Iterator, Mapping
+ from itertools import chain, count, product
+@@ -44,17 +42,12 @@ from django.db.models.query_utils import (
+ from django.db.models.sql.constants import INNER, LOUTER, ORDER_DIR, SINGLE
+ from django.db.models.sql.datastructures import BaseTable, Empty, Join, MultiJoin
+ from django.db.models.sql.where import AND, OR, ExtraWhere, NothingNode, WhereNode
+-from django.utils.deprecation import RemovedInDjango70Warning
+ from django.utils.functional import cached_property
+ from django.utils.regex_helper import _lazy_re_compile
+ from django.utils.tree import Node
+ 
+ __all__ = ["Query", "RawQuery"]
+ 
+-# RemovedInDjango70Warning: When the deprecation ends, replace with:
+-# Quotation marks ('"`[]), whitespace characters, semicolons, percent signs
+-# or inline SQL comments are forbidden in column aliases.
+-# FORBIDDEN_ALIAS_PATTERN = _lazy_re_compile(r"['`\"\]\[;\s]|%|--|/\*|\*/")
+ # Quotation marks ('"`[]), whitespace characters, semicolons, or inline
+ # SQL comments are forbidden in column aliases.
+ FORBIDDEN_ALIAS_PATTERN = _lazy_re_compile(r"['`\"\]\[;\s]|--|/\*|\*/")
+@@ -1213,23 +1206,9 @@ class Query(BaseExpression):
+         return alias or seen[None]
+ 
+     def check_alias(self, alias):
+-        # RemovedInDjango70Warning: When the deprecation ends, remove.
+-        if "%" in alias:
+-            if "aggregate" in {frame.function for frame in inspect.stack()}:
+-                stacklevel = 5
+-            else:
+-                # annotate() and alias().
+-                stacklevel = 6
+-            warnings.warn(
+-                "Using percent signs in a column alias is deprecated.",
+-                stacklevel=stacklevel,
+-                category=RemovedInDjango70Warning,
+-            )
+         if FORBIDDEN_ALIAS_PATTERN.search(alias):
+             raise ValueError(
+                 "Column aliases cannot contain whitespace characters, quotation marks, "
+-                # RemovedInDjango70Warning: When the deprecation ends, replace with:
+-                # "semicolons, percent signs, or SQL comments."
+                 "semicolons, or SQL comments."
+             )
+ 
+diff --git a/django/template/base.py b/django/template/base.py
+index 121a47d638..140f713add 100644
+--- a/django/template/base.py
++++ b/django/template/base.py
+@@ -852,13 +852,6 @@ class Variable:
+                         "Variables and attributes may "
+                         "not begin with underscores: '%s'" % var
+                     )
+-                # Disallow characters that are allowed in numbers but not in a
+-                # variable name.
+-                for c in ["+", "-"]:
+-                    if c in var:
+-                        raise TemplateSyntaxError(
+-                            "Invalid character ('%s') in variable name: '%s'" % (c, var)
+-                        )
+                 self.lookups = tuple(var.split(VARIABLE_ATTRIBUTE_SEPARATOR))
+ 
+     def resolve(self, context):
+diff --git a/django/test/testcases.py b/django/test/testcases.py
+index d4d61c8fba..8f9ba977a3 100644
+--- a/django/test/testcases.py
++++ b/django/test/testcases.py
+@@ -1582,7 +1582,9 @@ def _deferredSkip(condition, reason, name):
+ def skipIfDBFeature(*features):
+     """Skip a test if a database has at least one of the named features."""
+     return _deferredSkip(
+-        lambda: any(getattr(connection.features, feature) for feature in features),
++        lambda: any(
++            getattr(connection.features, feature, False) for feature in features
++        ),
+         "Database has feature(s) %s" % ", ".join(features),
+         "skipIfDBFeature",
+     )
+@@ -1591,7 +1593,9 @@ def skipIfDBFeature(*features):
+ def skipUnlessDBFeature(*features):
+     """Skip a test unless a database has all the named features."""
+     return _deferredSkip(
+-        lambda: not all(getattr(connection.features, feature) for feature in features),
++        lambda: not all(
++            getattr(connection.features, feature, False) for feature in features
++        ),
+         "Database doesn't support feature(s): %s" % ", ".join(features),
+         "skipUnlessDBFeature",
+     )
+@@ -1600,7 +1604,9 @@ def skipUnlessDBFeature(*features):
+ def skipUnlessAnyDBFeature(*features):
+     """Skip a test unless a database has any of the named features."""
+     return _deferredSkip(
+-        lambda: not any(getattr(connection.features, feature) for feature in features),
++        lambda: not any(
++            getattr(connection.features, feature, False) for feature in features
++        ),
+         "Database doesn't support any of the feature(s): %s" % ", ".join(features),
+         "skipUnlessAnyDBFeature",
+     )
+diff --git a/docs/faq/install.txt b/docs/faq/install.txt
+index 8b2aceab74..b483d30f5e 100644
+--- a/docs/faq/install.txt
++++ b/docs/faq/install.txt
+@@ -58,10 +58,7 @@ Django version Python versions
+ ============== ===============
+ 
+ For each version of Python, only the latest micro release (A.B.C) is officially
+-supported. Python versions that have reached end-of-life are no longer
+-maintained by the Python project and therefore should not be used with Django.
+-
+-You can find the latest supported micro version for each series on the `Python
++supported. You can find the latest micro version for each series on the `Python
+ download page <https://www.python.org/downloads/>`_.
+ 
+ We will support a Python version up to and including the first Django LTS
+diff --git a/docs/internals/deprecation.txt b/docs/internals/deprecation.txt
+index fb37d43849..e6db513dae 100644
+--- a/docs/internals/deprecation.txt
++++ b/docs/internals/deprecation.txt
+@@ -28,9 +28,6 @@ details on these changes.
+ 
+ * The ``URLIZE_ASSUME_HTTPS`` transitional setting will be removed.
+ 
+-* Using a percent sign in a column alias or annotation will raise
+-  ``ValueError``.
+-
+ * Support for setting the ``ADMINS`` or ``MANAGERS`` settings to a list of
+   (name, address) tuples will be removed.
+ 
+diff --git a/docs/internals/security.txt b/docs/internals/security.txt
+index 567446c30e..b0798d052e 100644
+--- a/docs/internals/security.txt
++++ b/docs/internals/security.txt
+@@ -55,17 +55,6 @@ set up, run, and reproduce the issue.
+ 
+ Please do not attach screenshots of code.
+ 
+-Use supported versions of dependencies
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-Django only :ref:`officially supports <faq-python-version-support>` the latest
+-micro release (A.B.C) of Python. Vulnerabilities must be reproducible when all
+-relevant dependencies (not limited to Python) are at supported versions.
+-
+-For example, vulnerabilities that only occur when Django is run on a version of
+-Python that is no longer receiving security updates ("end-of-life") are **not
+-considered valid**, even if that version is listed as supported by Django.
+-
+ User input must be sanitized
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+diff --git a/docs/ref/contrib/gis/db-api.txt b/docs/ref/contrib/gis/db-api.txt
+index 5ce009e9bb..ee365b9320 100644
+--- a/docs/ref/contrib/gis/db-api.txt
++++ b/docs/ref/contrib/gis/db-api.txt
+@@ -339,42 +339,42 @@ divided into the three categories described in the :ref:`raster lookup details
+ <spatial-lookup-raster>`: native support ``N``, bilateral native support ``B``,
+ and geometry conversion support ``C``.
+ 
+-=================================  =========  ======== ============ ============ ========== ========
+-Lookup Type                        PostGIS    Oracle   MariaDB      MySQL [#]_   SpatiaLite PGRaster
+-=================================  =========  ======== ============ ============ ========== ========
+-:lookup:`bbcontains`               X                   X            X            X          N
+-:lookup:`bboverlaps`               X                   X            X            X          N
+-:lookup:`contained`                X                   X            X            X          N
+-:lookup:`contains <gis-contains>`  X          X        X            X            X          B
+-:lookup:`contains_properly`        X                                                        B
+-:lookup:`coveredby`                X          X        X (≥ 12.0.1) X            X          B
+-:lookup:`covers`                   X          X                     X            X          B
+-:lookup:`crosses`                  X                   X            X            X          C
+-:lookup:`disjoint`                 X          X        X            X            X          B
+-:lookup:`distance_gt`              X          X        X            X            X          N
+-:lookup:`distance_gte`             X          X        X            X            X          N
+-:lookup:`distance_lt`              X          X        X            X            X          N
+-:lookup:`distance_lte`             X          X        X            X            X          N
+-:lookup:`dwithin`                  X          X                                  X          B
+-:lookup:`equals`                   X          X        X            X            X          C
+-:lookup:`exact <same_as>`          X          X        X            X            X          B
+-:lookup:`intersects`               X          X        X            X            X          B
++=================================  =========  ======== ========== ============ ========== ========
++Lookup Type                        PostGIS    Oracle   MariaDB    MySQL [#]_   SpatiaLite PGRaster
++=================================  =========  ======== ========== ============ ========== ========
++:lookup:`bbcontains`               X                   X          X            X          N
++:lookup:`bboverlaps`               X                   X          X            X          N
++:lookup:`contained`                X                   X          X            X          N
++:lookup:`contains <gis-contains>`  X          X        X          X            X          B
++:lookup:`contains_properly`        X                                                      B
++:lookup:`coveredby`                X          X                   X            X          B
++:lookup:`covers`                   X          X                   X            X          B
++:lookup:`crosses`                  X                   X          X            X          C
++:lookup:`disjoint`                 X          X        X          X            X          B
++:lookup:`distance_gt`              X          X        X          X            X          N
++:lookup:`distance_gte`             X          X        X          X            X          N
++:lookup:`distance_lt`              X          X        X          X            X          N
++:lookup:`distance_lte`             X          X        X          X            X          N
++:lookup:`dwithin`                  X          X                                X          B
++:lookup:`equals`                   X          X        X          X            X          C
++:lookup:`exact <same_as>`          X          X        X          X            X          B
++:lookup:`intersects`               X          X        X          X            X          B
+ :lookup:`isempty`                  X
+-:lookup:`isvalid`                  X          X        X (≥ 12.0.1) X            X
+-:lookup:`overlaps`                 X          X        X            X            X          B
+-:lookup:`relate`                   X          X        X                         X          C
+-:lookup:`same_as`                  X          X        X            X            X          B
+-:lookup:`touches`                  X          X        X            X            X          B
+-:lookup:`within`                   X          X        X            X            X          B
+-:lookup:`left`                     X                                                        C
+-:lookup:`right`                    X                                                        C
+-:lookup:`overlaps_left`            X                                                        B
+-:lookup:`overlaps_right`           X                                                        B
+-:lookup:`overlaps_above`           X                                                        C
+-:lookup:`overlaps_below`           X                                                        C
+-:lookup:`strictly_above`           X                                                        C
+-:lookup:`strictly_below`           X                                                        C
+-=================================  =========  ======== ============ ============ ========== ========
++:lookup:`isvalid`                  X          X                   X            X
++:lookup:`overlaps`                 X          X        X          X            X          B
++:lookup:`relate`                   X          X        X                       X          C
++:lookup:`same_as`                  X          X        X          X            X          B
++:lookup:`touches`                  X          X        X          X            X          B
++:lookup:`within`                   X          X        X          X            X          B
++:lookup:`left`                     X                                                      C
++:lookup:`right`                    X                                                      C
++:lookup:`overlaps_left`            X                                                      B
++:lookup:`overlaps_right`           X                                                      B
++:lookup:`overlaps_above`           X                                                      C
++:lookup:`overlaps_below`           X                                                      C
++:lookup:`strictly_above`           X                                                      C
++:lookup:`strictly_below`           X                                                      C
++=================================  =========  ======== ========== ============ ========== ========
+ 
+ .. _database-functions-compatibility:
+ 
+@@ -406,11 +406,11 @@ Function                              PostGIS  Oracle         MariaDB      MySQL
+ :class:`ForcePolygonCW`               X                                                X
+ :class:`FromWKB`                      X        X              X            X           X
+ :class:`FromWKT`                      X        X              X            X           X
+-:class:`GeoHash`                      X                       X (≥ 12.0.1) X           X (LWGEOM/RTTOPO)
++:class:`GeoHash`                      X                                    X           X (LWGEOM/RTTOPO)
+ :class:`GeometryDistance`             X
+ :class:`Intersection`                 X        X              X            X           X
+ :class:`IsEmpty`                      X
+-:class:`IsValid`                      X        X              X (≥ 12.0.1) X           X
++:class:`IsValid`                      X        X                           X           X
+ :class:`Length`                       X        X              X            X           X
+ :class:`LineLocatePoint`              X                                                X
+ :class:`MakeValid`                    X                                                X (LWGEOM/RTTOPO)
+@@ -433,19 +433,20 @@ Aggregate Functions
+ -------------------
+ 
+ The following table provides a summary of what GIS-specific aggregate functions
+-are available on each spatial backend.
++are available on each spatial backend. Please note that MariaDB does not
++support any of these aggregates, and is thus excluded from the table.
+ 
+ .. currentmodule:: django.contrib.gis.db.models
+ 
+-=======================  =======  ====== ============ ============  ==========
+-Aggregate                PostGIS  Oracle MariaDB      MySQL         SpatiaLite
+-=======================  =======  ====== ============ ============  ==========
+-:class:`Collect`         X               X (≥ 12.0.1) X (≥ 8.0.24)  X
+-:class:`Extent`          X        X                                 X
++=======================  =======  ======  ============  ==========
++Aggregate                PostGIS  Oracle  MySQL         SpatiaLite
++=======================  =======  ======  ============  ==========
++:class:`Collect`         X                X (≥ 8.0.24)  X
++:class:`Extent`          X        X                     X
+ :class:`Extent3D`        X
+-:class:`MakeLine`        X                                          X
+-:class:`Union`           X        X                                 X
+-=======================  =======  ====== ============ ============  ==========
++:class:`MakeLine`        X                              X
++:class:`Union`           X        X                     X
++=======================  =======  ======  ============  ==========
+ 
+ .. rubric:: Footnotes
+ .. [#fnwkt] *See* Open Geospatial Consortium, Inc., `OpenGIS Simple Feature Specification For SQL <https://portal.ogc.org/files/?artifact_id=829>`_, Document 99-049 (May 5, 1999), at  Ch. 3.2.5, p. 3-11 (SQL Textual Representation of Geometry).
+diff --git a/docs/ref/contrib/gis/functions.txt b/docs/ref/contrib/gis/functions.txt
+index f9939c5e63..3133e89b59 100644
+--- a/docs/ref/contrib/gis/functions.txt
++++ b/docs/ref/contrib/gis/functions.txt
+@@ -589,7 +589,7 @@ Example:
+ 
+ .. class:: GeoHash(expression, precision=None, **extra)
+ 
+-*Availability*: MariaDB, `MySQL
++*Availability*: `MySQL
+ <https://dev.mysql.com/doc/refman/en/spatial-geohash-functions.html#function_st-geohash>`__,
+ `PostGIS <https://postgis.net/docs/ST_GeoHash.html>`__, SpatiaLite
+ (LWGEOM/RTTOPO)
+@@ -602,10 +602,6 @@ result.
+ 
+ __ https://en.wikipedia.org/wiki/Geohash
+ 
+-.. versionchanged:: 6.0
+-
+-    MariaDB 12.0.1+ support was added.
+-
+ Miscellaneous
+ =============
+ 
+@@ -624,17 +620,13 @@ geometry. Returns ``True`` if its value is empty and ``False`` otherwise.
+ 
+ .. class:: IsValid(expr)
+ 
+-*Availability*: MariaDB, `MySQL
++*Availability*: `MySQL
+ <https://dev.mysql.com/doc/refman/en/spatial-convenience-functions.html#function_st-isvalid>`__,
+ `PostGIS <https://postgis.net/docs/ST_IsValid.html>`__, Oracle, SpatiaLite
+ 
+ Accepts a geographic field or expression and tests if the value is well formed.
+ Returns ``True`` if its value is a valid geometry and ``False`` otherwise.
+ 
+-.. versionchanged:: 6.0
+-
+-    MariaDB 12.0.1+ support was added.
+-
+ ``MemSize``
+ -----------
+ 
+diff --git a/docs/ref/contrib/gis/geoquerysets.txt b/docs/ref/contrib/gis/geoquerysets.txt
+index 0231ce6af8..5881eb0a85 100644
+--- a/docs/ref/contrib/gis/geoquerysets.txt
++++ b/docs/ref/contrib/gis/geoquerysets.txt
+@@ -183,7 +183,7 @@ PostGIS     ``ST_ContainsProperly(poly, geom)``
+ -------------
+ 
+ *Availability*: `PostGIS <https://postgis.net/docs/ST_CoveredBy.html>`__,
+-Oracle, MariaDB, MySQL, PGRaster (Bilateral), SpatiaLite
++Oracle, MySQL, PGRaster (Bilateral), SpatiaLite
+ 
+ Tests if no point in the geometry field is outside the lookup geometry.
+ [#fncovers]_
+@@ -197,7 +197,6 @@ Backend     SQL Equivalent
+ ==========  =============================
+ PostGIS     ``ST_CoveredBy(poly, geom)``
+ Oracle      ``SDO_COVEREDBY(poly, geom)``
+-MariaDB     ``MBRCoveredBy(poly, geom)``
+ MySQL       ``MBRCoveredBy(poly, geom)``
+ SpatiaLite  ``CoveredBy(poly, geom)``
+ ==========  =============================
+@@ -206,10 +205,6 @@ SpatiaLite  ``CoveredBy(poly, geom)``
+ 
+     MySQL support was added.
+ 
+-.. versionchanged:: 6.0
+-
+-    MariaDB 12.0.1+ support was added.
+-
+ .. fieldlookup:: covers
+ 
+ ``covers``
+@@ -379,8 +374,8 @@ Example::
+ ``isvalid``
+ -----------
+ 
+-*Availability*: MariaDB, MySQL,
+-`PostGIS <https://postgis.net/docs/ST_IsValid.html>`__, Oracle, SpatiaLite
++*Availability*: MySQL, `PostGIS <https://postgis.net/docs/ST_IsValid.html>`__,
++Oracle, SpatiaLite
+ 
+ Tests if the geometry is valid.
+ 
+@@ -388,16 +383,12 @@ Example::
+ 
+     Zipcode.objects.filter(poly__isvalid=True)
+ 
+-===================================  ================================================================
+-Backend                              SQL Equivalent
+-===================================  ================================================================
+-MariaDB, MySQL, PostGIS, SpatiaLite  ``ST_IsValid(poly)``
+-Oracle                               ``SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT(poly, 0.05) = 'TRUE'``
+-===================================  ================================================================
+-
+-.. versionchanged:: 6.0
+-
+-    MariaDB 12.0.1+ support was added.
++==========================  ================================================================
++Backend                     SQL Equivalent
++==========================  ================================================================
++MySQL, PostGIS, SpatiaLite  ``ST_IsValid(poly)``
++Oracle                      ``SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT(poly, 0.05) = 'TRUE'``
++==========================  ================================================================
+ 
+ .. fieldlookup:: overlaps
+ 
+@@ -889,8 +880,8 @@ Example:
+ 
+ .. class:: Collect(geo_field, filter=None)
+ 
+-*Availability*: `PostGIS <https://postgis.net/docs/ST_Collect.html>`__,
+-MariaDB, MySQL, SpatiaLite
++*Availability*: `PostGIS <https://postgis.net/docs/ST_Collect.html>`__, MySQL,
++SpatiaLite
+ 
+ Returns a ``GEOMETRYCOLLECTION`` or a ``MULTI`` geometry object from the geometry
+ column. This is analogous to a simplified version of the :class:`Union`
+@@ -898,10 +889,6 @@ aggregate, except it can be several orders of magnitude faster than performing
+ a union because it rolls up geometries into a collection or multi object, not
+ caring about dissolving boundaries.
+ 
+-.. versionchanged:: 6.0
+-
+-    MariaDB 12.0.1+ support was added.
+-
+ ``Extent``
+ ~~~~~~~~~~
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index e653884163..6f87eafcd7 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -76,12 +76,6 @@ Minor features
+ * The new :attr:`.BaseGeometryWidget.base_layer` attribute allows specifying a
+   JavaScript map base layer, enabling customization of map tile providers.
+ 
+-* :lookup:`coveredby` and :lookup:`isvalid` lookups,
+-  :class:`~django.contrib.gis.db.models.Collect` aggregation, and
+-  :class:`~django.contrib.gis.db.models.functions.GeoHash` and
+-  :class:`~django.contrib.gis.db.models.functions.IsValid` database functions
+-  are now supported on MariaDB 12.0.1+.
+-
+ :mod:`django.contrib.messages`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+@@ -348,6 +342,13 @@ Miscellaneous
+   or their templates, you may need to :ref:`update them
+   <geometry-widgets-customization>` to match the new layout.
+ 
++* Message levels ``messages.DEBUG`` and ``messages.INFO`` now have distinct
++  icons and CSS styling in the admin. Previously, these used the same icon and
++  styling as the ``messages.SUCCESS`` level. Since
++  :meth:`.ModelAdmin.message_user` uses the ``messages.INFO`` level by default,
++  set the level to ``messages.SUCCESS`` to retain the previous icon and
++  styling.
++
+ .. _deprecated-features-6.0:
+ 
+ Features deprecated in 6.0
+@@ -381,8 +382,6 @@ Miscellaneous
+   ``per_page`` argument of :class:`django.core.paginator.Paginator` and
+   :class:`django.core.paginator.AsyncPaginator` is deprecated.
+ 
+-* Using a percent sign in a column alias or annotation is deprecated.
+-
+ Features removed in 6.0
+ =======================
+ 
+diff --git a/tests/annotations/tests.py b/tests/annotations/tests.py
+index eb077fcb57..6c0d7b668c 100644
+--- a/tests/annotations/tests.py
++++ b/tests/annotations/tests.py
+@@ -39,7 +39,6 @@ from django.db.models.functions import (
+ from django.db.models.sql.query import get_field_names_from_opts
+ from django.test import TestCase, skipUnlessDBFeature
+ from django.test.utils import register_lookup
+-from django.utils.deprecation import RemovedInDjango70Warning
+ 
+ from .models import (
+     Author,
+@@ -1158,11 +1157,6 @@ class NonAggregateAnnotationTestCase(TestCase):
+ 
+     def test_alias_sql_injection(self):
+         crafted_alias = """injected_name" from "annotations_book"; --"""
+-        # RemovedInDjango70Warning: When the deprecation ends, replace with:
+-        # msg = (
+-        #    "Column aliases cannot contain whitespace characters, quotation marks, "
+-        #    "semicolons, percent signs, or SQL comments."
+-        # )
+         msg = (
+             "Column aliases cannot contain whitespace characters, quotation marks, "
+             "semicolons, or SQL comments."
+@@ -1182,17 +1176,10 @@ class NonAggregateAnnotationTestCase(TestCase):
+             "ali/*as",
+             "alias*/",
+             "alias;",
+-            # RemovedInDjango70Warning: When the deprecation ends, add this case.
+-            # "alias%",
+             # [] are used by MSSQL.
+             "alias[",
+             "alias]",
+         ]
+-        # RemovedInDjango70Warning: When the deprecation ends, replace with:
+-        # msg = (
+-        #    "Column aliases cannot contain whitespace characters, quotation marks, "
+-        #    "semicolons, percent signs, or SQL comments."
+-        # )
+         msg = (
+             "Column aliases cannot contain whitespace characters, quotation marks, "
+             "semicolons, or SQL comments."
+@@ -1202,11 +1189,6 @@ class NonAggregateAnnotationTestCase(TestCase):
+                 with self.assertRaisesMessage(ValueError, msg):
+                     Book.objects.annotate(**{crafted_alias: Value(1)})
+ 
+-    def test_alias_containing_percent_sign_deprecation(self):
+-        msg = "Using percent signs in a column alias is deprecated."
+-        with self.assertRaisesMessage(RemovedInDjango70Warning, msg):
+-            Book.objects.annotate(**{"alias%": Value(1)})
+-
+     @skipUnless(connection.vendor == "postgresql", "PostgreSQL tests")
+     @skipUnlessDBFeature("supports_json_field")
+     def test_set_returning_functions(self):
+@@ -1494,11 +1476,6 @@ class AliasTests(TestCase):
+ 
+     def test_alias_sql_injection(self):
+         crafted_alias = """injected_name" from "annotations_book"; --"""
+-        # RemovedInDjango70Warning: When the deprecation ends, replace with:
+-        # msg = (
+-        #    "Column aliases cannot contain whitespace characters, quotation marks, "
+-        #    "semicolons, percent signs, or SQL comments."
+-        # )
+         msg = (
+             "Column aliases cannot contain whitespace characters, quotation marks, "
+             "semicolons, or SQL comments."
+diff --git a/tests/gis_tests/relatedapp/tests.py b/tests/gis_tests/relatedapp/tests.py
+index 2db635b0c0..303d357705 100644
+--- a/tests/gis_tests/relatedapp/tests.py
++++ b/tests/gis_tests/relatedapp/tests.py
+@@ -346,12 +346,9 @@ class RelatedGeoModelTest(TestCase):
+             )
+         )
+         city = qs.get(name="Aurora")
+-        if connection.ops.mariadb:
+-            self.assertIsNone(city.parcel_centroid)
+-        else:
+-            self.assertIsInstance(city.parcel_centroid, Point)
+-            self.assertAlmostEqual(city.parcel_centroid[0], 3.2128, 4)
+-            self.assertAlmostEqual(city.parcel_centroid[1], 1.5, 4)
++        self.assertIsInstance(city.parcel_centroid, Point)
++        self.assertAlmostEqual(city.parcel_centroid[0], 3.2128, 4)
++        self.assertAlmostEqual(city.parcel_centroid[1], 1.5, 4)
+ 
+     @skipUnlessDBFeature("supports_make_line_aggr")
+     def test_make_line_filter(self):
+diff --git a/tests/migrations/test_autodetector.py b/tests/migrations/test_autodetector.py
+index 11f7d1e801..ac725d317e 100644
+--- a/tests/migrations/test_autodetector.py
++++ b/tests/migrations/test_autodetector.py
+@@ -2078,186 +2078,6 @@ class AutodetectorTests(BaseAutodetectorTests):
+             new_name="renamed_foo",
+         )
+ 
+-    def test_rename_field_preserve_db_column_preserve_constraint(self):
+-        """
+-        Renaming a field that already had a db_column attribute and a constraint
+-        generates two no-op operations: RenameField and AlterConstraint.
+-        """
+-        before = [
+-            ModelState(
+-                "app",
+-                "Foo",
+-                [
+-                    ("id", models.AutoField(primary_key=True)),
+-                    ("field", models.IntegerField(db_column="full_field1_name")),
+-                    ("field2", models.IntegerField()),
+-                ],
+-                options={
+-                    "constraints": [
+-                        models.UniqueConstraint(
+-                            fields=["field", "field2"],
+-                            name="unique_field",
+-                        ),
+-                    ],
+-                },
+-            ),
+-        ]
+-        after = [
+-            ModelState(
+-                "app",
+-                "Foo",
+-                [
+-                    ("id", models.AutoField(primary_key=True)),
+-                    (
+-                        "full_field1_name",
+-                        models.IntegerField(db_column="full_field1_name"),
+-                    ),
+-                    (
+-                        "field2",
+-                        models.IntegerField(),
+-                    ),
+-                ],
+-                options={
+-                    "constraints": [
+-                        models.UniqueConstraint(
+-                            fields=["full_field1_name", "field2"],
+-                            name="unique_field",
+-                        ),
+-                    ],
+-                },
+-            ),
+-        ]
+-        changes = self.get_changes(
+-            before, after, MigrationQuestioner({"ask_rename": True})
+-        )
+-        self.assertNumberMigrations(changes, "app", 1)
+-        self.assertOperationTypes(changes, "app", 0, ["RenameField", "AlterConstraint"])
+-        self.assertOperationAttributes(
+-            changes,
+-            "app",
+-            0,
+-            1,
+-            model_name="foo",
+-            name="unique_field",
+-        )
+-        self.assertEqual(
+-            changes["app"][0].operations[1].deconstruct(),
+-            (
+-                "AlterConstraint",
+-                [],
+-                {
+-                    "constraint": after[0].options["constraints"][0],
+-                    "model_name": "foo",
+-                    "name": "unique_field",
+-                },
+-            ),
+-        )
+-
+-    def test_rename_field_without_db_column_recreate_constraint(self):
+-        """Renaming a field without given db_column recreates a constraint."""
+-        before = [
+-            ModelState(
+-                "app",
+-                "Foo",
+-                [
+-                    ("id", models.AutoField(primary_key=True)),
+-                    ("field", models.IntegerField()),
+-                ],
+-                options={
+-                    "constraints": [
+-                        models.UniqueConstraint(
+-                            fields=["field"],
+-                            name="unique_field",
+-                        ),
+-                    ],
+-                },
+-            ),
+-        ]
+-        after = [
+-            ModelState(
+-                "app",
+-                "Foo",
+-                [
+-                    ("id", models.AutoField(primary_key=True)),
+-                    (
+-                        "full_field1_name",
+-                        models.IntegerField(),
+-                    ),
+-                ],
+-                options={
+-                    "constraints": [
+-                        models.UniqueConstraint(
+-                            fields=["full_field1_name"],
+-                            name="unique_field",
+-                        ),
+-                    ],
+-                },
+-            ),
+-        ]
+-        changes = self.get_changes(
+-            before, after, MigrationQuestioner({"ask_rename": True})
+-        )
+-        self.assertNumberMigrations(changes, "app", 1)
+-        self.assertOperationTypes(
+-            changes, "app", 0, ["RemoveConstraint", "RenameField", "AddConstraint"]
+-        )
+-
+-    def test_rename_field_preserve_db_column_recreate_constraint(self):
+-        """Removing a field from the constraint triggers recreation."""
+-        before = [
+-            ModelState(
+-                "app",
+-                "Foo",
+-                [
+-                    ("id", models.AutoField(primary_key=True)),
+-                    ("field1", models.IntegerField(db_column="field1")),
+-                    ("field2", models.IntegerField(db_column="field2")),
+-                ],
+-                options={
+-                    "constraints": [
+-                        models.UniqueConstraint(
+-                            fields=["field1", "field2"],
+-                            name="unique_fields",
+-                        ),
+-                    ],
+-                },
+-            ),
+-        ]
+-        after = [
+-            ModelState(
+-                "app",
+-                "Foo",
+-                [
+-                    ("id", models.AutoField(primary_key=True)),
+-                    ("renamed_field1", models.IntegerField(db_column="field1")),
+-                    ("renamed_field2", models.IntegerField(db_column="field2")),
+-                ],
+-                options={
+-                    "constraints": [
+-                        models.UniqueConstraint(
+-                            fields=["renamed_field1"],
+-                            name="unique_fields",
+-                        ),
+-                    ],
+-                },
+-            ),
+-        ]
+-        changes = self.get_changes(
+-            before, after, MigrationQuestioner({"ask_rename": True})
+-        )
+-        self.assertNumberMigrations(changes, "app", 1)
+-        self.assertOperationTypes(
+-            changes,
+-            "app",
+-            0,
+-            [
+-                "RemoveConstraint",
+-                "RenameField",
+-                "RenameField",
+-                "AddConstraint",
+-            ],
+-        )
+-
+     def test_rename_field_with_renamed_model(self):
+         changes = self.get_changes(
+             [self.author_name],
+diff --git a/tests/migrations/test_optimizer.py b/tests/migrations/test_optimizer.py
+index 195a74072a..a871e67a45 100644
+--- a/tests/migrations/test_optimizer.py
++++ b/tests/migrations/test_optimizer.py
+@@ -1434,54 +1434,6 @@ class OptimizerTests(OptimizerTestBase):
+             ],
+         )
+ 
+-    def test_create_model_alter_constraint(self):
+-        original_constraint = models.CheckConstraint(
+-            condition=models.Q(weight__gt=0), name="pony_weight_gt_0"
+-        )
+-        altered_constraint = models.CheckConstraint(
+-            condition=models.Q(weight__gt=0),
+-            name="pony_weight_gt_0",
+-            violation_error_message="incorrect weight",
+-        )
+-        self.assertOptimizesTo(
+-            [
+-                migrations.CreateModel(
+-                    name="Pony",
+-                    fields=[
+-                        ("weight", models.IntegerField()),
+-                    ],
+-                    options={
+-                        "constraints": [
+-                            original_constraint,
+-                            models.UniqueConstraint(
+-                                "weight", name="pony_weight_unique"
+-                            ),
+-                        ],
+-                    },
+-                ),
+-                migrations.AlterConstraint(
+-                    "Pony", "pony_weight_gt_0", altered_constraint
+-                ),
+-            ],
+-            [
+-                migrations.CreateModel(
+-                    name="Pony",
+-                    fields=[
+-                        ("weight", models.IntegerField()),
+-                    ],
+-                    options={
+-                        "constraints": [
+-                            models.UniqueConstraint(
+-                                "weight",
+-                                name="pony_weight_unique",
+-                            ),
+-                            altered_constraint,
+-                        ]
+-                    },
+-                ),
+-            ],
+-        )
+-
+     def test_create_model_remove_constraint(self):
+         self.assertOptimizesTo(
+             [
+diff --git a/tests/template_tests/test_base.py b/tests/template_tests/test_base.py
+index 33a200c362..6457d4d4e6 100644
+--- a/tests/template_tests/test_base.py
++++ b/tests/template_tests/test_base.py
+@@ -78,6 +78,9 @@ class VariableTests(SimpleTestCase):
+ 
+     def test_nonliterals(self):
+         """Variable names that aren't resolved as literals."""
+-        for var in ["inf", "infinity", "iNFiniTy", "nan"]:
++        var_names = []
++        for var in ("inf", "infinity", "iNFiniTy", "nan"):
++            var_names.extend((var, "-" + var, "+" + var))
++        for var in var_names:
+             with self.subTest(var=var):
+                 self.assertIsNone(Variable(var).literal)
+diff --git a/tests/template_tests/test_parser.py b/tests/template_tests/test_parser.py
+index 317fb88238..c54f481f36 100644
+--- a/tests/template_tests/test_parser.py
++++ b/tests/template_tests/test_parser.py
+@@ -126,16 +126,6 @@ class ParserTests(SimpleTestCase):
+         ):
+             Variable({})
+ 
+-        # Variables should raise when invalid characters in name.
+-        for c in ["+", "-"]:
+-            with self.subTest(invalid_character=c):
+-                variable_name = f"variable{c}name"
+-                with self.assertRaisesMessage(
+-                    TemplateSyntaxError,
+-                    f"Invalid character ('{c}') in variable name: '{variable_name}'",
+-                ):
+-                    Variable(variable_name)
+-
+     def test_filter_args_count(self):
+         parser = Parser("")
+         register = Library()
+@@ -184,7 +174,6 @@ class ParserTests(SimpleTestCase):
+     def test_filter_numeric_argument_parsing(self):
+         p = Parser("", builtins=[filter_library])
+ 
+-        # Values that resolve to a numeric literal.
+         cases = {
+             "5": 5,
+             "-5": -5,
+@@ -204,7 +193,6 @@ class ParserTests(SimpleTestCase):
+                     FilterExpression(f"0|default:{num}", p).resolve({}), expected
+                 )
+ 
+-        # Values that are interpreted as names of variables that do not exist.
+         invalid_numbers = [
+             "abc123",
+             "123abc",
+@@ -217,6 +205,8 @@ class ParserTests(SimpleTestCase):
+             "1e2.0",
+             "1e2a",
+             "1e2e3",
++            "1e-",
++            "1e-a",
+         ]
+ 
+         for num in invalid_numbers:
+@@ -226,17 +216,3 @@ class ParserTests(SimpleTestCase):
+                 )
+                 with self.assertRaises(VariableDoesNotExist):
+                     FilterExpression(f"0|default:{num}", p).resolve({})
+-
+-        # Values that are interpreted as an invalid variable name.
+-        invalid_numbers_and_var_names = [
+-            "1e-",
+-            "1e-a",
+-            "1+1",
+-            "1-1",
+-        ]
+-        for num in invalid_numbers_and_var_names:
+-            with self.subTest(num=num):
+-                with self.assertRaises(TemplateSyntaxError):
+-                    FilterExpression(num, p).resolve({})
+-                with self.assertRaises(TemplateSyntaxError):
+-                    FilterExpression(f"0|default:{num}", p).resolve({})
+diff --git a/tests/test_utils/tests.py b/tests/test_utils/tests.py
+index 494a0ea8d3..e468c24727 100644
+--- a/tests/test_utils/tests.py
++++ b/tests/test_utils/tests.py
+@@ -89,9 +89,9 @@ class SkippingTestCase(SimpleTestCase):
+             raise ValueError
+ 
+         self._assert_skipping(test_func, ValueError)
+-        self._assert_skipping(test_func2, AttributeError)
++        self._assert_skipping(test_func2, unittest.SkipTest)
+         self._assert_skipping(test_func3, ValueError)
+-        self._assert_skipping(test_func4, AttributeError)
++        self._assert_skipping(test_func4, unittest.SkipTest)
+ 
+         class SkipTestCase(SimpleTestCase):
+             @skipUnlessDBFeature("missing")
+@@ -133,10 +133,10 @@ class SkippingTestCase(SimpleTestCase):
+             raise ValueError
+ 
+         self._assert_skipping(test_func, unittest.SkipTest)
+-        self._assert_skipping(test_func2, AttributeError)
++        self._assert_skipping(test_func2, ValueError)
+         self._assert_skipping(test_func3, unittest.SkipTest)
+         self._assert_skipping(test_func4, unittest.SkipTest)
+-        self._assert_skipping(test_func5, AttributeError)
++        self._assert_skipping(test_func5, ValueError)
+ 
+         class SkipTestCase(SimpleTestCase):
+             @skipIfDBFeature("missing")

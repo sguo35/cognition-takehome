@@ -1,0 +1,228 @@
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+index f4b28003b4..bcd1f9aae8 100644
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -2,7 +2,7 @@ from enum import Enum
+ from types import NoneType
+ 
+ from django.core import checks
+-from django.core.exceptions import FieldDoesNotExist, ValidationError
++from django.core.exceptions import FieldDoesNotExist, FieldError, ValidationError
+ from django.db import connections
+ from django.db.models.constants import LOOKUP_SEP
+ from django.db.models.expressions import Exists, ExpressionList, F, RawSQL
+@@ -206,13 +206,13 @@ class CheckConstraint(BaseConstraint):
+ 
+     def validate(self, model, instance, exclude=None, using=DEFAULT_DB_ALIAS):
+         against = instance._get_field_expression_map(meta=model._meta, exclude=exclude)
+-        # Ignore constraints with excluded fields in condition.
+-        if exclude and self._expression_refs_exclude(model, self.condition, exclude):
+-            return
+-        if not Q(self.condition).check(against, using=using):
+-            raise ValidationError(
+-                self.get_violation_error_message(), code=self.violation_error_code
+-            )
++        try:
++            if not Q(self.condition).check(against, using=using):
++                raise ValidationError(
++                    self.get_violation_error_message(), code=self.violation_error_code
++                )
++        except FieldError:
++            pass
+ 
+     def __repr__(self):
+         return "<%s: condition=%s name=%s%s%s>" % (
+@@ -660,18 +660,16 @@ class UniqueConstraint(BaseConstraint):
+                     code=self.violation_error_code,
+                 )
+         else:
+-            # Ignore constraints with excluded fields in condition.
+-            if exclude and self._expression_refs_exclude(
+-                model, self.condition, exclude
+-            ):
+-                return
+             against = instance._get_field_expression_map(
+                 meta=model._meta, exclude=exclude
+             )
+-            if (self.condition & Exists(queryset.filter(self.condition))).check(
+-                against, using=using
+-            ):
+-                raise ValidationError(
+-                    self.get_violation_error_message(),
+-                    code=self.violation_error_code,
+-                )
++            try:
++                if (self.condition & Exists(queryset.filter(self.condition))).check(
++                    against, using=using
++                ):
++                    raise ValidationError(
++                        self.get_violation_error_message(),
++                        code=self.violation_error_code,
++                    )
++            except FieldError:
++                pass
+diff --git a/django/forms/models.py b/django/forms/models.py
+index d220e3c90f..be59dbe4a0 100644
+--- a/django/forms/models.py
++++ b/django/forms/models.py
+@@ -1562,12 +1562,7 @@ class ModelChoiceField(ChoiceField):
+             if isinstance(value, self.queryset.model):
+                 value = getattr(value, key)
+             value = self.queryset.get(**{key: value})
+-        except (
+-            ValueError,
+-            TypeError,
+-            self.queryset.model.DoesNotExist,
+-            ValidationError,
+-        ):
++        except (ValueError, TypeError, self.queryset.model.DoesNotExist):
+             raise ValidationError(
+                 self.error_messages["invalid_choice"],
+                 code="invalid_choice",
+@@ -1645,7 +1640,7 @@ class ModelMultipleChoiceField(ModelChoiceField):
+             self.validate_no_null_characters(pk)
+             try:
+                 self.queryset.filter(**{key: pk})
+-            except (ValueError, TypeError, ValidationError):
++            except (ValueError, TypeError):
+                 raise ValidationError(
+                     self.error_messages["invalid_pk_value"],
+                     code="invalid_pk_value",
+diff --git a/django/template/base.py b/django/template/base.py
+index eaca428b10..e586a27991 100644
+--- a/django/template/base.py
++++ b/django/template/base.py
+@@ -633,19 +633,18 @@ constant_string = constant_string.replace("\n", "")
+ 
+ filter_raw_string = r"""
+ ^(?P<constant>%(constant)s)|
+-^(?P<var>[%(var_chars)s]+|%(num)s)|
++^(?P<var>[%(var_chars)s]+)|
+  (?:\s*%(filter_sep)s\s*
+      (?P<filter_name>\w+)
+          (?:%(arg_sep)s
+              (?:
+               (?P<constant_arg>%(constant)s)|
+-              (?P<var_arg>[%(var_chars)s]+|%(num)s)
++              (?P<var_arg>[%(var_chars)s]+)
+              )
+          )?
+  )""" % {
+     "constant": constant_string,
+-    "num": r"[-+.]?\d[\d.e]*",
+-    "var_chars": r"\w\.",
++    "var_chars": r"\w\.\+-",
+     "filter_sep": re.escape(FILTER_SEPARATOR),
+     "arg_sep": re.escape(FILTER_ARGUMENT_SEPARATOR),
+ }
+diff --git a/tests/model_forms/test_uuid.py b/tests/model_forms/test_uuid.py
+index b60ec93086..583b3fea94 100644
+--- a/tests/model_forms/test_uuid.py
++++ b/tests/model_forms/test_uuid.py
+@@ -30,15 +30,6 @@ class ModelFormBaseTest(TestCase):
+     def test_model_multiple_choice_field_uuid_pk(self):
+         f = forms.ModelMultipleChoiceField(UUIDPK.objects.all())
+         with self.assertRaisesMessage(
+-            ValidationError, "“invalid_uuid” is not a valid value."
++            ValidationError, "“invalid_uuid” is not a valid UUID."
+         ):
+             f.clean(["invalid_uuid"])
+-
+-    def test_model_choice_invalid_pk_value_error_messages(self):
+-        f = forms.ModelChoiceField(UUIDPK.objects.all())
+-        with self.assertRaisesMessage(
+-            ValidationError,
+-            "['Select a valid choice. "
+-            "That choice is not one of the available choices.']",
+-        ):
+-            f.clean("invalid")
+diff --git a/tests/template_tests/test_parser.py b/tests/template_tests/test_parser.py
+index eb3bb49113..c54f481f36 100644
+--- a/tests/template_tests/test_parser.py
++++ b/tests/template_tests/test_parser.py
+@@ -11,6 +11,7 @@ from django.template.base import (
+     Token,
+     TokenType,
+     Variable,
++    VariableDoesNotExist,
+ )
+ from django.template.defaultfilters import register as filter_library
+ from django.test import SimpleTestCase
+@@ -72,6 +73,27 @@ class ParserTests(SimpleTestCase):
+         with self.assertRaisesMessage(TemplateSyntaxError, msg):
+             FilterExpression("article._hidden|upper", p)
+ 
++    def test_cannot_parse_characters(self):
++        p = Parser("", builtins=[filter_library])
++        for filter_expression, characters in [
++            ('<>|default:"Default"|upper', '|<>||default:"Default"|upper'),
++            ("test|<>|upper", "test||<>||upper"),
++        ]:
++            with self.subTest(filter_expression=filter_expression):
++                with self.assertRaisesMessage(
++                    TemplateSyntaxError,
++                    f"Could not parse some characters: {characters}",
++                ):
++                    FilterExpression(filter_expression, p)
++
++    def test_cannot_find_variable(self):
++        p = Parser("", builtins=[filter_library])
++        with self.assertRaisesMessage(
++            TemplateSyntaxError,
++            'Could not find variable at start of |default:"Default"',
++        ):
++            FilterExpression('|default:"Default"', p)
++
+     def test_variable_parsing(self):
+         c = {"article": {"section": "News"}}
+         self.assertEqual(Variable("article.section").resolve(c), "News")
+@@ -148,3 +170,49 @@ class ParserTests(SimpleTestCase):
+             '1|two_one_opt_arg:"1"',
+         ):
+             FilterExpression(expr, parser)
++
++    def test_filter_numeric_argument_parsing(self):
++        p = Parser("", builtins=[filter_library])
++
++        cases = {
++            "5": 5,
++            "-5": -5,
++            "5.2": 5.2,
++            ".4": 0.4,
++            "5.2e3": 5200.0,  # 5.2 × 10³ = 5200.0.
++            "5.2E3": 5200.0,  # Case-insensitive.
++            "5.2e-3": 0.0052,  # Negative exponent.
++            "-1.5E4": -15000.0,
++            "+3.0e2": 300.0,
++            ".5e2": 50.0,  # 0.5 × 10² = 50.0
++        }
++        for num, expected in cases.items():
++            with self.subTest(num=num):
++                self.assertEqual(FilterExpression(num, p).resolve({}), expected)
++                self.assertEqual(
++                    FilterExpression(f"0|default:{num}", p).resolve({}), expected
++                )
++
++        invalid_numbers = [
++            "abc123",
++            "123abc",
++            "foo",
++            "error",
++            "1e",
++            "e400",
++            "1e.2",
++            "1e2.",
++            "1e2.0",
++            "1e2a",
++            "1e2e3",
++            "1e-",
++            "1e-a",
++        ]
++
++        for num in invalid_numbers:
++            with self.subTest(num=num):
++                self.assertIsNone(
++                    FilterExpression(num, p).resolve({}, ignore_failures=True)
++                )
++                with self.assertRaises(VariableDoesNotExist):
++                    FilterExpression(f"0|default:{num}", p).resolve({})

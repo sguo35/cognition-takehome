@@ -1,0 +1,313 @@
+diff --git a/django/contrib/admindocs/utils.py b/django/contrib/admindocs/utils.py
+index 4d9403a6f7..334d9907ea 100644
+--- a/django/contrib/admindocs/utils.py
++++ b/django/contrib/admindocs/utils.py
+@@ -13,7 +13,6 @@ try:
+     import docutils.core
+     import docutils.nodes
+     import docutils.parsers.rst.roles
+-    import docutils.writers
+ except ImportError:
+     docutils_is_available = False
+ else:
+@@ -79,14 +78,11 @@ def parse_rst(text, default_reference_context, thing_being_parsed=None):
+ 
+ .. default-role::
+ """
+-    # In docutils < 0.22, the `writer` param must be an instance. Passing a
+-    # string writer name like "html" is only supported in 0.22+.
+-    writer_instance = docutils.writers.get_writer_class("html")()
+     parts = docutils.core.publish_parts(
+         source % text,
+         source_path=thing_being_parsed,
+         destination_path=None,
+-        writer=writer_instance,
++        writer="html",
+         settings_overrides=overrides,
+     )
+     return mark_safe(parts["fragment"])
+diff --git a/django/contrib/staticfiles/management/commands/collectstatic.py b/django/contrib/staticfiles/management/commands/collectstatic.py
+index d5cd3f56ca..7f1d612bf0 100644
+--- a/django/contrib/staticfiles/management/commands/collectstatic.py
++++ b/django/contrib/staticfiles/management/commands/collectstatic.py
+@@ -25,6 +25,7 @@ class Command(BaseCommand):
+         self.symlinked_files = []
+         self.unmodified_files = []
+         self.post_processed_files = []
++        self.skipped_files = []
+         self.storage = staticfiles_storage
+         self.style = no_style()
+ 
+@@ -134,12 +135,13 @@ class Command(BaseCommand):
+                     found_files[prefixed_path] = (storage, path)
+                     handler(path, prefixed_path, storage)
+                 else:
++                    self.skipped_files.append(prefixed_path)
+                     self.log(
+                         "Found another file with the destination path '%s'. It "
+                         "will be ignored since only the first encountered file "
+                         "is collected. If this is not what you want, make sure "
+                         "every static file has a unique path." % prefixed_path,
+-                        level=1,
++                        level=2,
+                     )
+ 
+         # Storage backends may define a post_process() method.
+@@ -165,6 +167,7 @@ class Command(BaseCommand):
+             "modified": self.copied_files + self.symlinked_files,
+             "unmodified": self.unmodified_files,
+             "post_processed": self.post_processed_files,
++            "skipped": self.skipped_files,
+         }
+ 
+     def handle(self, **options):
+@@ -212,9 +215,10 @@ class Command(BaseCommand):
+             modified_count = len(collected["modified"])
+             unmodified_count = len(collected["unmodified"])
+             post_processed_count = len(collected["post_processed"])
++            skipped_count = len(collected["skipped"])
+             return (
+                 "\n%(modified_count)s %(identifier)s %(action)s"
+-                "%(destination)s%(unmodified)s%(post_processed)s."
++                "%(destination)s%(unmodified)s%(post_processed)s%(skipped)s."
+             ) % {
+                 "modified_count": modified_count,
+                 "identifier": "static file" + ("" if modified_count == 1 else "s"),
+@@ -232,6 +236,11 @@ class Command(BaseCommand):
+                     and ", %s post-processed" % post_processed_count
+                     or ""
+                 ),
++                "skipped": (
++                    ", %s skipped due to conflict" % skipped_count
++                    if collected["skipped"]
++                    else ""
++                ),
+             }
+ 
+     def log(self, msg, level=2):
+diff --git a/docs/releases/5.2.5.txt b/docs/releases/5.2.5.txt
+index 6791983aad..bdb78d0c63 100644
+--- a/docs/releases/5.2.5.txt
++++ b/docs/releases/5.2.5.txt
+@@ -19,5 +19,3 @@ Bugfixes
+ * Fixed a crash in Django 5.2 when validating a model that uses
+   ``GeneratedField`` or constraints composed of ``Q`` and ``Case`` lookups
+   (:ticket:`36518`).
+-
+-* Added compatibility for ``docutils`` 0.22 (:ticket:`36535`).
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 828e2d0354..4afc172da9 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -470,6 +470,10 @@ Miscellaneous
+ * The minimum supported version of ``asgiref`` is increased from 3.8.1 to
+   3.9.1.
+ 
++* The :djadmin:`collectstatic` command now reports only a summary of skipped
++  files due to conflicts when ``--verbosity`` is 1. To see warnings for each
++  conflicting destination path, set the ``--verbosity`` flag to 2 or higher.
++
+ .. _deprecated-features-6.0:
+ 
+ Features deprecated in 6.0
+diff --git a/tests/prefetch_related/tests.py b/tests/prefetch_related/tests.py
+index 54b197ad83..5db383c746 100644
+--- a/tests/prefetch_related/tests.py
++++ b/tests/prefetch_related/tests.py
+@@ -2176,20 +2176,20 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             {self.related1, self.related2, self.related3},
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             {self.related1, self.related2, self.related3},
+         )
+         gp.authorwithage.favorite_authors.add(self.related4)
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             {self.related1, self.related2, self.related3, self.related4},
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             {self.related1, self.related2, self.related3, self.related4},
+         )
+@@ -2202,28 +2202,28 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+         gp.authorwithage.authorwithagechild.favorite_authors.add(self.related4)
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3, self.related4],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3, self.related4],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(),
+             [self.related1, self.related2, self.related3, self.related4],
+         )
+@@ -2234,17 +2234,17 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+         gp.authorwithage.favorite_authors.clear()
+-        self.assertSequenceEqual(gp.favorite_authors.all(), [])
+-        self.assertSequenceEqual(gp.authorwithage.favorite_authors.all(), [])
++        self.assertQuerySetEqual(gp.favorite_authors.all(), [])
++        self.assertQuerySetEqual(gp.authorwithage.favorite_authors.all(), [])
+ 
+     def test_remove_clears_prefetched_objects_in_grandparent(self):
+         gp = (
+@@ -2254,21 +2254,21 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+         gp.authorwithage.favorite_authors.clear()
+-        self.assertSequenceEqual(gp.favorite_authors.all(), [])
+-        self.assertSequenceEqual(gp.authorwithage.favorite_authors.all(), [])
+-        self.assertSequenceEqual(
++        self.assertQuerySetEqual(gp.favorite_authors.all(), [])
++        self.assertQuerySetEqual(gp.authorwithage.favorite_authors.all(), [])
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(), []
+         )
+diff --git a/tests/staticfiles_tests/test_management.py b/tests/staticfiles_tests/test_management.py
+index e8873915e6..9555c54093 100644
+--- a/tests/staticfiles_tests/test_management.py
++++ b/tests/staticfiles_tests/test_management.py
+@@ -508,15 +508,17 @@ class TestCollectionOverwriteWarning(CollectionTestCase):
+     # looking for was emitted.
+     warning_string = "Found another file"
+ 
+-    def _collectstatic_output(self, **kwargs):
++    def _collectstatic_output(self, verbosity=3, **kwargs):
+         """
+-        Run collectstatic, and capture and return the output. We want to run
+-        the command at highest verbosity, which is why we can't
+-        just call e.g. BaseCollectionTestCase.run_collectstatic()
++        Run collectstatic, and capture and return the output.
+         """
+         out = StringIO()
+         call_command(
+-            "collectstatic", interactive=False, verbosity=3, stdout=out, **kwargs
++            "collectstatic",
++            interactive=False,
++            verbosity=verbosity,
++            stdout=out,
++            **kwargs,
+         )
+         return out.getvalue()
+ 
+@@ -527,9 +529,10 @@ class TestCollectionOverwriteWarning(CollectionTestCase):
+         output = self._collectstatic_output(clear=True)
+         self.assertNotIn(self.warning_string, output)
+ 
+-    def test_warning(self):
++    def test_warning_at_verbosity_2(self):
+         """
+-        There is a warning when there are duplicate destinations.
++        There is a warning when there are duplicate destinations at verbosity
++        2+.
+         """
+         with tempfile.TemporaryDirectory() as static_dir:
+             duplicate = os.path.join(static_dir, "test", "file.txt")
+@@ -538,15 +541,42 @@ class TestCollectionOverwriteWarning(CollectionTestCase):
+                 f.write("duplicate of file.txt")
+ 
+             with self.settings(STATICFILES_DIRS=[static_dir]):
+-                output = self._collectstatic_output(clear=True)
++                output = self._collectstatic_output(clear=True, verbosity=2)
+             self.assertIn(self.warning_string, output)
+ 
+-            os.remove(duplicate)
++    def test_no_warning_at_verbosity_1(self):
++        """
++        There is no individual warning at verbosity 1, but summary is shown.
++        """
++        with tempfile.TemporaryDirectory() as static_dir:
++            duplicate = os.path.join(static_dir, "test", "file.txt")
++            os.mkdir(os.path.dirname(duplicate))
++            with open(duplicate, "w+") as f:
++                f.write("duplicate of file.txt")
+ 
+-            # Make sure the warning went away again.
+             with self.settings(STATICFILES_DIRS=[static_dir]):
+-                output = self._collectstatic_output(clear=True)
++                output = self._collectstatic_output(clear=True, verbosity=1)
+             self.assertNotIn(self.warning_string, output)
++            self.assertIn("1 skipped due to conflict", output)
++
++    def test_summary_multiple_conflicts(self):
++        """
++        Summary shows correct count for multiple conflicts.
++        """
++        with tempfile.TemporaryDirectory() as static_dir:
++            duplicate1 = os.path.join(static_dir, "test", "file.txt")
++            os.makedirs(os.path.dirname(duplicate1))
++            with open(duplicate1, "w+") as f:
++                f.write("duplicate of file.txt")
++            duplicate2 = os.path.join(static_dir, "test", "file1.txt")
++            with open(duplicate2, "w+") as f:
++                f.write("duplicate of file1.txt")
++            duplicate3 = os.path.join(static_dir, "test", "nonascii.css")
++            shutil.copy2(duplicate1, duplicate3)
++
++            with self.settings(STATICFILES_DIRS=[static_dir]):
++                output = self._collectstatic_output(clear=True, verbosity=1)
++            self.assertIn("3 skipped due to conflict", output)
+ 
+ 
+ @override_settings(

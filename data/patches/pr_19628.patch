@@ -1,0 +1,186 @@
+diff --git a/django/contrib/staticfiles/storage.py b/django/contrib/staticfiles/storage.py
+index 2ec107d55a..95e71e45fc 100644
+--- a/django/contrib/staticfiles/storage.py
++++ b/django/contrib/staticfiles/storage.py
+@@ -496,12 +496,11 @@ class ManifestFilesMixin(HashedFilesMixin):
+             self.save_manifest()
+ 
+     def save_manifest(self):
+-        sorted_hashed_files = sorted(self.hashed_files.items())
+         self.manifest_hash = self.file_hash(
+-            None, ContentFile(json.dumps(sorted_hashed_files).encode())
++            None, ContentFile(json.dumps(sorted(self.hashed_files.items())).encode())
+         )
+         payload = {
+-            "paths": dict(sorted_hashed_files),
++            "paths": self.hashed_files,
+             "version": self.manifest_version,
+             "hash": self.manifest_hash,
+         }
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 648bac389c..731612b318 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -196,8 +196,8 @@ class MigrationAutodetector:
+ 
+         # Create the renamed fields and store them in self.renamed_fields.
+         # They are used by create_altered_indexes(), generate_altered_fields(),
+-        # generate_removed_altered_unique_together(), and
+-        # generate_altered_unique_together().
++        # generate_removed_altered_index/unique_together(), and
++        # generate_altered_index/unique_together().
+         self.create_renamed_fields()
+         # Create the altered indexes and store them in self.altered_indexes.
+         # This avoids the same computation in generate_removed_indexes()
+diff --git a/docs/internals/contributing/writing-code/unit-tests.txt b/docs/internals/contributing/writing-code/unit-tests.txt
+index 489b651c4b..f7651f1d4f 100644
+--- a/docs/internals/contributing/writing-code/unit-tests.txt
++++ b/docs/internals/contributing/writing-code/unit-tests.txt
+@@ -308,7 +308,7 @@ dependencies:
+ 
+ * :pypi:`aiosmtpd` 1.4.5+
+ * :pypi:`argon2-cffi` 23.1.0+
+-* :pypi:`asgiref` 3.8.1+ (required)
++* :pypi:`asgiref` 3.9.1+ (required)
+ * :pypi:`bcrypt` 4.1.1+
+ * :pypi:`colorama` 0.4.6+
+ * :pypi:`docutils` 0.19+
+diff --git a/docs/releases/5.2.4.txt b/docs/releases/5.2.4.txt
+index 7b10e944bd..31f4b8984f 100644
+--- a/docs/releases/5.2.4.txt
++++ b/docs/releases/5.2.4.txt
+@@ -2,7 +2,7 @@
+ Django 5.2.4 release notes
+ ==========================
+ 
+-*July 2, 2025*
++*Expected July 2, 2025*
+ 
+ Django 5.2.4 fixes several bugs in 5.2.3.
+ 
+diff --git a/docs/releases/5.2.5.txt b/docs/releases/5.2.5.txt
+deleted file mode 100644
+index 9454c0a67d..0000000000
+--- a/docs/releases/5.2.5.txt
++++ /dev/null
+@@ -1,12 +0,0 @@
+-==========================
+-Django 5.2.5 release notes
+-==========================
+-
+-*Expected August 6, 2025*
+-
+-Django 5.2.5 fixes several bugs in 5.2.4.
+-
+-Bugfixes
+-========
+-
+-* ...
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 29912027ff..dea1bf6a7d 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -154,9 +154,7 @@ Minor features
+ :mod:`django.contrib.staticfiles`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* :class:`~django.contrib.staticfiles.storage.ManifestStaticFilesStorage` now
+-  ensures consistent path ordering in manifest files, making them more
+-  reproducible and reducing unnecessary diffs.
++* ...
+ 
+ :mod:`django.contrib.syndication`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+@@ -394,6 +392,9 @@ Miscellaneous
+   set the level to ``messages.SUCCESS`` to retain the previous icon and
+   styling.
+ 
++* The minimum supported version of ``asgiref`` is increased from 3.8.1 to
++  3.9.1.
++
+ .. _deprecated-features-6.0:
+ 
+ Features deprecated in 6.0
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 1d44238199..89b10be54d 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.2.5
+    5.2.4
+    5.2.3
+    5.2.2
+diff --git a/pyproject.toml b/pyproject.toml
+index b9e82334cd..5b15d37116 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -7,7 +7,7 @@ name = "Django"
+ dynamic = ["version"]
+ requires-python = ">= 3.12"
+ dependencies = [
+-    "asgiref>=3.8.1",
++    "asgiref>=3.9.1",
+     "sqlparse>=0.5.0",
+     "tzdata; sys_platform == 'win32'",
+ ]
+diff --git a/tests/requirements/py3.txt b/tests/requirements/py3.txt
+index 1708ad2965..7d5db0cc6f 100644
+--- a/tests/requirements/py3.txt
++++ b/tests/requirements/py3.txt
+@@ -1,5 +1,5 @@
+ aiosmtpd >= 1.4.5
+-asgiref >= 3.8.1
++asgiref >= 3.9.1
+ argon2-cffi >= 23.1.0; sys.platform != 'win32' or python_version < '3.14'
+ bcrypt >= 4.1.1
+ black >= 25.1.0
+diff --git a/tests/staticfiles_tests/test_storage.py b/tests/staticfiles_tests/test_storage.py
+index 9ef49491ff..35799f0ff7 100644
+--- a/tests/staticfiles_tests/test_storage.py
++++ b/tests/staticfiles_tests/test_storage.py
+@@ -568,20 +568,6 @@ class TestCollectionManifestStorage(TestHashedFiles, CollectionTestCase):
+         self.assertEqual(manifest_hash, "")
+         self.assertEqual(manifest_content, {"dummy.txt": "dummy.txt"})
+ 
+-    def test_manifest_file_consistent_content(self):
+-        original_manifest_content = storage.staticfiles_storage.read_manifest()
+-        hashed_files = storage.staticfiles_storage.hashed_files
+-        # Force a change in the order of the hashed files.
+-        with mock.patch.object(
+-            storage.staticfiles_storage,
+-            "hashed_files",
+-            dict(reversed(hashed_files.items())),
+-        ):
+-            storage.staticfiles_storage.save_manifest()
+-        manifest_file_content = storage.staticfiles_storage.read_manifest()
+-        # The manifest file content should not change.
+-        self.assertEqual(original_manifest_content, manifest_file_content)
+-
+ 
+ @override_settings(
+     STATIC_URL="/",
+diff --git a/tests/user_commands/tests.py b/tests/user_commands/tests.py
+index 4b03f54564..acc338685e 100644
+--- a/tests/user_commands/tests.py
++++ b/tests/user_commands/tests.py
+@@ -565,15 +565,11 @@ class UtilsTests(SimpleTestCase):
+         self.assertEqual(normalize_path_patterns(["foo/bar/*", "bar/*/"]), expected)
+ 
+     def test_run_formatters_handles_oserror_for_black_path(self):
+-        test_files_path = Path(__file__).parent / "test_files"
+         cases = [
+-            (
+-                FileNotFoundError,
+-                str(test_files_path / "nonexistent"),
+-            ),
++            (FileNotFoundError, "nonexistent"),
+             (
+                 OSError if sys.platform == "win32" else PermissionError,
+-                str(test_files_path / "black"),
++                str(Path(__file__).parent / "test_files" / "black"),
+             ),
+         ]
+         for exception, location in cases:

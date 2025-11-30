@@ -1,0 +1,1166 @@
+diff --git a/.github/workflows/check_commit_messages.yml b/.github/workflows/check_commit_messages.yml
+index 1a6d6d1958..701d6f0584 100644
+--- a/.github/workflows/check_commit_messages.yml
++++ b/.github/workflows/check_commit_messages.yml
+@@ -24,9 +24,8 @@ jobs:
+           echo "prefix=[$VERSION]" >> $GITHUB_OUTPUT
+ 
+       - name: Check PR title prefix
+-        env:
+-          TITLE: ${{ github.event.pull_request.title }}
+         run: |
++          TITLE="${{ github.event.pull_request.title }}"
+           PREFIX="${{ steps.vars.outputs.prefix }}"
+           if [[ "$TITLE" != "$PREFIX"* ]]; then
+             echo "❌ PR title must start with the required prefix: $PREFIX"
+diff --git a/.github/workflows/schedule_tests.yml b/.github/workflows/schedule_tests.yml
+index e2d3e55590..5490c35a4c 100644
+--- a/.github/workflows/schedule_tests.yml
++++ b/.github/workflows/schedule_tests.yml
+@@ -98,7 +98,7 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 2
+ 
+   selenium-postgresql:
+     runs-on: ubuntu-latest
+@@ -136,7 +136,7 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 2
+ 
+   postgresql:
+     strategy:
+diff --git a/.github/workflows/screenshots.yml b/.github/workflows/screenshots.yml
+index 1a835fe1a6..239b6958d8 100644
+--- a/.github/workflows/screenshots.yml
++++ b/.github/workflows/screenshots.yml
+@@ -33,7 +33,7 @@ jobs:
+ 
+       - name: Run Selenium tests with screenshots
+         working-directory: ./tests/
+-        run: python -Wall runtests.py --verbosity=2 --noinput --selenium=chrome --headless --screenshots --settings=test_sqlite --parallel=1
++        run: python -Wall runtests.py --verbosity=2 --noinput --selenium=chrome --headless --screenshots --settings=test_sqlite --parallel=2
+ 
+       - name: Cache oxipng
+         uses: actions/cache@v4
+diff --git a/.github/workflows/selenium.yml b/.github/workflows/selenium.yml
+index d62268658f..b9a573e37b 100644
+--- a/.github/workflows/selenium.yml
++++ b/.github/workflows/selenium.yml
+@@ -35,7 +35,7 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 2
+ 
+   selenium-postgresql:
+     if: contains(github.event.pull_request.labels.*.name, 'selenium')
+@@ -74,4 +74,4 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 2
+diff --git a/AUTHORS b/AUTHORS
+index 5e7bca67f5..5acbe27233 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -159,7 +159,6 @@ answer newbie questions, and generally made Django that much better:
+     Ben Slavin <benjamin.slavin@gmail.com>
+     Ben Sturmfels <ben@sturm.com.au>
+     Bendegúz Csirmaz <csirmazbendeguz@gmail.com>
+-    Benedict Etzel <developer@beheh.de>
+     Berker Peksag <berker.peksag@gmail.com>
+     Bernd Schlapsi
+     Bernhard Essl <me@bernhardessl.com>
+diff --git a/django/contrib/admin/sites.py b/django/contrib/admin/sites.py
+index 410bf20da0..17af19fd1b 100644
+--- a/django/contrib/admin/sites.py
++++ b/django/contrib/admin/sites.py
+@@ -416,27 +416,29 @@ class AdminSite:
+         """
+         Display the login form for the given HttpRequest.
+         """
++        if request.method == "GET" and self.has_permission(request):
++            # Already logged-in, redirect to admin index
++            index_path = reverse("admin:index", current_app=self.name)
++            return HttpResponseRedirect(index_path)
++
+         # Since this module gets imported in the application's root package,
+         # it cannot import models from other applications at the module level,
+         # and django.contrib.admin.forms eventually imports User.
+         from django.contrib.admin.forms import AdminAuthenticationForm
+         from django.contrib.auth.views import LoginView
+ 
+-        redirect_url = LoginView().get_redirect_url(request) or reverse(
+-            "admin:index", current_app=self.name
+-        )
+-        if request.method == "GET" and self.has_permission(request):
+-            # Already logged-in, redirect accordingly.
+-            return HttpResponseRedirect(redirect_url)
+-
+         context = {
+             **self.each_context(request),
+             "title": _("Log in"),
+             "subtitle": None,
+             "app_path": request.get_full_path(),
+             "username": request.user.get_username(),
+-            REDIRECT_FIELD_NAME: redirect_url,
+         }
++        if (
++            REDIRECT_FIELD_NAME not in request.GET
++            and REDIRECT_FIELD_NAME not in request.POST
++        ):
++            context[REDIRECT_FIELD_NAME] = reverse("admin:index", current_app=self.name)
+         context.update(extra_context or {})
+ 
+         defaults = {
+diff --git a/django/contrib/admin/static/admin/js/SelectFilter2.js b/django/contrib/admin/static/admin/js/SelectFilter2.js
+index fde59d3029..9cd40aaa17 100644
+--- a/django/contrib/admin/static/admin/js/SelectFilter2.js
++++ b/django/contrib/admin/static/admin/js/SelectFilter2.js
+@@ -18,22 +18,11 @@ Requires core.js and SelectBox.js.
+             from_box.setAttribute('aria-labelledby', field_id + '_from_label');
+             from_box.setAttribute('aria-describedby', `${field_id}_helptext ${field_id}_choose_helptext`);
+ 
+-            for (const p of from_box.parentNode.getElementsByTagName('p')) {
+-                if (p.classList.contains("info")) {
+-                    // Remove <p class="info">, because it just gets in the way.
+-                    from_box.parentNode.removeChild(p);
+-                } else if (p.classList.contains("help")) {
+-                    // Move help text up to the top so it isn't below the select
+-                    // boxes or wrapped off on the side to the right of the add
+-                    // button:
+-                    from_box.parentNode.insertBefore(p, from_box.parentNode.firstChild);
+-                }
+-            }
+-
+             // <div class="selector"> or <div class="selector stacked">
+             const selector_div = quickElement('div', from_box.parentNode);
+-            // Make sure the selector div appears between the label and the add link.
+-            from_box.parentNode.insertBefore(selector_div, from_box.nextSibling);
++            // Make sure the selector div is at the beginning so that the
++            // add link would be displayed to the right of the widget.
++            from_box.parentNode.prepend(selector_div);
+             selector_div.className = is_stacked ? 'selector stacked' : 'selector';
+ 
+             // <div class="selector-available">
+diff --git a/django/contrib/auth/views.py b/django/contrib/auth/views.py
+index dcffb4aca6..295f2219cf 100644
+--- a/django/contrib/auth/views.py
++++ b/django/contrib/auth/views.py
+@@ -40,28 +40,20 @@ class RedirectURLMixin:
+     def get_success_url(self):
+         return self.get_redirect_url() or self.get_default_redirect_url()
+ 
+-    def get_redirect_url(self, request=None):
+-        """Return the user-originating redirect URL if it's safe.
+-
+-        Optionally takes a request argument, allowing use outside class-based
+-        views.
+-        """
+-        if request is None:
+-            request = self.request
+-        redirect_to = request.POST.get(
+-            self.redirect_field_name, request.GET.get(self.redirect_field_name)
++    def get_redirect_url(self):
++        """Return the user-originating redirect URL if it's safe."""
++        redirect_to = self.request.POST.get(
++            self.redirect_field_name, self.request.GET.get(self.redirect_field_name)
+         )
+         url_is_safe = url_has_allowed_host_and_scheme(
+             url=redirect_to,
+-            allowed_hosts=self.get_success_url_allowed_hosts(request),
+-            require_https=request.is_secure(),
++            allowed_hosts=self.get_success_url_allowed_hosts(),
++            require_https=self.request.is_secure(),
+         )
+         return redirect_to if url_is_safe else ""
+ 
+-    def get_success_url_allowed_hosts(self, request=None):
+-        if request is None:
+-            request = self.request
+-        return {request.get_host(), *self.success_url_allowed_hosts}
++    def get_success_url_allowed_hosts(self):
++        return {self.request.get_host(), *self.success_url_allowed_hosts}
+ 
+     def get_default_redirect_url(self):
+         """Return the default redirect URL."""
+diff --git a/django/contrib/postgres/fields/array.py b/django/contrib/postgres/fields/array.py
+index f867571215..a76598a9bf 100644
+--- a/django/contrib/postgres/fields/array.py
++++ b/django/contrib/postgres/fields/array.py
+@@ -70,7 +70,7 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
+                 )
+             )
+         else:
+-            base_checks = self.base_field.check(**kwargs)
++            base_checks = self.base_field.check()
+             if base_checks:
+                 error_messages = "\n    ".join(
+                     "%s (%s)" % (base_check.msg, base_check.id)
+diff --git a/django/core/checks/registry.py b/django/core/checks/registry.py
+index 257dadac41..3139fc3ef4 100644
+--- a/django/core/checks/registry.py
++++ b/django/core/checks/registry.py
+@@ -1,7 +1,6 @@
+ from collections.abc import Iterable
+ from itertools import chain
+ 
+-from django.db import connections
+ from django.utils.inspect import func_accepts_kwargs
+ 
+ 
+@@ -85,14 +84,6 @@ class CheckRegistry:
+ 
+         if tags is not None:
+             checks = [check for check in checks if not set(check.tags).isdisjoint(tags)]
+-        elif not databases:
+-            # By default, 'database'-tagged checks are not run if an alias
+-            # is not explicitly specified as they do more than mere static
+-            # code analysis.
+-            checks = [check for check in checks if Tags.database not in check.tags]
+-
+-        if databases is None:
+-            databases = list(connections)
+ 
+         for check in checks:
+             new_errors = check(app_configs=app_configs, databases=databases)
+diff --git a/django/db/models/constraints.py b/django/db/models/constraints.py
+index 93251ff322..73ab23bdfa 100644
+--- a/django/db/models/constraints.py
++++ b/django/db/models/constraints.py
+@@ -51,12 +51,9 @@ class BaseConstraint:
+     def _expression_refs_exclude(cls, model, expression, exclude):
+         get_field = model._meta.get_field
+         for field_name, *__ in model._get_expr_references(expression):
+-            if field_name == "pk":
+-                field = model._meta.pk
+-            else:
+-                field = get_field(field_name)
+-            if field_name in exclude or field.name in exclude:
++            if field_name in exclude:
+                 return True
++            field = get_field(field_name)
+             if field.generated and cls._expression_refs_exclude(
+                 model, field.expression, exclude
+             ):
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index 8ca9cc6811..819c87119a 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -12,7 +12,6 @@ from django.db.models.lookups import (
+     PostgresOperatorLookup,
+     Transform,
+ )
+-from django.utils.deconstruct import deconstructible
+ from django.utils.deprecation import RemovedInDjango70Warning, django_file_prefixes
+ from django.utils.translation import gettext_lazy as _
+ 
+@@ -151,7 +150,6 @@ class JSONField(CheckFieldDefaultMixin, Field):
+         )
+ 
+ 
+-@deconstructible(path="django.db.models.JSONNull")
+ class JSONNull(expressions.Value):
+     """Represent JSON `null` primitive."""
+ 
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+index 5b8e7e5697..97559fe286 100644
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -192,9 +192,7 @@ class BoundField(RenderableFieldMixin):
+         if id_:
+             id_for_label = widget.id_for_label(id_)
+             if id_for_label:
+-                attrs = attrs or {}
+-                if tag != "legend":
+-                    attrs = {**attrs, "for": id_for_label}
++                attrs = {**(attrs or {}), "for": id_for_label}
+             if self.field.required and hasattr(self.form, "required_css_class"):
+                 attrs = attrs or {}
+                 if "class" in attrs:
+diff --git a/django/utils/numberformat.py b/django/utils/numberformat.py
+index c064ce6918..f621ff64b4 100644
+--- a/django/utils/numberformat.py
++++ b/django/utils/numberformat.py
+@@ -48,9 +48,6 @@ def format(
+             if abs(number) < cutoff:
+                 number = Decimal("0")
+ 
+-        if not number.is_finite():
+-            return str(number)
+-
+         # Format values with more than 200 digits (an arbitrary cutoff) using
+         # scientific notation to avoid high memory usage in {:f}'.format().
+         _, digits, exponent = number.as_tuple()
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index e708e73937..9ea54297aa 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -1223,7 +1223,7 @@ Subclassing the built-in database backends
+ ==========================================
+ 
+ Django comes with built-in database backends. You may subclass an existing
+-database backend to modify its behavior, features, or configuration.
++database backends to modify its behavior, features, or configuration.
+ 
+ Consider, for example, that you need to change a single database feature.
+ First, you have to create a new directory with a ``base`` module in it. For
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 649073b708..4e515d428e 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -2523,8 +2523,8 @@ Field API reference
+     .. method:: get_db_prep_value(value, connection, prepared=False)
+ 
+         Converts ``value`` to a backend-specific value. By default it returns
+-        ``value`` if ``prepared=True``, and :meth:`get_prep_value(value)
+-        <Field.get_prep_value>` otherwise.
++        ``value`` if ``prepared=True`` and :meth:`~Field.get_prep_value` if is
++        ``False``.
+ 
+         See :ref:`converting-query-values-to-database-values` for usage.
+ 
+diff --git a/docs/ref/models/options.txt b/docs/ref/models/options.txt
+index e961e9cdfb..0d27830fc9 100644
+--- a/docs/ref/models/options.txt
++++ b/docs/ref/models/options.txt
+@@ -312,12 +312,6 @@ not be looking at your Django code. For example::
+ 
+         ordering = [F("author").asc(nulls_last=True)]
+ 
+-.. admonition:: Default ordering and GROUP BY
+-
+-    In :ref:`GROUP BY queries <aggregation-ordering-interaction>` (for example,
+-    those using :meth:`~.QuerySet.values` and :meth:`~.QuerySet.annotate`), the
+-    default ordering is not applied.
+-
+ .. warning::
+ 
+     Ordering is not a free operation. Each field you add to the ordering
+diff --git a/docs/ref/validators.txt b/docs/ref/validators.txt
+index 39b712695e..59eef7b35e 100644
+--- a/docs/ref/validators.txt
++++ b/docs/ref/validators.txt
+@@ -133,8 +133,8 @@ to, or in lieu of custom ``field.clean()`` methods.
+     :param code: If not ``None``, overrides :attr:`code`.
+     :param allowlist: If not ``None``, overrides :attr:`allowlist`.
+ 
+-    An :class:`EmailValidator` ensures that a value looks like an email
+-    address, and raises a :exc:`~django.core.exceptions.ValidationError` with
++    An :class:`EmailValidator` ensures that a value looks like an email, and
++    raises a :exc:`~django.core.exceptions.ValidationError` with
+     :attr:`message` and :attr:`code` if it doesn't. Values longer than 320
+     characters are always considered invalid.
+ 
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index e0edf6876a..036fee53cf 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -92,8 +92,7 @@ Minor features
+ :mod:`django.contrib.admin`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* The admin site login view now redirects authenticated users to the next URL,
+-  if available, instead of always redirecting to the admin index page.
++* ...
+ 
+ :mod:`django.contrib.admindocs`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+diff --git a/docs/topics/db/aggregation.txt b/docs/topics/db/aggregation.txt
+index ba797c0b68..5383ba5687 100644
+--- a/docs/topics/db/aggregation.txt
++++ b/docs/topics/db/aggregation.txt
+@@ -627,15 +627,8 @@ fields you also select in a ``values()`` call.
+     You might reasonably ask why Django doesn't remove the extraneous columns
+     for you. The main reason is consistency with ``distinct()`` and other
+     places: Django **never** removes ordering constraints that you have
+-    specified *explicitly with* ``order_by()`` (and we can't change those
+-    other methods' behavior, as that would violate our
+-    :doc:`/misc/api-stability` policy).
+-
+-.. admonition:: Default ordering not applied to GROUP BY
+-
+-    ``GROUP BY`` queries (for example, those using ``.values()`` and
+-    ``.annotate()``) don't use the model's default ordering.
+-    Use ``order_by()`` explicitly when a given order is needed.
++    specified (and we can't change those other methods' behavior, as that
++    would violate our :doc:`/misc/api-stability` policy).
+ 
+ Aggregating annotations
+ -----------------------
+diff --git a/js_tests/admin/SelectFilter2.test.js b/js_tests/admin/SelectFilter2.test.js
+index 9a020d2c53..533c24811c 100644
+--- a/js_tests/admin/SelectFilter2.test.js
++++ b/js_tests/admin/SelectFilter2.test.js
+@@ -10,11 +10,8 @@ QUnit.test('init', function(assert) {
+     $('<div class="helptext">This is helpful.</div>').appendTo('#test');
+     $('<select id="id"><option value="0">A</option></select>').appendTo('#test');
+     SelectFilter.init('id', 'things', 0);
+-    assert.deepEqual(
+-        Array.from($('#test')[0].children).map(child => child.tagName),
+-        ["LABEL", "DIV", "DIV"]
+-    );
+-    assert.equal($('.helptext')[0].nextSibling.getAttribute("class"), "selector");
++    assert.equal($('#test').children().first().prop("tagName"), "DIV");
++    assert.equal($('#test').children().first().attr("class"), "selector");
+     assert.equal($('.selector-available label').text().trim(), "Available things");
+     assert.equal($('.selector-available label').attr("id"), "id_from_label");
+     assert.equal($('.selector-chosen label').text().trim(), "Chosen things");
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index 0c27194568..c01a5571dc 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -33,11 +33,13 @@ from django.core.management.base import LabelCommand, SystemCheckError
+ from django.core.management.commands.loaddata import Command as LoaddataCommand
+ from django.core.management.commands.runserver import Command as RunserverCommand
+ from django.core.management.commands.testserver import Command as TestserverCommand
++from django.core.management.utils import find_formatters
+ from django.db import ConnectionHandler, connection
+ from django.db.migrations.recorder import MigrationRecorder
+ from django.test import LiveServerTestCase, SimpleTestCase, TestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.urls import path
++from django.utils.functional import cached_property
+ from django.utils.version import PY313, get_docs_version
+ from django.views.static import serve
+ 
+@@ -47,8 +49,6 @@ custom_templates_dir = os.path.join(os.path.dirname(__file__), "custom_templates
+ 
+ SYSTEM_CHECK_MSG = "System check identified no issues"
+ 
+-HAS_BLACK = shutil.which("black")
+-
+ 
+ class AdminScriptTestCase(SimpleTestCase):
+     def setUp(self):
+@@ -112,7 +112,21 @@ class AdminScriptTestCase(SimpleTestCase):
+                 paths.append(os.path.dirname(backend_dir))
+         return paths
+ 
+-    def run_test(self, args, settings_file=None, apps=None, umask=-1):
++    @cached_property
++    def path_without_formatters(self):
++        return os.pathsep.join(
++            [
++                path_component
++                for path_component in os.environ.get("PATH", "").split(os.pathsep)
++                for formatter_path in find_formatters().values()
++                if formatter_path
++                and os.path.commonpath([path_component, formatter_path]) == os.sep
++            ]
++        )
++
++    def run_test(
++        self, args, settings_file=None, apps=None, umask=-1, discover_formatters=False
++    ):
+         base_dir = os.path.dirname(self.test_dir)
+         # The base dir for Django's tests is one level up.
+         tests_dir = os.path.dirname(os.path.dirname(__file__))
+@@ -134,6 +148,8 @@ class AdminScriptTestCase(SimpleTestCase):
+         python_path.extend(ext_backend_base_dirs)
+         test_environ["PYTHONPATH"] = os.pathsep.join(python_path)
+         test_environ["PYTHONWARNINGS"] = ""
++        if not discover_formatters:
++            test_environ["PATH"] = self.path_without_formatters
+ 
+         p = subprocess.run(
+             [sys.executable, *args],
+@@ -145,10 +161,19 @@ class AdminScriptTestCase(SimpleTestCase):
+         )
+         return p.stdout, p.stderr
+ 
+-    def run_django_admin(self, args, settings_file=None, umask=-1):
+-        return self.run_test(["-m", "django", *args], settings_file, umask=umask)
++    def run_django_admin(
++        self, args, settings_file=None, umask=-1, discover_formatters=False
++    ):
++        return self.run_test(
++            ["-m", "django", *args],
++            settings_file,
++            umask=umask,
++            discover_formatters=discover_formatters,
++        )
+ 
+-    def run_manage(self, args, settings_file=None, manage_py=None):
++    def run_manage(
++        self, args, settings_file=None, manage_py=None, discover_formatters=False
++    ):
+         template_manage_py = (
+             os.path.join(os.path.dirname(__file__), manage_py)
+             if manage_py
+@@ -167,17 +192,11 @@ class AdminScriptTestCase(SimpleTestCase):
+         with open(test_manage_py, "w") as fp:
+             fp.write(manage_py_contents)
+ 
+-        return self.run_test(["./manage.py", *args], settings_file)
+-
+-    def assertInAfterFormatting(self, member, container, msg=None):
+-        if HAS_BLACK:
+-            import black
+-
+-            # Black does not have a stable API, but this is still less fragile
+-            # than attempting to filter out all paths where it is available.
+-            member = black.format_str(member, mode=black.FileMode())
+-
+-        self.assertIn(member, container, msg=msg)
++        return self.run_test(
++            ["./manage.py", *args],
++            settings_file,
++            discover_formatters=discover_formatters,
++        )
+ 
+     def assertNoOutput(self, stream):
+         "Utility assertion: assert that the given stream is empty"
+@@ -754,7 +773,7 @@ class DjangoAdminSettingsDirectory(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class SettingsTestConfig(AppConfig)", content)
+-            self.assertInAfterFormatting("name = 'settings_test'", content)
++            self.assertIn("name = 'settings_test'", content)
+ 
+     def test_setup_environ_custom_template(self):
+         """
+@@ -779,7 +798,7 @@ class DjangoAdminSettingsDirectory(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py"), encoding="utf8") as f:
+             content = f.read()
+             self.assertIn("class こんにちはConfig(AppConfig)", content)
+-            self.assertInAfterFormatting("name = 'こんにちは'", content)
++            self.assertIn("name = 'こんにちは'", content)
+ 
+     def test_builtin_command(self):
+         """
+@@ -1941,7 +1960,7 @@ class CommandTypes(AdminScriptTestCase):
+     def test_version(self):
+         "version is handled as a special case"
+         args = ["version"]
+-        out, err = self.run_manage(args)
++        out, err = self.run_manage(args, discover_formatters=True)
+         self.assertNoOutput(err)
+         self.assertOutput(out, get_version())
+ 
+@@ -2694,7 +2713,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         args = ["startproject", "--template", template_path, "customtestproject"]
+         testproject_dir = os.path.join(self.test_dir, "customtestproject")
+ 
+-        _, err = self.run_django_admin(args)
++        _, err = self.run_django_admin(args, discover_formatters=True)
+         self.assertNoOutput(err)
+         with open(
+             os.path.join(template_path, "additional_dir", "requirements.in")
+@@ -2789,7 +2808,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+                 f"{self.live_server_url}/user_agent_check/project_template.tgz"
+             )
+             args = ["startproject", "--template", template_url, "urltestproject"]
+-            _, err = self.run_django_admin(args)
++            _, err = self.run_django_admin(args, discover_formatters=True)
+ 
+             self.assertNoOutput(err)
+             self.assertIn("Django/%s" % get_version(), user_agent)
+@@ -2860,10 +2879,8 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         test_manage_py = os.path.join(testproject_dir, "manage.py")
+         with open(test_manage_py) as fp:
+             content = fp.read()
+-            self.assertInAfterFormatting('project_name = "another_project"', content)
+-            self.assertInAfterFormatting(
+-                'project_directory = "%s"' % testproject_dir, content
+-            )
++            self.assertIn('project_name = "another_project"', content)
++            self.assertIn('project_directory = "%s"' % testproject_dir, content)
+ 
+     def test_no_escaping_of_project_variables(self):
+         "Make sure template context variables are not html escaped"
+@@ -2973,7 +2990,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         self.assertNoOutput(err)
+         render_py_path = os.path.join(testproject_dir, ".hidden", "render.py")
+         with open(render_py_path) as fp:
+-            self.assertInAfterFormatting(
++            self.assertIn(
+                 f"# The {project_name} should be rendered.",
+                 fp.read(),
+             )
+@@ -3133,7 +3150,7 @@ class StartApp(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class NewAppConfig(AppConfig)", content)
+-            self.assertInAfterFormatting("name = 'new_app'", content)
++            self.assertIn("name = 'new_app'", content)
+ 
+     def test_creates_directory_when_custom_app_destination_missing(self):
+         args = [
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index f7eaad659e..868b616d76 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -2413,32 +2413,6 @@ class AdminViewPermissionsTest(TestCase):
+         self.assertEqual(response.status_code, 200)
+         self.assertEqual(response.context[REDIRECT_FIELD_NAME], reverse("admin:index"))
+ 
+-    def test_login_redirect_when_logged_in(self):
+-        self.client.force_login(self.superuser)
+-        response = self.client.get(reverse("admin:login"))
+-        self.assertRedirects(response, reverse("admin:index"))
+-
+-    def test_login_redirect_to_next_url_when_logged_in(self):
+-        self.client.force_login(self.superuser)
+-        next_url = reverse("admin:admin_views_article_add")
+-        response = self.client.get(
+-            reverse("admin:login"),
+-            query_params={REDIRECT_FIELD_NAME: next_url},
+-        )
+-        self.assertRedirects(response, next_url)
+-
+-    def test_login_redirect_unsafe_next_url_when_logged_in(self):
+-        self.client.force_login(self.superuser)
+-        response = self.client.get(
+-            reverse("admin:login"),
+-            query_params={
+-                REDIRECT_FIELD_NAME: "https://example.com/bad",
+-            },
+-        )
+-        self.assertRedirects(
+-            response, reverse("admin:index"), fetch_redirect_response=False
+-        )
+-
+     def test_login_has_permission(self):
+         # Regular User should not be able to login.
+         response = self.client.get(reverse("has_permission_admin:index"))
+diff --git a/tests/check_framework/tests.py b/tests/check_framework/tests.py
+index 138d27aafd..f926308fd7 100644
+--- a/tests/check_framework/tests.py
++++ b/tests/check_framework/tests.py
+@@ -1,11 +1,11 @@
+ import multiprocessing
+ import sys
+ from io import StringIO
+-from unittest import mock, skipIf
++from unittest import skipIf
+ 
+ from django.apps import apps
+ from django.core import checks
+-from django.core.checks import Error, Tags, Warning
++from django.core.checks import Error, Warning
+ from django.core.checks.messages import CheckMessage
+ from django.core.checks.registry import CheckRegistry
+ from django.core.management import call_command
+@@ -92,21 +92,6 @@ class SystemCheckFrameworkTests(SimpleTestCase):
+         with self.assertRaisesMessage(TypeError, msg):
+             registry.run_checks()
+ 
+-    def test_run_checks_database_exclusion(self):
+-        registry = CheckRegistry()
+-
+-        database_errors = [checks.Warning("Database Check")]
+-
+-        @registry.register(Tags.database)
+-        def database_system_check(**kwargs):
+-            return database_errors
+-
+-        errors = registry.run_checks()
+-        self.assertEqual(errors, [])
+-
+-        errors = registry.run_checks(databases=["default"])
+-        self.assertEqual(errors, database_errors)
+-
+ 
+ class MessageTests(SimpleTestCase):
+     def test_printing(self):
+@@ -205,12 +190,10 @@ class CheckCommandTests(SimpleTestCase):
+     def test_simple_call(self):
+         call_command("check")
+         self.assertEqual(
+-            simple_system_check.kwargs,
+-            {"app_configs": None, "databases": ["default", "other"]},
++            simple_system_check.kwargs, {"app_configs": None, "databases": None}
+         )
+         self.assertEqual(
+-            tagged_system_check.kwargs,
+-            {"app_configs": None, "databases": ["default", "other"]},
++            tagged_system_check.kwargs, {"app_configs": None, "databases": None}
+         )
+ 
+     @override_system_checks([simple_system_check, tagged_system_check])
+@@ -220,17 +203,11 @@ class CheckCommandTests(SimpleTestCase):
+         admin_config = apps.get_app_config("admin")
+         self.assertEqual(
+             simple_system_check.kwargs,
+-            {
+-                "app_configs": [auth_config, admin_config],
+-                "databases": ["default", "other"],
+-            },
++            {"app_configs": [auth_config, admin_config], "databases": None},
+         )
+         self.assertEqual(
+             tagged_system_check.kwargs,
+-            {
+-                "app_configs": [auth_config, admin_config],
+-                "databases": ["default", "other"],
+-            },
++            {"app_configs": [auth_config, admin_config], "databases": None},
+         )
+ 
+     @override_system_checks([simple_system_check, tagged_system_check])
+@@ -238,8 +215,7 @@ class CheckCommandTests(SimpleTestCase):
+         call_command("check", tags=["simpletag"])
+         self.assertIsNone(simple_system_check.kwargs)
+         self.assertEqual(
+-            tagged_system_check.kwargs,
+-            {"app_configs": None, "databases": ["default", "other"]},
++            tagged_system_check.kwargs, {"app_configs": None, "databases": None}
+         )
+ 
+     @override_system_checks([simple_system_check, tagged_system_check])
+@@ -292,17 +268,6 @@ class CheckCommandTests(SimpleTestCase):
+         with self.assertRaises(CommandError):
+             call_command("check", fail_level="WARNING")
+ 
+-    def test_database_system_checks(self):
+-        database_check = mock.Mock(return_value=[], tags=[Tags.database])
+-
+-        with override_system_checks([database_check]):
+-            call_command("check")
+-            database_check.assert_not_called()
+-            call_command("check", databases=["default"])
+-            database_check.assert_called_once_with(
+-                app_configs=None, databases=["default"]
+-            )
+-
+ 
+ def custom_error_system_check(app_configs, **kwargs):
+     return [Error("Error", id="myerrorcheck.E001")]
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+index 8cc1fecf0a..5b0c4b9a04 100644
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -3913,7 +3913,7 @@ aria-describedby="id_age_error"></td></tr>""",
+         )
+         self.assertHTMLEqual(
+             f["field"].legend_tag(),
+-            '<legend class="required">Field:</legend>',
++            '<legend for="id_field" class="required">Field:</legend>',
+         )
+         self.assertHTMLEqual(
+             f["field"].label_tag(attrs={"class": "foo"}),
+@@ -3921,14 +3921,14 @@ aria-describedby="id_age_error"></td></tr>""",
+         )
+         self.assertHTMLEqual(
+             f["field"].legend_tag(attrs={"class": "foo"}),
+-            '<legend class="foo required">Field:</legend>',
++            '<legend for="id_field" class="foo required">Field:</legend>',
+         )
+         self.assertHTMLEqual(
+             f["field2"].label_tag(), '<label for="id_field2">Field2:</label>'
+         )
+         self.assertHTMLEqual(
+             f["field2"].legend_tag(),
+-            "<legend>Field2:</legend>",
++            '<legend for="id_field2">Field2:</legend>',
+         )
+ 
+     def test_label_split_datetime_not_displayed(self):
+@@ -4190,47 +4190,31 @@ aria-describedby="id_age_error"></td></tr>""",
+ 
+         boundfield = SomeForm()["field"]
+ 
+-        testcases = [  # (args, kwargs, expected_label, expected_legend)
+-            # without anything: just print the <label>/<legend>
+-            ((), {}, '<label for="id_field">Field:</label>', "<legend>Field:</legend>"),
++        testcases = [  # (args, kwargs, expected)
++            # without anything: just print the <label>
++            ((), {}, '<%(tag)s for="id_field">Field:</%(tag)s>'),
+             # passing just one argument: overrides the field's label
+-            (
+-                ("custom",),
+-                {},
+-                '<label for="id_field">custom:</label>',
+-                "<legend>custom:</legend>",
+-            ),
++            (("custom",), {}, '<%(tag)s for="id_field">custom:</%(tag)s>'),
+             # the overridden label is escaped
+-            (
+-                ("custom&",),
+-                {},
+-                '<label for="id_field">custom&amp;:</label>',
+-                "<legend>custom&amp;:</legend>",
+-            ),
+-            (
+-                (mark_safe("custom&"),),
+-                {},
+-                '<label for="id_field">custom&:</label>',
+-                "<legend>custom&:</legend>",
+-            ),
+-            # Passing attrs to add extra attributes on the <label>/<legend>
++            (("custom&",), {}, '<%(tag)s for="id_field">custom&amp;:</%(tag)s>'),
++            ((mark_safe("custom&"),), {}, '<%(tag)s for="id_field">custom&:</%(tag)s>'),
++            # Passing attrs to add extra attributes on the <label>
+             (
+                 (),
+                 {"attrs": {"class": "pretty"}},
+-                '<label for="id_field" class="pretty">Field:</label>',
+-                '<legend class="pretty">Field:</legend>',
++                '<%(tag)s for="id_field" class="pretty">Field:</%(tag)s>',
+             ),
+         ]
+ 
+-        for args, kwargs, expected_label, expected_legend in testcases:
++        for args, kwargs, expected in testcases:
+             with self.subTest(args=args, kwargs=kwargs):
+                 self.assertHTMLEqual(
+                     boundfield.label_tag(*args, **kwargs),
+-                    expected_label,
++                    expected % {"tag": "label"},
+                 )
+                 self.assertHTMLEqual(
+                     boundfield.legend_tag(*args, **kwargs),
+-                    expected_legend,
++                    expected % {"tag": "legend"},
+                 )
+ 
+     def test_boundfield_label_tag_no_id(self):
+@@ -4268,7 +4252,7 @@ aria-describedby="id_age_error"></td></tr>""",
+         )
+         self.assertHTMLEqual(
+             form["custom"].legend_tag(),
+-            "<legend>Custom:</legend>",
++            '<legend for="custom_id_custom">Custom:</legend>',
+         )
+         self.assertHTMLEqual(form["empty"].label_tag(), "<label>Empty:</label>")
+         self.assertHTMLEqual(form["empty"].legend_tag(), "<legend>Empty:</legend>")
+@@ -4282,7 +4266,7 @@ aria-describedby="id_age_error"></td></tr>""",
+         self.assertHTMLEqual(boundfield.label_tag(), '<label for="id_field"></label>')
+         self.assertHTMLEqual(
+             boundfield.legend_tag(),
+-            "<legend></legend>",
++            '<legend for="id_field"></legend>',
+         )
+ 
+     def test_boundfield_id_for_label(self):
+@@ -4355,7 +4339,7 @@ aria-describedby="id_age_error"></td></tr>""",
+         )
+         self.assertHTMLEqual(
+             boundfield.legend_tag(label_suffix="$"),
+-            "<legend>Field$</legend>",
++            '<legend for="id_field">Field$</legend>',
+         )
+ 
+     def test_error_dict(self):
+@@ -4895,7 +4879,7 @@ aria-describedby="id_age_error"></td></tr>""",
+         )
+         self.assertEqual(
+             field.legend_tag(),
+-            "<legend>First name:</legend>",
++            '<legend for="id_first_name">First name:</legend>',
+         )
+ 
+     @override_settings(USE_THOUSAND_SEPARATOR=True)
+@@ -4908,7 +4892,7 @@ aria-describedby="id_age_error"></td></tr>""",
+         )
+         self.assertHTMLEqual(
+             field.legend_tag(attrs={"number": 9999}),
+-            '<legend number="9999">First name:</legend>',
++            '<legend number="9999" for="id_first_name">First name:</legend>',
+         )
+ 
+     def test_remove_cached_field(self):
+@@ -5220,12 +5204,12 @@ class TemplateTests(SimpleTestCase):
+         self.assertHTMLEqual(
+             t.render(Context({"form": f})),
+             "<form>"
+-            "<p><legend>Username:</legend>"
++            '<p><legend for="id_username">Username:</legend>'
+             '<input id="id_username" type="text" name="username" maxlength="10" '
+             'aria-describedby="id_username_helptext" required></p>'
+-            "<p><legend>Password1:</legend>"
++            '<p><legend for="id_password1">Password1:</legend>'
+             '<input type="password" name="password1" id="id_password1" required></p>'
+-            "<p><legend>Password2:</legend>"
++            '<p><legend for="id_password2">Password2:</legend>'
+             '<input type="password" name="password2" id="id_password2" required></p>'
+             '<input type="submit" required>'
+             "</form>",
+diff --git a/tests/forms_tests/tests/test_i18n.py b/tests/forms_tests/tests/test_i18n.py
+index 5b8d92c0f6..5da0c0e3d0 100644
+--- a/tests/forms_tests/tests/test_i18n.py
++++ b/tests/forms_tests/tests/test_i18n.py
+@@ -59,14 +59,14 @@ class FormsI18nTests(SimpleTestCase):
+         )
+         self.assertHTMLEqual(
+             f["field_1"].legend_tag(),
+-            "<legend>field_1:</legend>",
++            '<legend for="id_field_1">field_1:</legend>',
+         )
+         self.assertHTMLEqual(
+             f["field_2"].label_tag(), '<label for="field_2_id">field_2:</label>'
+         )
+         self.assertHTMLEqual(
+             f["field_2"].legend_tag(),
+-            "<legend>field_2:</legend>",
++            '<legend for="field_2_id">field_2:</legend>',
+         )
+ 
+     def test_non_ascii_choices(self):
+diff --git a/tests/forms_tests/widget_tests/test_clearablefileinput.py b/tests/forms_tests/widget_tests/test_clearablefileinput.py
+index 8f2d951966..8d3bff4b45 100644
+--- a/tests/forms_tests/widget_tests/test_clearablefileinput.py
++++ b/tests/forms_tests/widget_tests/test_clearablefileinput.py
+@@ -248,12 +248,12 @@ class ClearableFileInputTest(WidgetTest):
+         form = TestForm()
+         self.assertIs(self.widget.use_fieldset, True)
+         self.assertHTMLEqual(
+-            "<div><fieldset><legend>Field:</legend>"
++            '<div><fieldset><legend for="id_field">Field:</legend>'
+             '<input id="id_field" name="field" type="file" required></fieldset></div>'
+-            "<div><fieldset><legend>With file:</legend>Currently: "
++            '<div><fieldset><legend for="id_with_file">With file:</legend>Currently: '
+             '<a href="something">something</a><br>Change:<input type="file" '
+             'name="with_file" id="id_with_file"></fieldset></div>'
+-            "<div><fieldset><legend>Clearable file:</legend>"
++            '<div><fieldset><legend for="id_clearable_file">Clearable file:</legend>'
+             'Currently: <a href="something">something</a><input '
+             'type="checkbox" name="clearable_file-clear" id="clearable_file-clear_id">'
+             '<label for="clearable_file-clear_id">Clear</label><br>Change:'
+diff --git a/tests/forms_tests/widget_tests/test_selectdatewidget.py b/tests/forms_tests/widget_tests/test_selectdatewidget.py
+index ff1f59a46c..017e90f5f6 100644
+--- a/tests/forms_tests/widget_tests/test_selectdatewidget.py
++++ b/tests/forms_tests/widget_tests/test_selectdatewidget.py
+@@ -718,7 +718,7 @@ class SelectDateWidgetTest(WidgetTest):
+         form = TestForm()
+         self.assertIs(self.widget.use_fieldset, True)
+         self.assertHTMLEqual(
+-            "<div><fieldset><legend>Field:</legend>"
++            '<div><fieldset><legend for="id_field_month">Field:</legend>'
+             '<select name="field_month" required id="id_field_month">'
+             '<option value="1">January</option><option value="2">February</option>'
+             '<option value="3">March</option><option value="4">April</option>'
+diff --git a/tests/humanize_tests/tests.py b/tests/humanize_tests/tests.py
+index 7c2863d3c4..b9f1e58ef7 100644
+--- a/tests/humanize_tests/tests.py
++++ b/tests/humanize_tests/tests.py
+@@ -153,9 +153,6 @@ class HumanizeTests(SimpleTestCase):
+             "-1234567.1234567",
+             Decimal("1234567.1234567"),
+             Decimal("-1234567.1234567"),
+-            Decimal("Infinity"),
+-            Decimal("-Infinity"),
+-            Decimal("NaN"),
+             None,
+             "１２３４５６７",
+             "-１２３４５６７",
+@@ -196,9 +193,6 @@ class HumanizeTests(SimpleTestCase):
+             "-1,234,567.1234567",
+             "1,234,567.1234567",
+             "-1,234,567.1234567",
+-            "Infinity",
+-            "-Infinity",
+-            "NaN",
+             None,
+             "1,234,567",
+             "-1,234,567",
+diff --git a/tests/migrations/test_commands.py b/tests/migrations/test_commands.py
+index 83c5575fd3..b5817081d2 100644
+--- a/tests/migrations/test_commands.py
++++ b/tests/migrations/test_commands.py
+@@ -113,7 +113,7 @@ class MigrateTests(MigrationTestBase):
+         out = io.StringIO()
+         call_command("migrate", skip_checks=False, no_color=True, stdout=out)
+         self.assertIn("Apply all migrations: migrated_app", out.getvalue())
+-        mocked_check.assert_called_once_with(databases=["default"])
++        mocked_check.assert_called_once()
+ 
+     def test_migrate_with_custom_system_checks(self):
+         original_checks = registry.registered_checks.copy()
+@@ -137,25 +137,6 @@ class MigrateTests(MigrationTestBase):
+         command = CustomMigrateCommandWithSecurityChecks()
+         call_command(command, skip_checks=False, stdout=io.StringIO())
+ 
+-    @override_settings(
+-        INSTALLED_APPS=[
+-            "django.contrib.auth",
+-            "django.contrib.contenttypes",
+-            "migrations.migrations_test_apps.migrated_app",
+-        ]
+-    )
+-    def test_migrate_runs_database_system_checks(self):
+-        original_checks = registry.registered_checks.copy()
+-        self.addCleanup(setattr, registry, "registered_checks", original_checks)
+-
+-        out = io.StringIO()
+-        mock_check = mock.Mock(return_value=[])
+-        register(mock_check, Tags.database)
+-
+-        call_command("migrate", skip_checks=False, no_color=True, stdout=out)
+-        self.assertIn("Apply all migrations: migrated_app", out.getvalue())
+-        mock_check.assert_called_once_with(app_configs=None, databases=["default"])
+-
+     @override_settings(
+         INSTALLED_APPS=[
+             "migrations",
+diff --git a/tests/model_fields/test_jsonfield.py b/tests/model_fields/test_jsonfield.py
+index cf8e1888e5..937b557794 100644
+--- a/tests/model_fields/test_jsonfield.py
++++ b/tests/model_fields/test_jsonfield.py
+@@ -1265,13 +1265,6 @@ class JSONNullTests(TestCase):
+     def test_repr(self):
+         self.assertEqual(repr(JSONNull()), "JSONNull()")
+ 
+-    def test_deconstruct(self):
+-        jsonnull = JSONNull()
+-        path, args, kwargs = jsonnull.deconstruct()
+-        self.assertEqual(path, "django.db.models.JSONNull")
+-        self.assertEqual(args, ())
+-        self.assertEqual(kwargs, {})
+-
+     def test_save_load(self):
+         obj = JSONModel(value=JSONNull())
+         obj.save()
+diff --git a/tests/model_forms/models.py b/tests/model_forms/models.py
+index 83daa13d71..f6c34a3521 100644
+--- a/tests/model_forms/models.py
++++ b/tests/model_forms/models.py
+@@ -543,22 +543,3 @@ class ConstraintsModel(models.Model):
+                 violation_error_message="Price must be greater than zero.",
+             ),
+         ]
+-
+-
+-class AttnameConstraintsModel(models.Model):
+-    left = models.ForeignKey(
+-        "self", related_name="+", null=True, on_delete=models.SET_NULL
+-    )
+-    right = models.ForeignKey(
+-        "self", related_name="+", null=True, on_delete=models.SET_NULL
+-    )
+-
+-    class Meta:
+-        required_db_features = {"supports_table_check_constraints"}
+-        constraints = [
+-            models.CheckConstraint(
+-                name="%(app_label)s_%(class)s_left_not_right",
+-                # right_id here is the ForeignKey's attname, not name.
+-                condition=~models.Q(left=models.F("right_id")),
+-            ),
+-        ]
+diff --git a/tests/model_forms/tests.py b/tests/model_forms/tests.py
+index 7783b817d5..f0334e1e86 100644
+--- a/tests/model_forms/tests.py
++++ b/tests/model_forms/tests.py
+@@ -30,7 +30,6 @@ from django.utils.version import PY314, PYPY
+ from .models import (
+     Article,
+     ArticleStatus,
+-    AttnameConstraintsModel,
+     Author,
+     Author1,
+     Award,
+@@ -977,15 +976,15 @@ class TestFieldOverridesByFormMeta(SimpleTestCase):
+         )
+         self.assertHTMLEqual(
+             form["name"].legend_tag(),
+-            "<legend>Title:</legend>",
++            '<legend for="id_name">Title:</legend>',
+         )
+         self.assertHTMLEqual(
+             form["url"].legend_tag(),
+-            "<legend>The URL:</legend>",
++            '<legend for="id_url">The URL:</legend>',
+         )
+         self.assertHTMLEqual(
+             form["slug"].legend_tag(),
+-            "<legend>Slug:</legend>",
++            '<legend for="id_slug">Slug:</legend>',
+         )
+ 
+     def test_help_text_overrides(self):
+@@ -3767,17 +3766,3 @@ class ConstraintValidationTests(TestCase):
+         self.assertEqual(
+             full_form.errors, {"__all__": ["Price must be greater than zero."]}
+         )
+-
+-    def test_check_constraint_refs_excluded_field_attname(self):
+-        left = AttnameConstraintsModel.objects.create()
+-        instance = AttnameConstraintsModel.objects.create(left=left)
+-        data = {
+-            "left": str(left.id),
+-            "right": "",
+-        }
+-        AttnameConstraintsModelForm = modelform_factory(
+-            AttnameConstraintsModel, fields="__all__"
+-        )
+-        full_form = AttnameConstraintsModelForm(data, instance=instance)
+-        self.assertFalse(full_form.is_valid())
+-        self.assertEqual(full_form.errors, {"right": ["This field is required."]})
+diff --git a/tests/model_formsets/tests.py b/tests/model_formsets/tests.py
+index 4e5c0e39c5..cd60795fc8 100644
+--- a/tests/model_formsets/tests.py
++++ b/tests/model_formsets/tests.py
+@@ -2161,7 +2161,7 @@ class TestModelFormsetOverridesTroughFormMeta(TestCase):
+         )
+         self.assertHTMLEqual(
+             form["title"].legend_tag(),
+-            "<legend>Name:</legend>",
++            '<legend for="id_title">Name:</legend>',
+         )
+ 
+     def test_inlineformset_factory_labels_overrides(self):
+@@ -2174,7 +2174,7 @@ class TestModelFormsetOverridesTroughFormMeta(TestCase):
+         )
+         self.assertHTMLEqual(
+             form["title"].legend_tag(),
+-            "<legend>Name:</legend>",
++            '<legend for="id_title">Name:</legend>',
+         )
+ 
+     def test_modelformset_factory_help_text_overrides(self):
+diff --git a/tests/postgres_tests/test_array.py b/tests/postgres_tests/test_array.py
+index d4289d79df..f35211e8ed 100644
+--- a/tests/postgres_tests/test_array.py
++++ b/tests/postgres_tests/test_array.py
+@@ -841,25 +841,6 @@ class TestChecks(PostgreSQLSimpleTestCase):
+         self.assertEqual(errors[0].id, "postgres.E001")
+         self.assertIn("max_length", errors[0].msg)
+ 
+-    def test_base_field_check_kwargs(self):
+-        passed_kwargs = None
+-
+-        class MyField(models.Field):
+-            def check(self, **kwargs):
+-                nonlocal passed_kwargs
+-                passed_kwargs = kwargs
+-                return []
+-
+-        class MyModel(PostgreSQLModel):
+-            field = ArrayField(MyField())
+-
+-        self.assertEqual(MyModel.check(databases=["default"]), [])
+-        self.assertEqual(
+-            passed_kwargs,
+-            {"databases": ["default"]},
+-            "ArrayField.check kwargs should be passed to its base_field.",
+-        )
+-
+     def test_invalid_base_fields(self):
+         class MyModel(PostgreSQLModel):
+             field = ArrayField(
+diff --git a/tests/runtests.py b/tests/runtests.py
+index 974ec257d5..ccfc3279ff 100755
+--- a/tests/runtests.py
++++ b/tests/runtests.py
+@@ -746,10 +746,7 @@ if __name__ == "__main__":
+         options.settings = os.environ["DJANGO_SETTINGS_MODULE"]
+ 
+     if options.selenium:
+-        if (
+-            multiprocessing.get_start_method() in {"spawn", "forkserver"}
+-            and options.parallel != 1
+-        ):
++        if multiprocessing.get_start_method() == "spawn" and options.parallel != 1:
+             parser.error(
+                 "You cannot use --selenium with parallel tests on this system. "
+                 "Pass --parallel=1 to use --selenium."

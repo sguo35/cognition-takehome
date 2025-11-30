@@ -1,0 +1,22 @@
+diff --git a/docs/topics/db/queries.txt b/docs/topics/db/queries.txt
+index bd092f524b..007d55a79c 100644
+--- a/docs/topics/db/queries.txt
++++ b/docs/topics/db/queries.txt
+@@ -1329,7 +1329,7 @@ example:
+     >>> Dog.objects.filter(data__has_key="owner")
+     <QuerySet [<Dog: Meg>]>
+ 
+-.. fieldlookup:: jsonfield.has_any_keys
++.. fieldlookup:: jsonfield.has_keys
+ 
+ ``has_keys``
+ ~~~~~~~~~~~~
+@@ -1346,7 +1346,7 @@ For example:
+     >>> Dog.objects.filter(data__has_keys=["breed", "owner"])
+     <QuerySet [<Dog: Meg>]>
+ 
+-.. fieldlookup:: jsonfield.has_keys
++.. fieldlookup:: jsonfield.has_any_keys
+ 
+ ``has_any_keys``
+ ~~~~~~~~~~~~~~~~

@@ -1,0 +1,463 @@
+diff --git a/django/contrib/admin/helpers.py b/django/contrib/admin/helpers.py
+index 51450d1d9e..969167f0e2 100644
+--- a/django/contrib/admin/helpers.py
++++ b/django/contrib/admin/helpers.py
+@@ -276,12 +276,6 @@ class AdminReadonlyField:
+         except (AttributeError, ValueError, ObjectDoesNotExist):
+             result_repr = self.empty_value_display
+         else:
+-            if field in self.form.fields:
+-                widget = self.form[field].field.widget
+-                # This isn't elegant but suffices for contrib.auth's
+-                # ReadOnlyPasswordHashWidget.
+-                if getattr(widget, "read_only", False):
+-                    return widget.render(field, value)
+             if f is None:
+                 if getattr(attr, "boolean", False):
+                     result_repr = _boolean_icon(value)
+diff --git a/django/contrib/admin/utils.py b/django/contrib/admin/utils.py
+index cc8ca5604d..eec93fa4be 100644
+--- a/django/contrib/admin/utils.py
++++ b/django/contrib/admin/utils.py
+@@ -5,6 +5,8 @@ from collections import defaultdict
+ from functools import reduce
+ from operator import or_
+ 
++from django.contrib.auth import get_user_model
++from django.contrib.auth.templatetags.auth import render_password_as_hash
+ from django.core.exceptions import FieldDoesNotExist
+ from django.core.validators import EMPTY_VALUES
+ from django.db import models, router
+@@ -429,7 +431,9 @@ def help_text_for_field(name, model):
+ def display_for_field(value, field, empty_value_display, avoid_link=False):
+     from django.contrib.admin.templatetags.admin_list import _boolean_icon
+ 
+-    if getattr(field, "flatchoices", None):
++    if field.name == "password" and field.model == get_user_model():
++        return render_password_as_hash(value)
++    elif getattr(field, "flatchoices", None):
+         try:
+             return dict(field.flatchoices).get(value, empty_value_display)
+         except TypeError:
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index cd02887027..2214e134d0 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -3,7 +3,7 @@ import unicodedata
+ 
+ from django import forms
+ from django.contrib.auth import authenticate, get_user_model, password_validation
+-from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX, identify_hasher
++from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX
+ from django.contrib.auth.models import User
+ from django.contrib.auth.tokens import default_token_generator
+ from django.contrib.sites.shortcuts import get_current_site
+@@ -13,7 +13,6 @@ from django.template import loader
+ from django.utils.encoding import force_bytes
+ from django.utils.http import urlsafe_base64_encode
+ from django.utils.text import capfirst
+-from django.utils.translation import gettext
+ from django.utils.translation import gettext_lazy as _
+ from django.views.decorators.debug import sensitive_variables
+ 
+@@ -35,29 +34,10 @@ def _unicode_ci_compare(s1, s2):
+ 
+ class ReadOnlyPasswordHashWidget(forms.Widget):
+     template_name = "auth/widgets/read_only_password_hash.html"
+-    read_only = True
+ 
+     def get_context(self, name, value, attrs):
+         context = super().get_context(name, value, attrs)
+         usable_password = value and not value.startswith(UNUSABLE_PASSWORD_PREFIX)
+-        summary = []
+-        if usable_password:
+-            try:
+-                hasher = identify_hasher(value)
+-            except ValueError:
+-                summary.append(
+-                    {
+-                        "label": gettext(
+-                            "Invalid password format or unknown hashing algorithm."
+-                        )
+-                    }
+-                )
+-            else:
+-                for key, value_ in hasher.safe_summary(value).items():
+-                    summary.append({"label": gettext(key), "value": value_})
+-        else:
+-            summary.append({"label": gettext("No password set.")})
+-        context["summary"] = summary
+         context["button_label"] = (
+             _("Reset password") if usable_password else _("Set password")
+         )
+diff --git a/django/contrib/auth/password_validation.py b/django/contrib/auth/password_validation.py
+index 38e7c5c3a8..6067858b00 100644
+--- a/django/contrib/auth/password_validation.py
++++ b/django/contrib/auth/password_validation.py
+@@ -106,20 +106,15 @@ class MinimumLengthValidator:
+ 
+     def validate(self, password, user=None):
+         if len(password) < self.min_length:
+-            raise ValidationError(
+-                self.get_error_message(),
+-                code="password_too_short",
+-                params={"min_length": self.min_length},
+-            )
++            raise ValidationError(self.get_error_message(), code="password_too_short")
+ 
+     def get_error_message(self):
+-        return (
+-            ngettext(
+-                "This password is too short. It must contain at least %d character.",
+-                "This password is too short. It must contain at least %d characters.",
+-                self.min_length,
+-            )
+-            % self.min_length
++        return ngettext(
++            "This password is too short. It must contain at least %d character."
++            % self.min_length,
++            "This password is too short. It must contain at least %d characters."
++            % self.min_length,
++            self.min_length,
+         )
+ 
+     def get_help_text(self):
+diff --git a/django/contrib/auth/templates/auth/widgets/read_only_password_hash.html b/django/contrib/auth/templates/auth/widgets/read_only_password_hash.html
+index b48204b7eb..102ceb30eb 100644
+--- a/django/contrib/auth/templates/auth/widgets/read_only_password_hash.html
++++ b/django/contrib/auth/templates/auth/widgets/read_only_password_hash.html
+@@ -1,8 +1,5 @@
++{% load auth %}
+ <div{% include 'django/forms/widgets/attrs.html' %}>
+-  <p>
+-    {% for entry in summary %}
+-    <strong>{{ entry.label }}</strong>{% if entry.value %}: <bdi>{{ entry.value }}</bdi>{% endif %}
+-    {% endfor %}
+-  </p>
++  {% render_password_as_hash widget.value %}
+   <p><a role="button" class="button" href="{{ password_url|default:"../password/" }}">{{ button_label }}</a></p>
+ </div>
+diff --git a/django/contrib/auth/templatetags/__init__.py b/django/contrib/auth/templatetags/__init__.py
+new file mode 100644
+index 0000000000..e69de29bb2
+diff --git a/django/contrib/auth/templatetags/auth.py b/django/contrib/auth/templatetags/auth.py
+new file mode 100644
+index 0000000000..7cdbad8595
+--- /dev/null
++++ b/django/contrib/auth/templatetags/auth.py
+@@ -0,0 +1,25 @@
++from django.contrib.auth.hashers import UNUSABLE_PASSWORD_PREFIX, identify_hasher
++from django.template import Library
++from django.utils.html import format_html, format_html_join
++from django.utils.translation import gettext
++
++register = Library()
++
++
++@register.simple_tag
++def render_password_as_hash(value):
++    if not value or value.startswith(UNUSABLE_PASSWORD_PREFIX):
++        return format_html("<p><strong>{}</strong></p>", gettext("No password set."))
++    try:
++        hasher = identify_hasher(value)
++        hashed_summary = hasher.safe_summary(value)
++    except ValueError:
++        return format_html(
++            "<p><strong>{}</strong></p>",
++            gettext("Invalid password format or unknown hashing algorithm."),
++        )
++    items = [(gettext(key), val) for key, val in hashed_summary.items()]
++    return format_html(
++        "<p>{}</p>",
++        format_html_join(" ", "<strong>{}</strong>: <bdi>{}</bdi>", items),
++    )
+diff --git a/django/template/base.py b/django/template/base.py
+index 140f713add..e586a27991 100644
+--- a/django/template/base.py
++++ b/django/template/base.py
+@@ -199,14 +199,6 @@ class Template:
+         except Exception as e:
+             if self.engine.debug:
+                 e.template_debug = self.get_exception_info(e, e.token)
+-            if (
+-                isinstance(e, TemplateSyntaxError)
+-                and self.origin.name != UNKNOWN_SOURCE
+-                and e.args
+-            ):
+-                raw_message = e.args[0]
+-                e.raw_error_message = raw_message
+-                e.args = (f"Template: {self.origin.name}, {raw_message}", *e.args[1:])
+             raise
+ 
+     def get_exception_info(self, exception, token):
+diff --git a/django/views/debug.py b/django/views/debug.py
+index 948cdcbf2f..425ad296b2 100644
+--- a/django/views/debug.py
++++ b/django/views/debug.py
+@@ -414,9 +414,7 @@ class ExceptionReporter:
+         if self.exc_type:
+             c["exception_type"] = self.exc_type.__name__
+         if self.exc_value:
+-            c["exception_value"] = getattr(
+-                self.exc_value, "raw_error_message", self.exc_value
+-            )
++            c["exception_value"] = str(self.exc_value)
+             if exc_notes := getattr(self.exc_value, "__notes__", None):
+                 c["exception_notes"] = "\n" + "\n".join(exc_notes)
+         if frames:
+diff --git a/docs/releases/5.2.1.txt b/docs/releases/5.2.1.txt
+index 81fb750847..cc12e7b34f 100644
+--- a/docs/releases/5.2.1.txt
++++ b/docs/releases/5.2.1.txt
+@@ -36,7 +36,3 @@ Bugfixes
+ * Fixed a regression in Django 5.2 that caused improper values to be returned
+   from ``QuerySet.values_list()`` when duplicate field names were specified
+   (:ticket:`36288`).
+-
+-* Fixed a regression in Django 5.2 where the password validation error message
+-  from ``MinimumLengthValidator`` was not translated when using non-English
+-  locales (:ticket:`36314`).
+diff --git a/tests/admin_utils/tests.py b/tests/admin_utils/tests.py
+index 77d6655290..6d165637e7 100644
+--- a/tests/admin_utils/tests.py
++++ b/tests/admin_utils/tests.py
+@@ -17,9 +17,12 @@ from django.contrib.admin.utils import (
+     lookup_field,
+     quote,
+ )
++from django.contrib.auth.models import User
++from django.contrib.auth.templatetags.auth import render_password_as_hash
+ from django.core.validators import EMPTY_VALUES
+ from django.db import DEFAULT_DB_ALIAS, models
+ from django.test import SimpleTestCase, TestCase, override_settings
++from django.test.utils import isolate_apps
+ from django.utils.formats import localize
+ from django.utils.safestring import mark_safe
+ 
+@@ -238,6 +241,28 @@ class UtilsTests(SimpleTestCase):
+         )
+         self.assertEqual(display_value, "12,345")
+ 
++    @isolate_apps("admin_utils")
++    def test_display_for_field_password_name_not_user_model(self):
++        class PasswordModel(models.Model):
++            password = models.CharField(max_length=200)
++
++        password_field = PasswordModel._meta.get_field("password")
++        display_value = display_for_field("test", password_field, self.empty_value)
++        self.assertEqual(display_value, "test")
++
++    def test_password_display_for_field_user_model(self):
++        password_field = User._meta.get_field("password")
++        for password in [
++            "invalid",
++            "md5$zjIiKM8EiyfXEGiexlQRw4$a59a82cf344546e7bc09cb5f2246370a",
++            "!b7pk7RNudAXGTNLK6fW5YnBCLVE6UUmeoJJYQHaO",
++        ]:
++            with self.subTest(password=password):
++                display_value = display_for_field(
++                    password, password_field, self.empty_value
++                )
++                self.assertEqual(display_value, render_password_as_hash(password))
++
+     def test_list_display_for_value(self):
+         display_value = display_for_value([1, 2, 3], self.empty_value)
+         self.assertEqual(display_value, "1, 2, 3")
+diff --git a/tests/auth_tests/test_forms.py b/tests/auth_tests/test_forms.py
+index 0f8b48286a..df91f100f5 100644
+--- a/tests/auth_tests/test_forms.py
++++ b/tests/auth_tests/test_forms.py
+@@ -1445,6 +1445,29 @@ class ReadOnlyPasswordHashTest(SimpleTestCase):
+             "</div>",
+         )
+ 
++    def test_render_no_password(self):
++        widget = ReadOnlyPasswordHashWidget()
++        self.assertHTMLEqual(
++            widget.render("name", None, {}),
++            "<div><p><strong>No password set.</p><p>"
++            '<a role="button" class="button" href="../password/">Set password</a>'
++            "</p></div>",
++        )
++
++    @override_settings(
++        PASSWORD_HASHERS=["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
++    )
++    def test_render_invalid_password_format(self):
++        widget = ReadOnlyPasswordHashWidget()
++        value = "pbkdf2_sh"
++        self.assertHTMLEqual(
++            widget.render("name", value, {}),
++            "<div><p>"
++            "<strong>Invalid password format or unknown hashing algorithm.</strong>"
++            '</p><p><a role="button" class="button" href="../password/">Reset password'
++            "</a></p></div>",
++        )
++
+     def test_readonly_field_has_changed(self):
+         field = ReadOnlyPasswordHashField()
+         self.assertIs(field.disabled, True)
+diff --git a/tests/auth_tests/test_templatetags.py b/tests/auth_tests/test_templatetags.py
+new file mode 100644
+index 0000000000..5cd5f558bd
+--- /dev/null
++++ b/tests/auth_tests/test_templatetags.py
+@@ -0,0 +1,37 @@
++from django.contrib.auth.hashers import make_password
++from django.contrib.auth.templatetags.auth import render_password_as_hash
++from django.test import SimpleTestCase, override_settings
++
++
++class RenderPasswordAsHashTests(SimpleTestCase):
++    @override_settings(
++        PASSWORD_HASHERS=["django.contrib.auth.hashers.PBKDF2PasswordHasher"]
++    )
++    def test_valid_password(self):
++        value = (
++            "pbkdf2_sha256$100000$a6Pucb1qSFcD$WmCkn9Hqidj48NVe5x0FEM6A9YiOqQcl/83m2Z5u"
++            "dm0="
++        )
++        hashed_html = (
++            "<p><strong>algorithm</strong>: <bdi>pbkdf2_sha256</bdi> "
++            "<strong>iterations</strong>: <bdi>100000</bdi> "
++            "<strong>salt</strong>: <bdi>a6Pucb******</bdi> "
++            "<strong>hash</strong>: <bdi>WmCkn9**************************************"
++            "</bdi></p>"
++        )
++        self.assertEqual(render_password_as_hash(value), hashed_html)
++
++    def test_invalid_password(self):
++        expected = (
++            "<p><strong>Invalid password format or unknown hashing algorithm.</strong>"
++            "</p>"
++        )
++        for value in ["pbkdf2_sh", "md5$password", "invalid", "testhash$password"]:
++            with self.subTest(value=value):
++                self.assertEqual(render_password_as_hash(value), expected)
++
++    def test_no_password(self):
++        expected = "<p><strong>No password set.</strong></p>"
++        for value in ["", None, make_password(None)]:
++            with self.subTest(value=value):
++                self.assertEqual(render_password_as_hash(value), expected)
+diff --git a/tests/auth_tests/test_validators.py b/tests/auth_tests/test_validators.py
+index fdbf495ff5..ea75c4a080 100644
+--- a/tests/auth_tests/test_validators.py
++++ b/tests/auth_tests/test_validators.py
+@@ -1,5 +1,4 @@
+ import os
+-from unittest import mock
+ 
+ from django.contrib.auth import validators
+ from django.contrib.auth.models import User
+@@ -133,16 +132,11 @@ class MinimumLengthValidatorTest(SimpleTestCase):
+         with self.assertRaises(ValidationError) as cm:
+             MinimumLengthValidator().validate("1234567")
+         self.assertEqual(cm.exception.messages, [expected_error % 8])
+-        error = cm.exception.error_list[0]
+-        self.assertEqual(error.code, "password_too_short")
+-        self.assertEqual(error.params, {"min_length": 8})
++        self.assertEqual(cm.exception.error_list[0].code, "password_too_short")
+ 
+         with self.assertRaises(ValidationError) as cm:
+             MinimumLengthValidator(min_length=3).validate("12")
+         self.assertEqual(cm.exception.messages, [expected_error % 3])
+-        error = cm.exception.error_list[0]
+-        self.assertEqual(error.code, "password_too_short")
+-        self.assertEqual(error.params, {"min_length": 3})
+ 
+     def test_help_text(self):
+         self.assertEqual(
+@@ -150,24 +144,6 @@ class MinimumLengthValidatorTest(SimpleTestCase):
+             "Your password must contain at least 8 characters.",
+         )
+ 
+-    @mock.patch("django.contrib.auth.password_validation.ngettext")
+-    def test_l10n(self, mock_ngettext):
+-        with self.subTest("get_error_message"):
+-            MinimumLengthValidator().get_error_message()
+-            mock_ngettext.assert_called_with(
+-                "This password is too short. It must contain at least %d character.",
+-                "This password is too short. It must contain at least %d characters.",
+-                8,
+-            )
+-        mock_ngettext.reset()
+-        with self.subTest("get_help_text"):
+-            MinimumLengthValidator().get_help_text()
+-            mock_ngettext.assert_called_with(
+-                "Your password must contain at least %(min_length)d " "character.",
+-                "Your password must contain at least %(min_length)d " "characters.",
+-                8,
+-            )
+-
+     def test_custom_error(self):
+         class CustomMinimumLengthValidator(MinimumLengthValidator):
+             def get_error_message(self):
+diff --git a/tests/auth_tests/test_views.py b/tests/auth_tests/test_views.py
+index 156520ebf7..c8f0be1be7 100644
+--- a/tests/auth_tests/test_views.py
++++ b/tests/auth_tests/test_views.py
+@@ -1703,7 +1703,7 @@ class ChangelistTests(MessagesTestMixin, AuthViewsTestCase):
+         )
+         algo, salt, hash_string = u.password.split("$")
+         self.assertContains(response, '<div class="readonly">testclient</div>')
+-        # ReadOnlyPasswordHashWidget is used to render the field.
++        # The password value is hashed.
+         self.assertContains(
+             response,
+             "<strong>algorithm</strong>: <bdi>%s</bdi>\n\n"
+@@ -1716,6 +1716,10 @@ class ChangelistTests(MessagesTestMixin, AuthViewsTestCase):
+             ),
+             html=True,
+         )
++        self.assertNotContains(
++            response,
++            '<a role="button" class="button" href="../password/">Reset password</a>',
++        )
+         # Value in POST data is ignored.
+         data = self.get_user_data(u)
+         data["password"] = "shouldnotchange"
+diff --git a/tests/template_tests/syntax_tests/test_basic.py b/tests/template_tests/syntax_tests/test_basic.py
+index 04cf5f4401..50e7a4c7b1 100644
+--- a/tests/template_tests/syntax_tests/test_basic.py
++++ b/tests/template_tests/syntax_tests/test_basic.py
+@@ -1,8 +1,7 @@
+-from django.template.base import Origin, Template, TemplateSyntaxError
++from django.template.base import TemplateSyntaxError
+ from django.template.context import Context
+ from django.template.loader_tags import BlockContext, BlockNode
+ from django.test import SimpleTestCase
+-from django.views.debug import ExceptionReporter
+ 
+ from ..utils import SilentAttrClass, SilentGetItemClass, SomeClass, setup
+ 
+@@ -403,29 +402,3 @@ class BlockContextTests(SimpleTestCase):
+             "<BlockContext: blocks=defaultdict(<class 'list'>, "
+             "{'content': [<Block Node: content. Contents: []>]})>",
+         )
+-
+-
+-class TemplateNameInExceptionTests(SimpleTestCase):
+-    template_error_msg = (
+-        "Invalid block tag on line 1: 'endfor'. Did you forget to register or "
+-        "load this tag?"
+-    )
+-
+-    def test_template_name_in_error_message(self):
+-        msg = f"Template: test.html, {self.template_error_msg}"
+-        with self.assertRaisesMessage(TemplateSyntaxError, msg):
+-            Template("{% endfor %}", origin=Origin("test.html"))
+-
+-    def test_template_name_not_in_debug_view(self):
+-        try:
+-            Template("{% endfor %}", origin=Origin("test.html"))
+-        except TemplateSyntaxError as e:
+-            reporter = ExceptionReporter(None, e.__class__, e, None)
+-            traceback_data = reporter.get_traceback_data()
+-            self.assertEqual(traceback_data["exception_value"], self.template_error_msg)
+-
+-    def test_unknown_source_template(self):
+-        try:
+-            Template("{% endfor %}")
+-        except TemplateSyntaxError as e:
+-            self.assertEqual(str(e), self.template_error_msg)

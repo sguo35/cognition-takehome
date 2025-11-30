@@ -1,0 +1,3248 @@
+diff --git a/django/conf/locale/az/LC_MESSAGES/django.mo b/django/conf/locale/az/LC_MESSAGES/django.mo
+index 296998a2b4..441b0ca0c9 100644
+Binary files a/django/conf/locale/az/LC_MESSAGES/django.mo and b/django/conf/locale/az/LC_MESSAGES/django.mo differ
+diff --git a/django/conf/locale/az/LC_MESSAGES/django.po b/django/conf/locale/az/LC_MESSAGES/django.po
+index 97bf3967a8..72734bb6fa 100644
+--- a/django/conf/locale/az/LC_MESSAGES/django.po
++++ b/django/conf/locale/az/LC_MESSAGES/django.po
+@@ -5,15 +5,15 @@
+ # Emin Mastizada <emin@linux.com>, 2015-2016
+ # Metin Amiroff <amiroff@gmail.com>, 2011
+ # Nicat Məmmədov <n1c4t97@gmail.com>, 2022
+-# Nijat Mammadov, 2024-2025
++# Nijat Mammadov, 2024
+ # Sevdimali <sevdimaliisayev@mail.ru>, 2024
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Nijat Mammadov, 2024-2025\n"
++"PO-Revision-Date: 2024-08-07 06:49+0000\n"
++"Last-Translator: Sevdimali <sevdimaliisayev@mail.ru>, 2024\n"
+ "Language-Team: Azerbaijani (http://app.transifex.com/django/django/language/"
+ "az/)\n"
+ "MIME-Version: 1.0\n"
+@@ -695,8 +695,8 @@ msgid "Value must be valid JSON."
+ msgstr "Dəyər düzgün JSON olmalıdır."
+ 
+ #, python-format
+-msgid "%(model)s instance with %(field)s %(value)r is not a valid choice."
+-msgstr "%(field)s %(value)r ilə %(model)s dəyəri düzgün seçim deyil."
++msgid "%(model)s instance with %(field)s %(value)r does not exist."
++msgstr "%(field)s dəyəri %(value)r olan %(model)s mövcud deyil."
+ 
+ msgid "Foreign Key (type determined by related field)"
+ msgstr "Xarici açar (bağlı olduğu sahəyə uyğun tipi alır)"
+diff --git a/django/conf/locale/de/LC_MESSAGES/django.mo b/django/conf/locale/de/LC_MESSAGES/django.mo
+index 90154bf4e2..e3ef1cbf9a 100644
+Binary files a/django/conf/locale/de/LC_MESSAGES/django.mo and b/django/conf/locale/de/LC_MESSAGES/django.mo differ
+diff --git a/django/conf/locale/de/LC_MESSAGES/django.po b/django/conf/locale/de/LC_MESSAGES/django.po
+index d4f153d0c5..90037a28f3 100644
+--- a/django/conf/locale/de/LC_MESSAGES/django.po
++++ b/django/conf/locale/de/LC_MESSAGES/django.po
+@@ -3,7 +3,7 @@
+ # Translators:
+ # André Hagenbruch, 2011-2012
+ # Florian Apolloner <florian@apolloner.eu>, 2011
+-# Daniel Roschka, 2016
++# Daniel Roschka <dunedan@phoenitydawn.de>, 2016
+ # Florian Apolloner <florian@apolloner.eu>, 2018,2020-2023
+ # jnns, 2011,2013
+ # Jannis Leidel <jannis@leidel.info>, 2013-2018,2020
+@@ -11,14 +11,13 @@
+ # Markus Holtermann <info@markusholtermann.eu>, 2023
+ # Markus Holtermann <info@markusholtermann.eu>, 2013,2015
+ # Raphael Michel <mail@raphaelmichel.de>, 2021
+-# Ronny Vedrilla, 2025
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2023-09-18 11:41-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Ronny Vedrilla, 2025\n"
++"PO-Revision-Date: 2023-12-04 06:49+0000\n"
++"Last-Translator: Markus Holtermann <info@markusholtermann.eu>, 2023\n"
+ "Language-Team: German (http://app.transifex.com/django/django/language/de/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -352,9 +351,6 @@ msgstr "Diese Seite enthält keine Ergebnisse"
+ msgid "Enter a valid value."
+ msgstr "Bitte einen gültigen Wert eingeben."
+ 
+-msgid "Enter a valid domain name."
+-msgstr "Bitte eine gültige Domain eingeben."
+-
+ msgid "Enter a valid URL."
+ msgstr "Bitte eine gültige Adresse eingeben."
+ 
+@@ -378,18 +374,14 @@ msgstr ""
+ "Bitte ein gültiges Kürzel eingeben, bestehend aus Buchstaben (Unicode), "
+ "Ziffern, Unter- und Bindestrichen."
+ 
+-#, python-format
+-msgid "Enter a valid %(protocol)s address."
+-msgstr ""
++msgid "Enter a valid IPv4 address."
++msgstr "Bitte eine gültige IPv4-Adresse eingeben."
+ 
+-msgid "IPv4"
+-msgstr "IPv4"
++msgid "Enter a valid IPv6 address."
++msgstr "Bitte eine gültige IPv6-Adresse eingeben."
+ 
+-msgid "IPv6"
+-msgstr "IPv6"
+-
+-msgid "IPv4 or IPv6"
+-msgstr "IPv4 oder IPv6"
++msgid "Enter a valid IPv4 or IPv6 address."
++msgstr "Bitte eine gültige IPv4- oder IPv6-Adresse eingeben"
+ 
+ msgid "Enter only digits separated by commas."
+ msgstr "Bitte nur durch Komma getrennte Ziffern eingeben."
+@@ -704,8 +696,8 @@ msgid "Value must be valid JSON."
+ msgstr "Wert muss gültiges JSON sein."
+ 
+ #, python-format
+-msgid "%(model)s instance with %(field)s %(value)r is not a valid choice."
+-msgstr ""
++msgid "%(model)s instance with %(field)s %(value)r does not exist."
++msgstr "Objekt vom Typ %(model)s mit %(field)s %(value)r existiert nicht."
+ 
+ msgid "Foreign Key (type determined by related field)"
+ msgstr "Fremdschlüssel (Typ definiert durch verknüpftes Feld)"
+diff --git a/django/conf/locale/ja/LC_MESSAGES/django.mo b/django/conf/locale/ja/LC_MESSAGES/django.mo
+index 3235bdcad4..d7dad0a5ad 100644
+Binary files a/django/conf/locale/ja/LC_MESSAGES/django.mo and b/django/conf/locale/ja/LC_MESSAGES/django.mo differ
+diff --git a/django/conf/locale/ja/LC_MESSAGES/django.po b/django/conf/locale/ja/LC_MESSAGES/django.po
+index 51343e66fc..ca8a726ffb 100644
+--- a/django/conf/locale/ja/LC_MESSAGES/django.po
++++ b/django/conf/locale/ja/LC_MESSAGES/django.po
+@@ -12,7 +12,7 @@
+ # Masashi SHIBATA <contact@c-bata.link>, 2017
+ # Nikita K <hiyori.amatsuki@gmail.com>, 2019
+ # Shinichi Katsumata <shinichi.katsumata@gmail.com>, 2019
+-# Shinya Okano <tokibito@gmail.com>, 2012-2019,2021,2023-2025
++# Shinya Okano <tokibito@gmail.com>, 2012-2019,2021,2023-2024
+ # TANIGUCHI Taichi, 2022
+ # Takuro Onoue <kusanaginoturugi@gmail.com>, 2020
+ # Takuya N <takninnovationresearch@gmail.com>, 2020
+@@ -22,9 +22,9 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
++"PO-Revision-Date: 2024-08-07 06:49+0000\n"
+ "Last-Translator: Shinya Okano <tokibito@gmail.com>, "
+-"2012-2019,2021,2023-2025\n"
++"2012-2019,2021,2023-2024\n"
+ "Language-Team: Japanese (http://app.transifex.com/django/django/language/"
+ "ja/)\n"
+ "MIME-Version: 1.0\n"
+@@ -689,10 +689,8 @@ msgid "Value must be valid JSON."
+ msgstr "JSONとして正しい値にしてください。"
+ 
+ #, python-format
+-msgid "%(model)s instance with %(field)s %(value)r is not a valid choice."
+-msgstr ""
+-"%(field)s が %(value)r である %(model)s のインスタンスは有効な選択肢ではあり"
+-"ません。"
++msgid "%(model)s instance with %(field)s %(value)r does not exist."
++msgstr "%(field)s が %(value)r である %(model)s のインスタンスは存在しません。"
+ 
+ msgid "Foreign Key (type determined by related field)"
+ msgstr "外部キー(型は関連フィールドによって決まります)"
+diff --git a/django/conf/locale/lv/LC_MESSAGES/django.mo b/django/conf/locale/lv/LC_MESSAGES/django.mo
+index ad87030c6d..10ec9b28a4 100644
+Binary files a/django/conf/locale/lv/LC_MESSAGES/django.mo and b/django/conf/locale/lv/LC_MESSAGES/django.mo differ
+diff --git a/django/conf/locale/lv/LC_MESSAGES/django.po b/django/conf/locale/lv/LC_MESSAGES/django.po
+index 8bcd995812..161dc4dabd 100644
+--- a/django/conf/locale/lv/LC_MESSAGES/django.po
++++ b/django/conf/locale/lv/LC_MESSAGES/django.po
+@@ -1212,7 +1212,7 @@ msgid "Forbidden"
+ msgstr "Aizliegts"
+ 
+ msgid "CSRF verification failed. Request aborted."
+-msgstr "CSRF pārbaude neizdevās. Pieprasījums pārtraukts."
++msgstr "CSRF pārbaude neizdevās. Pieprasījums pārtrauks."
+ 
+ msgid ""
+ "You are seeing this message because this HTTPS site requires a “Referer "
+diff --git a/django/conf/locale/pt_BR/LC_MESSAGES/django.mo b/django/conf/locale/pt_BR/LC_MESSAGES/django.mo
+index d628d03266..41fb501633 100644
+Binary files a/django/conf/locale/pt_BR/LC_MESSAGES/django.mo and b/django/conf/locale/pt_BR/LC_MESSAGES/django.mo differ
+diff --git a/django/conf/locale/pt_BR/LC_MESSAGES/django.po b/django/conf/locale/pt_BR/LC_MESSAGES/django.po
+index 5b47782628..11ee807b93 100644
+--- a/django/conf/locale/pt_BR/LC_MESSAGES/django.po
++++ b/django/conf/locale/pt_BR/LC_MESSAGES/django.po
+@@ -33,7 +33,7 @@
+ # Marssal Jr. <marssaljr@gmail.com>, 2022
+ # Marcelo Moro Brondani <mbrondani@inf.ufsm.br>, 2018
+ # Mariusz Felisiak <felisiak.mariusz@gmail.com>, 2021
+-# Rafael Fontenelle <rffontenelle@gmail.com>, 2021-2022,2025
++# Rafael Fontenelle <rffontenelle@gmail.com>, 2021-2022
+ # Samuel Nogueira Bacelar <samuelnbacelar@hotmail.com>, 2020
+ # Sandro <sandrossv@hotmail.com>, 2011
+ # Sergio Garcia <sergio@ginx.com.br>, 2015
+@@ -45,8 +45,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Rafael Fontenelle <rffontenelle@gmail.com>, 2021-2022,2025\n"
++"PO-Revision-Date: 2024-08-07 06:49+0000\n"
++"Last-Translator: Eduardo Felipe Castegnaro <eduardo@onsign.tv>, 2024\n"
+ "Language-Team: Portuguese (Brazil) (http://app.transifex.com/django/django/"
+ "language/pt_BR/)\n"
+ "MIME-Version: 1.0\n"
+@@ -738,9 +738,8 @@ msgid "Value must be valid JSON."
+ msgstr "O valor deve ser um JSON válido."
+ 
+ #, python-format
+-msgid "%(model)s instance with %(field)s %(value)r is not a valid choice."
+-msgstr ""
+-"A instância de %(model)s com %(field)s %(value)r não é uma escolha válida."
++msgid "%(model)s instance with %(field)s %(value)r does not exist."
++msgstr "A instância de %(model)s com %(field)s %(value)r não existe."
+ 
+ msgid "Foreign Key (type determined by related field)"
+ msgstr "Chave Estrangeira (tipo determinado pelo campo relacionado)"
+diff --git a/django/conf/locale/ug/LC_MESSAGES/django.mo b/django/conf/locale/ug/LC_MESSAGES/django.mo
+index b5d7f9e941..ce10d7df7f 100644
+Binary files a/django/conf/locale/ug/LC_MESSAGES/django.mo and b/django/conf/locale/ug/LC_MESSAGES/django.mo differ
+diff --git a/django/conf/locale/ug/LC_MESSAGES/django.po b/django/conf/locale/ug/LC_MESSAGES/django.po
+index 87906dbbf0..daa3973d8d 100644
+--- a/django/conf/locale/ug/LC_MESSAGES/django.po
++++ b/django/conf/locale/ug/LC_MESSAGES/django.po
+@@ -4,16 +4,15 @@
+ # abdl erkin <84247764@qq.com>, 2018
+ # Abduqadir Abliz <sahranbay@gmail.com>, 2023-2024
+ # Abduqadir Abliz <sahranbay@gmail.com>, 2023
+-# Azat, 2023,2025
++# Azat, 2023
+ # Murat Orhun <oku.orhun@gmail.com>, 2023
+-# Natalia, 2025
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+-"POT-Creation-Date: 2025-03-19 11:30-0500\n"
+-"PO-Revision-Date: 2013-04-25 06:49+0000\n"
+-"Last-Translator: Natalia, 2025\n"
++"POT-Creation-Date: 2024-05-22 11:46-0300\n"
++"PO-Revision-Date: 2024-10-07 06:49+0000\n"
++"Last-Translator: Abduqadir Abliz <sahranbay@gmail.com>, 2023-2024\n"
+ "Language-Team: Uyghur (http://app.transifex.com/django/django/language/ug/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -698,8 +697,8 @@ msgid "Value must be valid JSON."
+ msgstr "چوقۇم ئىناۋەتلىك JSON بولۇشى كېرەك."
+ 
+ #, python-format
+-msgid "%(model)s instance with %(field)s %(value)r is not a valid choice."
+-msgstr "%(model)s بىلەن %(field)s %(value)r ئۈنۈملۈك تاللاش ئەمەس."
++msgid "%(model)s instance with %(field)s %(value)r does not exist."
++msgstr "مىسال %(value)r %(field)s قىممىتى بولغان %(model)s مەۋجۇت ئەمەس."
+ 
+ msgid "Foreign Key (type determined by related field)"
+ msgstr "سىرتقى  ئاچقۇچ (تىپى مۇناسىۋەتلىك مەيدان تەرىپىدىن بېكىتىلگەن)"
+diff --git a/django/contrib/admin/locale/az/LC_MESSAGES/django.mo b/django/contrib/admin/locale/az/LC_MESSAGES/django.mo
+index c3f994e388..3ab72cddb8 100644
+Binary files a/django/contrib/admin/locale/az/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/az/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/az/LC_MESSAGES/django.po b/django/contrib/admin/locale/az/LC_MESSAGES/django.po
+index c4f004febf..932adb3324 100644
+--- a/django/contrib/admin/locale/az/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/az/LC_MESSAGES/django.po
+@@ -356,13 +356,13 @@ msgid "Models in the %(name)s application"
+ msgstr "%(name)s tətbiqetməsindəki modellər"
+ 
+ msgid "Model name"
+-msgstr "Model adı"
++msgstr ""
+ 
+ msgid "Add link"
+-msgstr "Keçid əlavə et"
++msgstr ""
+ 
+ msgid "Change or view list link"
+-msgstr "Siyahı keçidini dəyişdir və ya bax"
++msgstr ""
+ 
+ msgid "Add"
+ msgstr "Əlavə et"
+@@ -375,11 +375,9 @@ msgstr "Heç nəyə baxmağa və ya dəyişməyə icazəniz yoxdur."
+ 
+ msgid "After you’ve created a user, you’ll be able to edit more user options."
+ msgstr ""
+-"Hesab yaratdıqdan sonra daha çox istifadəçi seçimlərini redaktə edə "
+-"biləcəksiniz."
+ 
+ msgid "Error:"
+-msgstr "Xəta:"
++msgstr ""
+ 
+ msgid "Change password"
+ msgstr "Şifrəni dəyiş"
+@@ -575,7 +573,7 @@ msgstr ""
+ "bir hesaba daxil olmaq istərdiniz?"
+ 
+ msgid "Forgotten your login credentials?"
+-msgstr "Giriş məlumatlarınızı unutmusunuz?"
++msgstr ""
+ 
+ msgid "Toggle navigation"
+ msgstr "Naviqasiyanı dəyiş"
+@@ -739,7 +737,7 @@ msgid "Please go to the following page and choose a new password:"
+ msgstr "Növbəti səhifəyə keçid alın və yeni şifrəni seçin:"
+ 
+ msgid "In case you’ve forgotten, you are:"
+-msgstr "Əgər unutmusunuzsa, siz:"
++msgstr ""
+ 
+ msgid "Thanks for using our site!"
+ msgstr "Bizim saytdan istifadə etdiyiniz üçün təşəkkür edirik!"
+diff --git a/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.mo
+index c6b2d82a2c..0fd084aab5 100644
+Binary files a/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.po
+index 03883ef85d..574497a26c 100644
+--- a/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/az/LC_MESSAGES/djangojs.po
+@@ -5,14 +5,14 @@
+ # Emin Mastizada <emin@linux.com>, 2016,2020
+ # Emin Mastizada <emin@linux.com>, 2016
+ # Nicat Məmmədov <n1c4t97@gmail.com>, 2022
+-# Nijat Mammadov, 2024-2025
++# Nijat Mammadov, 2024
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2025-03-25 15:04-0500\n"
+ "PO-Revision-Date: 2025-04-01 15:04-0500\n"
+-"Last-Translator: Nijat Mammadov, 2024-2025\n"
++"Last-Translator: Nijat Mammadov, 2024\n"
+ "Language-Team: Azerbaijani (http://app.transifex.com/django/django/language/"
+ "az/)\n"
+ "MIME-Version: 1.0\n"
+@@ -29,8 +29,6 @@ msgstr "Mövcud %s"
+ msgid ""
+ "Choose %s by selecting them and then select the \"Choose\" arrow button."
+ msgstr ""
+-" Seçmək istədikləriniz %s elementlərini işarələyin və sonra \"Seç\" (ox) "
+-"düyməsini basın."
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of available %s."
+@@ -41,15 +39,15 @@ msgstr "Süzgəc"
+ 
+ #, javascript-format
+ msgid "Choose all %s"
+-msgstr "Bütün %s elementlərini seç"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Choose selected %s"
+-msgstr "İşarələnmiş %s elementini seçin"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Remove selected %s"
+-msgstr "İşarələnmiş %s elementini sil"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+@@ -59,19 +57,17 @@ msgstr "Seçilmiş %s"
+ msgid ""
+ "Remove %s by selecting them and then select the \"Remove\" arrow button."
+ msgstr ""
+-" Silmək istədikləriniz %s elementlərini işarələyin və sonra \"Sil\" "
+-"düyməsini basın."
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of selected %s."
+ msgstr "Seçilmiş %s siyahısını filtrləmək üçün bu xanaya yazın"
+ 
+ msgid "(click to clear)"
+-msgstr "(təmizləmək üçün toxunun)"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Remove all %s"
+-msgstr "Bütün %s elementlərini sil"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "%s selected option not visible"
+diff --git a/django/contrib/admin/locale/de/LC_MESSAGES/django.mo b/django/contrib/admin/locale/de/LC_MESSAGES/django.mo
+index 9e0add6276..c260e8d8bc 100644
+Binary files a/django/contrib/admin/locale/de/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/de/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/de/LC_MESSAGES/django.po b/django/contrib/admin/locale/de/LC_MESSAGES/django.po
+index af715013d6..205d797378 100644
+--- a/django/contrib/admin/locale/de/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/de/LC_MESSAGES/django.po
+@@ -10,14 +10,13 @@
+ # jnns, 2016
+ # Markus Holtermann <info@markusholtermann.eu>, 2020,2023
+ # Markus Holtermann <info@markusholtermann.eu>, 2013,2015
+-# Ronny Vedrilla, 2025
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2023-09-18 11:41-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Ronny Vedrilla, 2025\n"
++"PO-Revision-Date: 2023-12-04 07:05+0000\n"
++"Last-Translator: Markus Holtermann <info@markusholtermann.eu>, 2020,2023\n"
+ "Language-Team: German (http://app.transifex.com/django/django/language/de/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -37,8 +36,8 @@ msgstr "Erfolgreich %(count)d %(items)s gelöscht."
+ msgid "Cannot delete %(name)s"
+ msgstr "Kann %(name)s nicht löschen"
+ 
+-msgid "Delete multiple objects"
+-msgstr "Mehrere Objekte löschen"
++msgid "Are you sure?"
++msgstr "Sind Sie sicher?"
+ 
+ msgid "Administration"
+ msgstr "Administration"
+@@ -210,6 +209,11 @@ msgstr ""
+ "{name} „{obj}“ wurde erfolgreich geändert und kann unten erneut geändert "
+ "werden."
+ 
++#, python-brace-format
++msgid "The {name} “{obj}” was added successfully. You may edit it again below."
++msgstr ""
++"{name} „{obj}“ wurde erfolgreich hinzugefügt und kann unten geändert werden."
++
+ #, python-brace-format
+ msgid ""
+ "The {name} “{obj}” was changed successfully. You may add another {name} "
+@@ -271,9 +275,6 @@ msgstr[1] "Alle %(total_count)s ausgewählt"
+ msgid "0 of %(cnt)s selected"
+ msgstr "0 von %(cnt)s ausgewählt"
+ 
+-msgid "Delete"
+-msgstr "Löschen"
+-
+ #, python-format
+ msgid "Change history: %s"
+ msgstr "Änderungsgeschichte: %s"
+@@ -358,15 +359,6 @@ msgstr "„Brotkrümel“"
+ msgid "Models in the %(name)s application"
+ msgstr "Modelle der %(name)s-Anwendung"
+ 
+-msgid "Model name"
+-msgstr "Modellname"
+-
+-msgid "Add link"
+-msgstr "Link hinzufügen"
+-
+-msgid "Change or view list link"
+-msgstr "Linkliste bearbeiten oder ansehen"
+-
+ msgid "Add"
+ msgstr "Hinzufügen"
+ 
+@@ -378,18 +370,19 @@ msgstr ""
+ "Das Benutzerkonto besitzt nicht die nötigen Rechte, um etwas anzusehen oder "
+ "zu ändern."
+ 
+-msgid "After you’ve created a user, you’ll be able to edit more user options."
++msgid ""
++"First, enter a username and password. Then, you’ll be able to edit more user "
++"options."
+ msgstr ""
++"Bitte zuerst einen Benutzernamen und ein Passwort eingeben. Danach können "
++"weitere Optionen für den Benutzer geändert werden."
+ 
+-msgid "Error:"
+-msgstr "Fehler:"
++msgid "Enter a username and password."
++msgstr "Bitte einen Benutzernamen und ein Passwort eingeben."
+ 
+ msgid "Change password"
+ msgstr "Passwort ändern"
+ 
+-msgid "Set password"
+-msgstr "Passwort setzen"
+-
+ msgid "Please correct the error below."
+ msgid_plural "Please correct the errors below."
+ msgstr[0] "Bitte den unten aufgeführten Fehler korrigieren."
+@@ -401,17 +394,6 @@ msgstr ""
+ "Bitte geben Sie ein neues Passwort für den Benutzer <strong>%(username)s</"
+ "strong> ein."
+ 
+-msgid ""
+-"This action will <strong>enable</strong> password-based authentication for "
+-"this user."
+-msgstr ""
+-
+-msgid "Disable password-based authentication"
+-msgstr ""
+-
+-msgid "Enable password-based authentication"
+-msgstr ""
+-
+ msgid "Skip to main content"
+ msgstr "Zum Hauptinhalt springen"
+ 
+@@ -468,6 +450,9 @@ msgstr "Design wechseln (aktuelles Design: hell)"
+ msgid "Toggle theme (current theme: dark)"
+ msgstr "Design wechseln (aktuelles Design: dunkel)"
+ 
++msgid "Delete"
++msgstr "Löschen"
++
+ #, python-format
+ msgid ""
+ "Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+@@ -503,6 +488,9 @@ msgstr "Ja, ich bin sicher"
+ msgid "No, take me back"
+ msgstr "Nein, bitte abbrechen"
+ 
++msgid "Delete multiple objects"
++msgstr "Mehrere Objekte löschen"
++
+ #, python-format
+ msgid ""
+ "Deleting the selected %(objects_name)s would result in deleting related "
+@@ -577,8 +565,8 @@ msgstr ""
+ "Sie sind als %(username)s angemeldet, aber nicht autorisiert, auf diese "
+ "Seite zuzugreifen. Wollen Sie sich mit einem anderen Account anmelden?"
+ 
+-msgid "Forgotten your login credentials?"
+-msgstr "Zugangsdaten vergessen?"
++msgid "Forgotten your password or username?"
++msgstr "Benutzername oder Passwort vergessen?"
+ 
+ msgid "Toggle navigation"
+ msgstr "Navigation ein-/ausblenden"
+@@ -746,8 +734,8 @@ msgstr ""
+ msgid "Please go to the following page and choose a new password:"
+ msgstr "Bitte öffnen Sie folgende Seite, um Ihr neues Passwort einzugeben:"
+ 
+-msgid "In case you’ve forgotten, you are:"
+-msgstr ""
++msgid "Your username, in case you’ve forgotten:"
++msgstr "Der Benutzername, falls vergessen:"
+ 
+ msgid "Thanks for using our site!"
+ msgstr "Vielen Dank, dass Sie unsere Website benutzen!"
+diff --git a/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.mo
+index 0a96015ba0..f0fccf6670 100644
+Binary files a/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.po
+index fe06875b82..2598939dc6 100644
+--- a/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/dsb/LC_MESSAGES/djangojs.po
+@@ -46,7 +46,7 @@ msgstr "Markěrujśo wubrane %s"
+ 
+ #, javascript-format
+ msgid "Remove selected %s"
+-msgstr "Wubrane %s wótwónoźeś"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+diff --git a/django/contrib/admin/locale/es/LC_MESSAGES/django.mo b/django/contrib/admin/locale/es/LC_MESSAGES/django.mo
+index ffeb4d9060..379f20424b 100644
+Binary files a/django/contrib/admin/locale/es/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/es/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/es/LC_MESSAGES/django.po b/django/contrib/admin/locale/es/LC_MESSAGES/django.po
+index 463941bc09..76348412b8 100644
+--- a/django/contrib/admin/locale/es/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/es/LC_MESSAGES/django.po
+@@ -2,7 +2,6 @@
+ #
+ # Translators:
+ # abraham.martin <abraham.martin@gmail.com>, 2014
+-# Alberto MH, 2025
+ # Antoni Aloy <aaloy@apsl.net>, 2011-2014
+ # Claude Paroz <claude@2xlibre.net>, 2014
+ # e4db27214f7e7544f2022c647b585925_bb0e321, 2015-2016
+@@ -29,8 +28,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Alberto MH, 2025\n"
++"PO-Revision-Date: 2024-10-07 07:05+0000\n"
++"Last-Translator: Uriel Medina <urimeba511@gmail.com>, 2020-2024\n"
+ "Language-Team: Spanish (http://app.transifex.com/django/django/language/"
+ "es/)\n"
+ "MIME-Version: 1.0\n"
+@@ -51,8 +50,8 @@ msgstr "Eliminado/s %(count)d %(items)s satisfactoriamente."
+ msgid "Cannot delete %(name)s"
+ msgstr "No se puede eliminar %(name)s"
+ 
+-msgid "Delete multiple objects"
+-msgstr "Eliminar múltiples objetos."
++msgid "Are you sure?"
++msgstr "¿Está seguro?"
+ 
+ msgid "Administration"
+ msgstr "Administración"
+@@ -287,9 +286,6 @@ msgstr[2] "%(total_count)s seleccionados en total"
+ msgid "0 of %(cnt)s selected"
+ msgstr "seleccionados 0 de %(cnt)s"
+ 
+-msgid "Delete"
+-msgstr "Eliminar"
+-
+ #, python-format
+ msgid "Change history: %s"
+ msgstr "Histórico de modificaciones: %s"
+@@ -367,21 +363,12 @@ msgid "Clear selection"
+ msgstr "Limpiar selección"
+ 
+ msgid "Breadcrumbs"
+-msgstr "Guía-rastro"
++msgstr "Migas de pan"
+ 
+ #, python-format
+ msgid "Models in the %(name)s application"
+ msgstr "Modelos en la aplicación %(name)s"
+ 
+-msgid "Model name"
+-msgstr "Nombre del modelo"
+-
+-msgid "Add link"
+-msgstr "Añadir vínculo"
+-
+-msgid "Change or view list link"
+-msgstr ""
+-
+ msgid "Add"
+ msgstr "Añadir"
+ 
+@@ -391,11 +378,15 @@ msgstr "Vista"
+ msgid "You don’t have permission to view or edit anything."
+ msgstr "No cuenta con permiso para ver ni editar nada."
+ 
+-msgid "After you’ve created a user, you’ll be able to edit more user options."
++msgid ""
++"First, enter a username and password. Then, you’ll be able to edit more user "
++"options."
+ msgstr ""
++"Primero, ingrese un nombre de usuario y contraseña. Luego, podrá editar más "
++"opciones del usuario."
+ 
+-msgid "Error:"
+-msgstr "Error:"
++msgid "Enter a username and password."
++msgstr "Introduzca un nombre de usuario y contraseña"
+ 
+ msgid "Change password"
+ msgstr "Cambiar contraseña"
+@@ -484,6 +475,9 @@ msgstr "Cambiar tema (tema actual: claro)"
+ msgid "Toggle theme (current theme: dark)"
+ msgstr "Cambiar tema (tema actual: oscuro)"
+ 
++msgid "Delete"
++msgstr "Eliminar"
++
+ #, python-format
+ msgid ""
+ "Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+@@ -519,6 +513,9 @@ msgstr "Si, estoy seguro"
+ msgid "No, take me back"
+ msgstr "No, llévame atrás"
+ 
++msgid "Delete multiple objects"
++msgstr "Eliminar múltiples objetos."
++
+ #, python-format
+ msgid ""
+ "Deleting the selected %(objects_name)s would result in deleting related "
+@@ -593,8 +590,8 @@ msgstr ""
+ "Se ha autenticado como %(username)s, pero no está autorizado a acceder a "
+ "esta página. ¿Desea autenticarse con una cuenta diferente?"
+ 
+-msgid "Forgotten your login credentials?"
+-msgstr ""
++msgid "Forgotten your password or username?"
++msgstr "¿Ha olvidado la contraseña o el nombre de usuario?"
+ 
+ msgid "Toggle navigation"
+ msgstr "Activar navegación"
+@@ -764,8 +761,8 @@ msgstr ""
+ msgid "Please go to the following page and choose a new password:"
+ msgstr "Por favor, vaya a la página siguiente y escoja una nueva contraseña."
+ 
+-msgid "In case you’ve forgotten, you are:"
+-msgstr ""
++msgid "Your username, in case you’ve forgotten:"
++msgstr "Su nombre de usuario, en caso de que lo haya olvidado:"
+ 
+ msgid "Thanks for using our site!"
+ msgstr "¡Gracias por usar nuestro sitio!"
+diff --git a/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.mo
+index 027e67f558..18bed2d977 100644
+Binary files a/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.po
+index e18c1850d1..59347584b4 100644
+--- a/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/hsb/LC_MESSAGES/djangojs.po
+@@ -47,7 +47,7 @@ msgstr "Wubrane %swubrać"
+ 
+ #, javascript-format
+ msgid "Remove selected %s"
+-msgstr "Wubrane %s wotstronić"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+diff --git a/django/contrib/admin/locale/ja/LC_MESSAGES/django.mo b/django/contrib/admin/locale/ja/LC_MESSAGES/django.mo
+index a0c7b8d4bd..ec8a378297 100644
+Binary files a/django/contrib/admin/locale/ja/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/ja/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/ja/LC_MESSAGES/django.po b/django/contrib/admin/locale/ja/LC_MESSAGES/django.po
+index a01fdbe75a..ac42d389fe 100644
+--- a/django/contrib/admin/locale/ja/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/ja/LC_MESSAGES/django.po
+@@ -8,7 +8,7 @@
+ # Jannis Leidel <jannis@leidel.info>, 2011
+ # Masaya, 2023
+ # Shinichi Katsumata <shinichi.katsumata@gmail.com>, 2019
+-# Shinya Okano <tokibito@gmail.com>, 2012-2018,2021,2023,2025
++# Shinya Okano <tokibito@gmail.com>, 2012-2018,2021,2023
+ # TANIGUCHI Taichi, 2022
+ # Takuro Onoue <kusanaginoturugi@gmail.com>, 2020
+ # Takuya N <takninnovationresearch@gmail.com>, 2020
+@@ -20,9 +20,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Shinya Okano <tokibito@gmail.com>, "
+-"2012-2018,2021,2023,2025\n"
++"PO-Revision-Date: 2024-08-07 07:05+0000\n"
++"Last-Translator: 余田大輝, 2024\n"
+ "Language-Team: Japanese (http://app.transifex.com/django/django/language/"
+ "ja/)\n"
+ "MIME-Version: 1.0\n"
+@@ -43,8 +42,8 @@ msgstr "%(count)d 個の %(items)s を削除しました。"
+ msgid "Cannot delete %(name)s"
+ msgstr "%(name)s が削除できません"
+ 
+-msgid "Delete multiple objects"
+-msgstr "複数のオブジェクトを削除します"
++msgid "Are you sure?"
++msgstr "よろしいですか？"
+ 
+ msgid "Administration"
+ msgstr "管理"
+@@ -269,9 +268,6 @@ msgstr[0] "%(total_count)s 個選択されました"
+ msgid "0 of %(cnt)s selected"
+ msgstr "%(cnt)s個の内ひとつも選択されていません"
+ 
+-msgid "Delete"
+-msgstr "削除"
+-
+ #, python-format
+ msgid "Change history: %s"
+ msgstr "変更履歴: %s"
+@@ -355,15 +351,6 @@ msgstr "パンくずリスト"
+ msgid "Models in the %(name)s application"
+ msgstr "%(name)s アプリケーション内のモデル"
+ 
+-msgid "Model name"
+-msgstr "モデル名"
+-
+-msgid "Add link"
+-msgstr "追加のリンク"
+-
+-msgid "Change or view list link"
+-msgstr "変更または表示のリンク"
+-
+ msgid "Add"
+ msgstr "追加"
+ 
+@@ -373,11 +360,15 @@ msgstr "表示"
+ msgid "You don’t have permission to view or edit anything."
+ msgstr "表示または変更のためのパーミッションがありません。"
+ 
+-msgid "After you’ve created a user, you’ll be able to edit more user options."
+-msgstr "ユーザーを作成後に詳細情報が編集可能になります。"
++msgid ""
++"First, enter a username and password. Then, you’ll be able to edit more user "
++"options."
++msgstr ""
++"まずユーザー名とパスワードを登録してください。その後詳細情報が編集可能になり"
++"ます。"
+ 
+-msgid "Error:"
+-msgstr "エラー:"
++msgid "Enter a username and password."
++msgstr "ユーザー名とパスワードを入力してください。"
+ 
+ msgid "Change password"
+ msgstr "パスワードの変更"
+@@ -462,6 +453,9 @@ msgstr "テーマを切り替え (現在のテーマ: ライト)"
+ msgid "Toggle theme (current theme: dark)"
+ msgstr "テーマを切り替え (現在のテーマ: ダーク)"
+ 
++msgid "Delete"
++msgstr "削除"
++
+ #, python-format
+ msgid ""
+ "Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+@@ -497,6 +491,9 @@ msgstr "はい、大丈夫です"
+ msgid "No, take me back"
+ msgstr "戻る"
+ 
++msgid "Delete multiple objects"
++msgstr "複数のオブジェクトを削除します"
++
+ #, python-format
+ msgid ""
+ "Deleting the selected %(objects_name)s would result in deleting related "
+@@ -569,8 +566,8 @@ msgstr ""
+ "あなたは %(username)s として認証されましたが、このページへのアクセス許可があ"
+ "りません。他のアカウントでログインしますか?"
+ 
+-msgid "Forgotten your login credentials?"
+-msgstr "ログイン認証情報を忘れましたか？"
++msgid "Forgotten your password or username?"
++msgstr "パスワードまたはユーザー名を忘れましたか？"
+ 
+ msgid "Toggle navigation"
+ msgstr "ナビゲーションを切り替えます"
+@@ -730,8 +727,8 @@ msgstr ""
+ msgid "Please go to the following page and choose a new password:"
+ msgstr "次のページで新しいパスワードを選んでください:"
+ 
+-msgid "In case you’ve forgotten, you are:"
+-msgstr "忘れてしまった場合、あなたのユーザー名:"
++msgid "Your username, in case you’ve forgotten:"
++msgstr "あなたのユーザー名 (もし忘れていたら):"
+ 
+ msgid "Thanks for using our site!"
+ msgstr "ご利用ありがとうございました！"
+diff --git a/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.mo
+index 7bc7f25ba7..513b0a2b05 100644
+Binary files a/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.po
+index 803dcdd20d..55e78db59e 100644
+--- a/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/ja/LC_MESSAGES/djangojs.po
+@@ -3,17 +3,16 @@
+ # Translators:
+ # Goto Hayato <habita.gh@gmail.com>, 2021
+ # Jannis Leidel <jannis@leidel.info>, 2011
+-# Shinya Okano <tokibito@gmail.com>, 2012,2014-2016,2023,2025
+-# TANIGUCHI Taichi, 2022
++# Shinya Okano <tokibito@gmail.com>, 2012,2014-2016,2023
++# Taichi Taniguchi, 2022
+ # Takuro Onoue <kusanaginoturugi@gmail.com>, 2020
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2023-09-18 15:04-0300\n"
+-"PO-Revision-Date: 2025-03-25 15:04-0500\n"
+-"Last-Translator: Shinya Okano <tokibito@gmail.com>, "
+-"2012,2014-2016,2023,2025\n"
++"PO-Revision-Date: 2023-12-04 07:59+0000\n"
++"Last-Translator: Shinya Okano <tokibito@gmail.com>, 2012,2014-2016,2023\n"
+ "Language-Team: Japanese (http://app.transifex.com/django/django/language/"
+ "ja/)\n"
+ "MIME-Version: 1.0\n"
+@@ -28,8 +27,11 @@ msgstr "利用可能 %s"
+ 
+ #, javascript-format
+ msgid ""
+-"Choose %s by selecting them and then select the \"Choose\" arrow button."
+-msgstr "%sを選択するには、項目を選択してから\"選択\"矢印ボタンを選択します。"
++"This is the list of available %s. You may choose some by selecting them in "
++"the box below and then clicking the \"Choose\" arrow between the two boxes."
++msgstr ""
++"これが使用可能な %s のリストです。下のボックスで項目を選択し、2つのボックス間"
++"の \"選択\"の矢印をクリックして、いくつかを選択することができます。"
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of available %s."
+@@ -38,17 +40,18 @@ msgstr "使用可能な %s のリストを絞り込むには、このボック
+ msgid "Filter"
+ msgstr "フィルター"
+ 
+-#, javascript-format
+-msgid "Choose all %s"
+-msgstr "%sをすべて選択"
++msgid "Choose all"
++msgstr "全て選択"
+ 
+ #, javascript-format
+-msgid "Choose selected %s"
+-msgstr "選択された%sを選択"
++msgid "Click to choose all %s at once."
++msgstr "クリックするとすべての %s を選択します。"
+ 
+-#, javascript-format
+-msgid "Remove selected %s"
+-msgstr "選択された%sを削除"
++msgid "Choose"
++msgstr "選択"
++
++msgid "Remove"
++msgstr "削除"
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+@@ -56,19 +59,22 @@ msgstr "選択された %s"
+ 
+ #, javascript-format
+ msgid ""
+-"Remove %s by selecting them and then select the \"Remove\" arrow button."
+-msgstr "%sを削除するには、項目を選択してから\"削除\"矢印ボタンを選択します。"
++"This is the list of chosen %s. You may remove some by selecting them in the "
++"box below and then clicking the \"Remove\" arrow between the two boxes."
++msgstr ""
++"これが選択された %s のリストです。下のボックスで選択し、2つのボックス間の "
++"\"削除\"矢印をクリックして一部を削除することができます。"
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of selected %s."
+ msgstr "選択された%sのリストを絞り込むには、このボックスに入力します。"
+ 
+-msgid "(click to clear)"
+-msgstr "(クリックでクリア)"
++msgid "Remove all"
++msgstr "すべて削除"
+ 
+ #, javascript-format
+-msgid "Remove all %s"
+-msgstr "%sをすべて削除"
++msgid "Click to remove all chosen %s at once."
++msgstr "クリックするとすべての %s を選択から削除します。"
+ 
+ #, javascript-format
+ msgid "%s selected option not visible"
+@@ -308,3 +314,9 @@ msgstr "金"
+ msgctxt "one letter Saturday"
+ msgid "S"
+ msgstr "土"
++
++msgid "Show"
++msgstr "表示"
++
++msgid "Hide"
++msgstr "非表示"
+diff --git a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.mo b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.mo
+index 84eff0d9b2..1a2a3b986c 100644
+Binary files a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.po b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.po
+index 82eadbc23c..8318b3779a 100644
+--- a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/django.po
+@@ -26,7 +26,6 @@
+ # Marcelo Moro Brondani <mbrondani@inf.ufsm.br>, 2018
+ # Marco Rougeth <marco@rougeth.com>, 2015
+ # Otávio Reis <otaviocha@gmail.com>, 2018
+-# Rafael Fontenelle <rffontenelle@gmail.com>, 2025
+ # Raysa Dutra, 2016
+ # R.J Lelis <renatojlelis@gmail.com>, 2019
+ # Samuel Nogueira Bacelar <samuelnbacelar@hotmail.com>, 2020
+@@ -39,8 +38,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Rafael Fontenelle <rffontenelle@gmail.com>, 2025\n"
++"PO-Revision-Date: 2024-08-07 07:05+0000\n"
++"Last-Translator: Eduardo Felipe Castegnaro <eduardo@onsign.tv>, 2024\n"
+ "Language-Team: Portuguese (Brazil) (http://app.transifex.com/django/django/"
+ "language/pt_BR/)\n"
+ "MIME-Version: 1.0\n"
+@@ -61,8 +60,8 @@ msgstr "Removido %(count)d %(items)s com sucesso."
+ msgid "Cannot delete %(name)s"
+ msgstr "Não é possível remover %(name)s "
+ 
+-msgid "Delete multiple objects"
+-msgstr "Remover múltiplos objetos"
++msgid "Are you sure?"
++msgstr "Tem certeza?"
+ 
+ msgid "Administration"
+ msgstr "Administração"
+@@ -295,9 +294,6 @@ msgstr[2] "Todos %(total_count)s selecionados"
+ msgid "0 of %(cnt)s selected"
+ msgstr "0 de %(cnt)s selecionados"
+ 
+-msgid "Delete"
+-msgstr "Remover"
+-
+ #, python-format
+ msgid "Change history: %s"
+ msgstr "Histórico de modificações: %s"
+@@ -381,15 +377,6 @@ msgstr "Marcas de navegação"
+ msgid "Models in the %(name)s application"
+ msgstr "Modelos na aplicação %(name)s"
+ 
+-msgid "Model name"
+-msgstr "Nome do modelo"
+-
+-msgid "Add link"
+-msgstr "Adicionar link"
+-
+-msgid "Change or view list link"
+-msgstr "Alterar ou ver link de lista"
+-
+ msgid "Add"
+ msgstr "Adicionar"
+ 
+@@ -399,11 +386,15 @@ msgstr "Visualizar"
+ msgid "You don’t have permission to view or edit anything."
+ msgstr "Você não tem permissão para ver ou editar nada."
+ 
+-msgid "After you’ve created a user, you’ll be able to edit more user options."
+-msgstr "Depois de criar um usuário, você poderá editar mais opções do usuário."
++msgid ""
++"First, enter a username and password. Then, you’ll be able to edit more user "
++"options."
++msgstr ""
++"Primeiro, informe um nome de usuário e senha. Então, você poderá editar "
++"outras opções do usuário."
+ 
+-msgid "Error:"
+-msgstr "Erro:"
++msgid "Enter a username and password."
++msgstr "Digite um nome de usuário e senha."
+ 
+ msgid "Change password"
+ msgstr "Alterar senha"
+@@ -490,6 +481,9 @@ msgstr "Alternar tema (tema atual: claro)"
+ msgid "Toggle theme (current theme: dark)"
+ msgstr "Alternar tema (tema atual: escuro)"
+ 
++msgid "Delete"
++msgstr "Remover"
++
+ #, python-format
+ msgid ""
+ "Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+@@ -525,6 +519,9 @@ msgstr "Sim, eu tenho certeza"
+ msgid "No, take me back"
+ msgstr "Não, me leve de volta"
+ 
++msgid "Delete multiple objects"
++msgstr "Remover múltiplos objetos"
++
+ #, python-format
+ msgid ""
+ "Deleting the selected %(objects_name)s would result in deleting related "
+@@ -599,8 +596,8 @@ msgstr ""
+ "Você está autenticado como %(username)s, mas não está autorizado a acessar "
+ "esta página. Você gostaria de realizar login com uma conta diferente?"
+ 
+-msgid "Forgotten your login credentials?"
+-msgstr "Se esqueceu das suas credenciais de login?"
++msgid "Forgotten your password or username?"
++msgstr "Esqueceu sua senha ou nome de usuário?"
+ 
+ msgid "Toggle navigation"
+ msgstr "Alternar navegação"
+@@ -767,8 +764,8 @@ msgstr ""
+ msgid "Please go to the following page and choose a new password:"
+ msgstr "Por favor, acesse a seguinte página e escolha uma nova senha:"
+ 
+-msgid "In case you’ve forgotten, you are:"
+-msgstr "Caso você tenha esquecido, você é:"
++msgid "Your username, in case you’ve forgotten:"
++msgstr "Seu nome de usuário, caso tenha esquecido:"
+ 
+ msgid "Thanks for using our site!"
+ msgstr "Obrigado por usar nosso site!"
+diff --git a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.mo
+index 40395154d7..e8fe18a5f0 100644
+Binary files a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.po
+index 86fe100ff4..10e5080e02 100644
+--- a/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/pt_BR/LC_MESSAGES/djangojs.po
+@@ -11,7 +11,7 @@
+ # Jonas Rodrigues, 2023
+ # Lucas Infante <maccinza@gmail.com>, 2015
+ # Marssal Jr. <marssaljr@gmail.com>, 2022
+-# Rafael Fontenelle <rffontenelle@gmail.com>, 2021,2025
++# Rafael Fontenelle <rffontenelle@gmail.com>, 2021
+ # Renata Barbosa Almeida <renata-rj000@hotmail.com>, 2016
+ # Samuel Nogueira Bacelar <samuelnbacelar@hotmail.com>, 2020
+ msgid ""
+@@ -19,8 +19,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-25 15:04-0500\n"
+-"Last-Translator: Rafael Fontenelle <rffontenelle@gmail.com>, 2021,2025\n"
++"PO-Revision-Date: 2024-08-07 07:59+0000\n"
++"Last-Translator: Eduardo Felipe Castegnaro <eduardo@onsign.tv>, 2024\n"
+ "Language-Team: Portuguese (Brazil) (http://app.transifex.com/django/django/"
+ "language/pt_BR/)\n"
+ "MIME-Version: 1.0\n"
+@@ -35,9 +35,11 @@ msgstr "%s disponíveis"
+ 
+ #, javascript-format
+ msgid ""
+-"Choose %s by selecting them and then select the \"Choose\" arrow button."
++"This is the list of available %s. You may choose some by selecting them in "
++"the box below and then clicking the \"Choose\" arrow between the two boxes."
+ msgstr ""
+-"Escolha %s selecionando-os e depois selecione o botão de seta \"Escolher\"."
++"Esta é a lista de %s disponíveis. Você pode escolhê-los(as) selecionando-"
++"os(as) abaixo e clicando na seta \"Escolher\" entre as duas caixas."
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of available %s."
+@@ -46,17 +48,18 @@ msgstr "Digite nessa caixa para filtrar a lista de %s disponíveis."
+ msgid "Filter"
+ msgstr "Filtro"
+ 
+-#, javascript-format
+-msgid "Choose all %s"
+-msgstr ""
++msgid "Choose all"
++msgstr "Escolher todos"
+ 
+ #, javascript-format
+-msgid "Choose selected %s"
+-msgstr ""
++msgid "Click to choose all %s at once."
++msgstr "Clique para escolher todos os %s de uma só vez"
+ 
+-#, javascript-format
+-msgid "Remove selected %s"
+-msgstr ""
++msgid "Choose"
++msgstr "Escolher"
++
++msgid "Remove"
++msgstr "Remover"
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+@@ -64,19 +67,22 @@ msgstr "%s escolhido(s)"
+ 
+ #, javascript-format
+ msgid ""
+-"Remove %s by selecting them and then select the \"Remove\" arrow button."
++"This is the list of chosen %s. You may remove some by selecting them in the "
++"box below and then clicking the \"Remove\" arrow between the two boxes."
+ msgstr ""
++"Esta é a lista de %s disponíveis. Você pode removê-los(as) selecionando-"
++"os(as) abaixo e clicando na seta \"Remover\" entre as duas caixas."
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of selected %s."
+ msgstr "Digite nesta caixa para filtrar a lista de selecionados %s."
+ 
+-msgid "(click to clear)"
+-msgstr "(clique para limpar)"
++msgid "Remove all"
++msgstr "Remover todos"
+ 
+ #, javascript-format
+-msgid "Remove all %s"
+-msgstr ""
++msgid "Click to remove all chosen %s at once."
++msgstr "Clique para remover de uma só vez todos os %s escolhidos."
+ 
+ #, javascript-format
+ msgid "%s selected option not visible"
+diff --git a/django/contrib/admin/locale/sk/LC_MESSAGES/django.mo b/django/contrib/admin/locale/sk/LC_MESSAGES/django.mo
+index f621cb76e1..dc548e5b07 100644
+Binary files a/django/contrib/admin/locale/sk/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/sk/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/sk/LC_MESSAGES/django.po b/django/contrib/admin/locale/sk/LC_MESSAGES/django.po
+index 9ae6b052cc..7e18ff8e65 100644
+--- a/django/contrib/admin/locale/sk/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/sk/LC_MESSAGES/django.po
+@@ -4,7 +4,7 @@
+ # Adam Zahradník, 2023-2024
+ # Jannis Leidel <jannis@leidel.info>, 2011
+ # 18f25ad6fa9930fc67cb11aca9d16a27, 2012-2013
+-# Marian Andre <marian@andre.sk>, 2013-2015,2017,2025
++# Marian Andre <marian@andre.sk>, 2013-2015,2017
+ # 29cf7e517570e1bc05a1509565db92ae_2a01508, 2011
+ # Martin Tóth <ezimir@gmail.com>, 2017,2023
+ # Miroslav Bendik <miroslav.bendik@gmail.com>, 2023
+@@ -16,8 +16,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Marian Andre <marian@andre.sk>, 2013-2015,2017,2025\n"
++"PO-Revision-Date: 2024-10-07 07:05+0000\n"
++"Last-Translator: Adam Zahradník, 2023-2024\n"
+ "Language-Team: Slovak (http://app.transifex.com/django/django/language/sk/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -38,8 +38,8 @@ msgstr "Úspešne odstránených %(count)d %(items)s."
+ msgid "Cannot delete %(name)s"
+ msgstr "Nedá sa odstrániť %(name)s"
+ 
+-msgid "Delete multiple objects"
+-msgstr "Odstrániť viacero objektov"
++msgid "Are you sure?"
++msgstr "Ste si istý?"
+ 
+ msgid "Administration"
+ msgstr "Správa"
+@@ -273,9 +273,6 @@ msgstr[3] "Všetkých %(total_count)s vybraných"
+ msgid "0 of %(cnt)s selected"
+ msgstr "0 z %(cnt)s vybraných"
+ 
+-msgid "Delete"
+-msgstr "Odstrániť"
+-
+ #, python-format
+ msgid "Change history: %s"
+ msgstr "Zoznam zmien: %s"
+@@ -359,15 +356,6 @@ msgstr "Mininavigácia"
+ msgid "Models in the %(name)s application"
+ msgstr "Modely v %(name)s aplikácii"
+ 
+-msgid "Model name"
+-msgstr ""
+-
+-msgid "Add link"
+-msgstr "Pridať odkaz"
+-
+-msgid "Change or view list link"
+-msgstr ""
+-
+ msgid "Add"
+ msgstr "Pridať"
+ 
+@@ -377,11 +365,15 @@ msgstr "Zobraziť"
+ msgid "You don’t have permission to view or edit anything."
+ msgstr "Nemáte právo na zobrazenie alebo vykonávanie zmien."
+ 
+-msgid "After you’ve created a user, you’ll be able to edit more user options."
++msgid ""
++"First, enter a username and password. Then, you’ll be able to edit more user "
++"options."
+ msgstr ""
++"Najskôr zadajte používateľské meno a heslo. Potom budete môcť upraviť viac "
++"používateľských nastavení."
+ 
+-msgid "Error:"
+-msgstr "Chyba:"
++msgid "Enter a username and password."
++msgstr "Zadajte používateľské meno a heslo."
+ 
+ msgid "Change password"
+ msgstr "Zmeniť heslo"
+@@ -469,6 +461,9 @@ msgstr "Prepnúť vzhľad (aktuálne: svetlý)"
+ msgid "Toggle theme (current theme: dark)"
+ msgstr "Prepnúť vzhľad (aktuálne: tmavý)"
+ 
++msgid "Delete"
++msgstr "Odstrániť"
++
+ #, python-format
+ msgid ""
+ "Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+@@ -504,6 +499,9 @@ msgstr "Áno, som si istý"
+ msgid "No, take me back"
+ msgstr "Nie, chcem sa vrátiť"
+ 
++msgid "Delete multiple objects"
++msgstr "Odstrániť viacero objektov"
++
+ #, python-format
+ msgid ""
+ "Deleting the selected %(objects_name)s would result in deleting related "
+@@ -578,8 +576,8 @@ msgstr ""
+ "Ste prihlásený ako %(username)s, ale nemáte práva k tejto stránke. Chcete sa "
+ "prihlásiť do iného účtu?"
+ 
+-msgid "Forgotten your login credentials?"
+-msgstr "Zabudli ste prihlasovacie údaje?"
++msgid "Forgotten your password or username?"
++msgstr "Zabudli ste heslo alebo používateľské meno?"
+ 
+ msgid "Toggle navigation"
+ msgstr "Prepnúť navigáciu"
+@@ -747,8 +745,8 @@ msgstr ""
+ msgid "Please go to the following page and choose a new password:"
+ msgstr "Prosím, choďte na túto stránku a zvoľte si nové heslo:"
+ 
+-msgid "In case you’ve forgotten, you are:"
+-msgstr ""
++msgid "Your username, in case you’ve forgotten:"
++msgstr "Ak ste náhodou zabudli, vaše používateľské meno je:"
+ 
+ msgid "Thanks for using our site!"
+ msgstr "Ďakujeme, že používate našu stránku!"
+diff --git a/django/contrib/admin/locale/sr/LC_MESSAGES/django.mo b/django/contrib/admin/locale/sr/LC_MESSAGES/django.mo
+index f5dd6df6e9..5365f7dfdd 100644
+Binary files a/django/contrib/admin/locale/sr/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/sr/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/sr/LC_MESSAGES/django.po b/django/contrib/admin/locale/sr/LC_MESSAGES/django.po
+index 37f5c032f9..9fc90cd1d2 100644
+--- a/django/contrib/admin/locale/sr/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/sr/LC_MESSAGES/django.po
+@@ -31,7 +31,7 @@ msgstr "Успешно обрисано: %(count)d %(items)s."
+ 
+ #, python-format
+ msgid "Cannot delete %(name)s"
+-msgstr "Неуспело брисање %(name)s"
++msgstr "Несуспело брисање %(name)s"
+ 
+ msgid "Delete multiple objects"
+ msgstr "Брисање више објеката"
+diff --git a/django/contrib/admin/locale/ug/LC_MESSAGES/django.mo b/django/contrib/admin/locale/ug/LC_MESSAGES/django.mo
+index dd2fae9f7e..13b8d2c144 100644
+Binary files a/django/contrib/admin/locale/ug/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/ug/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/ug/LC_MESSAGES/django.po b/django/contrib/admin/locale/ug/LC_MESSAGES/django.po
+index cf22432102..bdac66a88d 100644
+--- a/django/contrib/admin/locale/ug/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/ug/LC_MESSAGES/django.po
+@@ -4,7 +4,7 @@
+ # abdl erkin <84247764@qq.com>, 2018
+ # ABDULLA <ijtihat@gmail.com>, 2014
+ # Abduqadir Abliz <sahranbay@gmail.com>, 2023-2024
+-# Azat, 2023,2025
++# Azat, 2023
+ # Murat Orhun <oku.orhun@gmail.com>, 2023
+ # Natalia, 2023
+ # Serpidin Uyghur, 2023
+@@ -13,8 +13,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Azat, 2023,2025\n"
++"PO-Revision-Date: 2024-10-07 07:05+0000\n"
++"Last-Translator: Abduqadir Abliz <sahranbay@gmail.com>, 2023-2024\n"
+ "Language-Team: Uyghur (http://app.transifex.com/django/django/language/ug/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -34,8 +34,8 @@ msgstr "%(count)d%(items)sمۇۋەپپەقىيەتلىك ئۆچۈرۈلدى"
+ msgid "Cannot delete %(name)s"
+ msgstr "%(name)sنى ئۆچۈرەلمەيدۇ"
+ 
+-msgid "Delete multiple objects"
+-msgstr "كۆپ ئوبىيكتنى ئ‍ۆچۈرۈش"
++msgid "Are you sure?"
++msgstr "جەزىملەشتۈرەمسىز؟"
+ 
+ msgid "Administration"
+ msgstr "باشقۇرۇش"
+@@ -265,9 +265,6 @@ msgstr[1] "ھەممە%(total_count)sتاللاندى"
+ msgid "0 of %(cnt)s selected"
+ msgstr "%(cnt)s تۈردىن 0 نى تاللىدىڭىز."
+ 
+-msgid "Delete"
+-msgstr "ئۆچۈر"
+-
+ #, python-format
+ msgid "Change history: %s"
+ msgstr "تارىخنى ئۆزگەرتىش: %s"
+@@ -351,15 +348,6 @@ msgstr "يول كۆرسەتكۈچى"
+ msgid "Models in the %(name)s application"
+ msgstr "%(name)s پروگراممىسىدىكى مودېللار"
+ 
+-msgid "Model name"
+-msgstr "مودىل ئىسمى"
+-
+-msgid "Add link"
+-msgstr "ئۇلىنىش قوشۇڭ"
+-
+-msgid "Change or view list link"
+-msgstr "تىزىملىك ​​ئۇلانمىسىنى ئۆزگەرتىش ياكى كۆرۈش"
+-
+ msgid "Add"
+ msgstr "قوش"
+ 
+@@ -369,13 +357,15 @@ msgstr "كۆرۈنۈش"
+ msgid "You don’t have permission to view or edit anything."
+ msgstr "سىزنىڭ كۆرۈش ياكى تەھرىرلەش ھوقۇقىڭىز يوق."
+ 
+-msgid "After you’ve created a user, you’ll be able to edit more user options."
++msgid ""
++"First, enter a username and password. Then, you’ll be able to edit more user "
++"options."
+ msgstr ""
+-"ئىشلەتكۈچى قۇرغاندىن كېيىن ، تېخىمۇ كۆپ ئىشلەتكۈچى تاللانمىلىرىنى "
+-"تەھرىرلىيەلەيسىز."
++"ئالدى بىلەن، ئىشلەتكۈچى ئاتى ۋە ئىم كىرگۈزۈلىدۇ. ئاندىن، تېخىمۇ كۆپ "
++"ئىشلەتكۈچى تاللانمىلىرىنى تەھرىرلىيەلەيسىز."
+ 
+-msgid "Error:"
+-msgstr "خاتالىق:"
++msgid "Enter a username and password."
++msgstr "ئىشلەتكۈچى ئاتى ۋە پارول كىرگۈزۈڭ."
+ 
+ msgid "Change password"
+ msgstr "پارولنى ئۆزگەرتىش"
+@@ -461,6 +451,9 @@ msgstr "تېمىنى ئالماشتۇرۇش (ھازىرقى تېما: يورۇق
+ msgid "Toggle theme (current theme: dark)"
+ msgstr "تېمىنى ئالماشتۇرۇش (ھازىرقى تېما: قارا)"
+ 
++msgid "Delete"
++msgstr "ئۆچۈر"
++
+ #, python-format
+ msgid ""
+ "Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+@@ -496,6 +489,9 @@ msgstr "ھەئە، شۇنداق"
+ msgid "No, take me back"
+ msgstr "ياق، كەينىگە ياندۇر"
+ 
++msgid "Delete multiple objects"
++msgstr "كۆپ ئوبىيكتنى ئ‍ۆچۈرۈش"
++
+ #, python-format
+ msgid ""
+ "Deleting the selected %(objects_name)s would result in deleting related "
+@@ -569,8 +565,8 @@ msgstr ""
+ "سىز %(username)s دېگەن ئىشلەتكۈچى ھېساباتى بىلەن كىرگەنسىز، لېكىن بۇ بەتكە "
+ "كىرىش ھوقۇقىڭىز يوق. باشقا ھېساباتقا كىرىشنى خالامسىز؟"
+ 
+-msgid "Forgotten your login credentials?"
+-msgstr "كىرىش كىنىشكىڭىزنى ئۇنتۇپ قالدىڭىزمۇ؟"
++msgid "Forgotten your password or username?"
++msgstr "پارول ياكى ئىشلەتكۈچى ئاتىڭىزنى ئۇنتۇپ قالدىڭىزمۇ؟"
+ 
+ msgid "Toggle navigation"
+ msgstr "يۆل باشلىغۇچنى ئالماشتۇرۇش"
+@@ -737,8 +733,8 @@ msgstr ""
+ msgid "Please go to the following page and choose a new password:"
+ msgstr "كىيىنكى بەتكە كىرىڭ ۋە بىر شىفرە تاللاڭ:"
+ 
+-msgid "In case you’ve forgotten, you are:"
+-msgstr "ئۇنتۇپ قالغان ئەھۋال ئاستىدا ، سىز:"
++msgid "Your username, in case you’ve forgotten:"
++msgstr "ئىشلەتكۈچى ئىسمىڭىز، ئۇنتۇپ قالغان ئەھۋال ئاستىدا:"
+ 
+ msgid "Thanks for using our site!"
+ msgstr "تور بېكىتىمىزنى ئىشلەتكىنىڭىز ئۈچۈن رەھمەت!"
+diff --git a/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.mo
+index cd66960df1..a0662270a2 100644
+Binary files a/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.po
+index 702086d611..90c0a8801d 100644
+--- a/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/ug/LC_MESSAGES/djangojs.po
+@@ -2,14 +2,14 @@
+ #
+ # Translators:
+ # Abduqadir Abliz <sahranbay@gmail.com>, 2023
+-# Azat, 2023,2025
++# Azat, 2023
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2023-09-18 15:04-0300\n"
+-"PO-Revision-Date: 2025-03-25 15:04-0500\n"
+-"Last-Translator: Azat, 2023,2025\n"
++"PO-Revision-Date: 2023-12-04 07:59+0000\n"
++"Last-Translator: Abduqadir Abliz <sahranbay@gmail.com>, 2023\n"
+ "Language-Team: Uyghur (http://app.transifex.com/django/django/language/ug/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -23,8 +23,11 @@ msgstr "ئىشلەتكىلى بولىدىغانى %s"
+ 
+ #, javascript-format
+ msgid ""
+-"Choose %s by selecting them and then select the \"Choose\" arrow button."
+-msgstr "%s تاللاش ئارقىلىق تاللاڭ ئاندىن «تاللاش» يا ئوق كۇنۇپكىسىنى تاللاڭ."
++"This is the list of available %s. You may choose some by selecting them in "
++"the box below and then clicking the \"Choose\" arrow between the two boxes."
++msgstr ""
++"بۇ، تاللاشقا بولىدىغان %s تىزىملىكى. تۆۋەندىكى تىزىملىكلەر ئارىسىدىن "
++"بەزىلىرنى تاللاڭ ئاندىن «تاللاش» نى چېكىڭ."
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of available %s."
+@@ -33,17 +36,18 @@ msgstr "بۇ رامكىغا يېزىش ئارقىلىق قاتناشقىلى ب
+ msgid "Filter"
+ msgstr "سۈزگۈچ"
+ 
+-#, javascript-format
+-msgid "Choose all %s"
+-msgstr "بارلىق %s نى تاللاڭ"
++msgid "Choose all"
++msgstr "ھەممىنى تاللا"
+ 
+ #, javascript-format
+-msgid "Choose selected %s"
+-msgstr "تاللانغان %s نى تاللاڭ"
++msgid "Click to choose all %s at once."
++msgstr "بېسىب بارلىق تاللانغان %sنىڭ ھەممىسىنى تاللاڭ"
+ 
+-#, javascript-format
+-msgid "Remove selected %s"
+-msgstr "تاللانغان %s نى ئۆچۈرۈڭ"
++msgid "Choose"
++msgstr "تاللا"
++
++msgid "Remove"
++msgstr "چىقىرىۋەت"
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+@@ -51,19 +55,22 @@ msgstr "تاللانغانلىرى %s"
+ 
+ #, javascript-format
+ msgid ""
+-"Remove %s by selecting them and then select the \"Remove\" arrow button."
+-msgstr "%s نى تاللاش ئارقىلىق ئۆچۈرۈڭ ، ئاندىن «ئۆچۈرۈش»  كۇنۇپكىسىنى تاللاڭ."
++"This is the list of chosen %s. You may remove some by selecting them in the "
++"box below and then clicking the \"Remove\" arrow between the two boxes."
++msgstr ""
++"بۇ، تاللانغان %s  تىزىملىكى. تۆۋەندىكى تىزىملىكلەر ئارىسىدىن بەزىلىرنى "
++"تاللاڭ ئاندىن «چىقىرىش» نى چېكىڭ."
+ 
+ #, javascript-format
+ msgid "Type into this box to filter down the list of selected %s."
+ msgstr "بۇ رامكىغا يېزىش ئارقىلىق تاللانغان %s سۈزۈڭ."
+ 
+-msgid "(click to clear)"
+-msgstr "(تازىلاش ئۈچۈن چېكىڭ)"
++msgid "Remove all"
++msgstr "ھەممىنى چىقىرىۋەت"
+ 
+ #, javascript-format
+-msgid "Remove all %s"
+-msgstr "%s نى تولۇق ئۆچۈرۈڭ"
++msgid "Click to remove all chosen %s at once."
++msgstr "بېسىب بارلىق تاللانغان %sنىڭ ھەممىسىنى چىقىرىۋېتىڭ"
+ 
+ #, javascript-format
+ msgid "%s selected option not visible"
+@@ -308,3 +315,9 @@ msgstr "F"
+ msgctxt "one letter Saturday"
+ msgid "S"
+ msgstr "S"
++
++msgid "Show"
++msgstr "كۆرسەت"
++
++msgid "Hide"
++msgstr "يوشۇر"
+diff --git a/django/contrib/admin/locale/uk/LC_MESSAGES/django.mo b/django/contrib/admin/locale/uk/LC_MESSAGES/django.mo
+index 324f26d8f6..6a4d653c76 100644
+Binary files a/django/contrib/admin/locale/uk/LC_MESSAGES/django.mo and b/django/contrib/admin/locale/uk/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/admin/locale/uk/LC_MESSAGES/django.po b/django/contrib/admin/locale/uk/LC_MESSAGES/django.po
+index 2ad33177bd..49e319ba7d 100644
+--- a/django/contrib/admin/locale/uk/LC_MESSAGES/django.po
++++ b/django/contrib/admin/locale/uk/LC_MESSAGES/django.po
+@@ -388,7 +388,7 @@ msgid "After you’ve created a user, you’ll be able to edit more user options
+ msgstr ""
+ 
+ msgid "Error:"
+-msgstr "Помилка:"
++msgstr ""
+ 
+ msgid "Change password"
+ msgstr "Змінити пароль"
+diff --git a/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.mo b/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.mo
+index 71f3216e9f..80e5052667 100644
+Binary files a/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.mo and b/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.mo differ
+diff --git a/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.po b/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.po
+index e02f148ae1..6d8705f935 100644
+--- a/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.po
++++ b/django/contrib/admin/locale/zh_Hant/LC_MESSAGES/djangojs.po
+@@ -49,7 +49,7 @@ msgstr "選擇已選取的 %s"
+ 
+ #, javascript-format
+ msgid "Remove selected %s"
+-msgstr "移除選取的 %s"
++msgstr ""
+ 
+ #, javascript-format
+ msgid "Chosen %s"
+diff --git a/django/contrib/auth/locale/az/LC_MESSAGES/django.mo b/django/contrib/auth/locale/az/LC_MESSAGES/django.mo
+index 31cd01051e..ec6b23dd48 100644
+Binary files a/django/contrib/auth/locale/az/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/az/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/az/LC_MESSAGES/django.po b/django/contrib/auth/locale/az/LC_MESSAGES/django.po
+index 0baf173580..39a2c8f7db 100644
+--- a/django/contrib/auth/locale/az/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/az/LC_MESSAGES/django.po
+@@ -5,15 +5,15 @@
+ # Emin Mastizada <emin@linux.com>, 2018,2020
+ # Emin Mastizada <emin@linux.com>, 2016
+ # Nicat Məmmədov <n1c4t97@gmail.com>, 2022
+-# Nijat Mammadov, 2024-2025
++# Nijat Mammadov, 2024
+ # Sevdimali <sevdimaliisayev@mail.ru>, 2024
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Nijat Mammadov, 2024-2025\n"
++"PO-Revision-Date: 2024-08-07 08:09+0000\n"
++"Last-Translator: Sevdimali <sevdimaliisayev@mail.ru>, 2024\n"
+ "Language-Team: Azerbaijani (http://app.transifex.com/django/django/language/"
+ "az/)\n"
+ "MIME-Version: 1.0\n"
+@@ -61,12 +61,12 @@ msgstr "şifrə"
+ msgid "last login"
+ msgstr "son daxilolma"
+ 
+-msgid "Invalid password format or unknown hashing algorithm."
+-msgstr "Xətalı şifrə formatı və ya bilinməyən heş alqoritması."
+-
+ msgid "No password set."
+ msgstr "Şifrə təyin olunmayıb."
+ 
++msgid "Invalid password format or unknown hashing algorithm."
++msgstr "Xətalı şifrə formatı və ya bilinməyən heş alqoritması."
++
+ msgid "Reset password"
+ msgstr "Şifrəni sıfırla"
+ 
+@@ -76,15 +76,6 @@ msgstr "Şifrə təyin et"
+ msgid "The two password fields didn’t match."
+ msgstr "Şifrə xanalarının dəyərləri eyni deyil."
+ 
+-msgid "Password"
+-msgstr "Şifrə"
+-
+-msgid "Password confirmation"
+-msgstr "Şifrənin təsdiqi"
+-
+-msgid "Enter the same password as before, for verification."
+-msgstr "Təsdiqləmək üçün əvvəlki ilə eyni şifrəni daxil edin."
+-
+ msgid ""
+ "Whether the user will be able to authenticate using a password or not. If "
+ "disabled, they may still be able to authenticate using other backends, such "
+@@ -94,6 +85,15 @@ msgstr ""
+ "edilsə, onlar yenə də Single Sign-On və ya LDAP kimi digər backend-lərdən "
+ "istifadə edərək autentifikasiya edə bilərlər."
+ 
++msgid "Password"
++msgstr "Şifrə"
++
++msgid "Password confirmation"
++msgstr "Şifrənin təsdiqi"
++
++msgid "Enter the same password as before, for verification."
++msgstr "Təsdiqləmək üçün əvvəlki ilə eyni şifrəni daxil edin."
++
+ msgid "Password-based authentication"
+ msgstr "Şifrə əsaslı autentifikasiya"
+ 
+@@ -263,11 +263,15 @@ msgid "users"
+ msgstr "istifadəçilər"
+ 
+ #, python-format
+-msgid "This password is too short. It must contain at least %d character."
++msgid ""
++"This password is too short. It must contain at least %(min_length)d "
++"character."
+ msgid_plural ""
+-"This password is too short. It must contain at least %d characters."
+-msgstr[0] "Şifrə çox qısadır. Şifrədə ən az %d simvol olmalıdır."
+-msgstr[1] "Şifrə çox qısadır. Şifrədə ən az %d simvol olmalıdır."
++"This password is too short. It must contain at least %(min_length)d "
++"characters."
++msgstr[0] "Bu parol çox qısadır. Ən az %(min_length)d işarə olmalıdır."
++msgstr[1] ""
++"Bu şifrə çox qısadır. Ən azı %(min_length)d simvoldan ibarət olmalıdır."
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+diff --git a/django/contrib/auth/locale/de/LC_MESSAGES/django.mo b/django/contrib/auth/locale/de/LC_MESSAGES/django.mo
+index bf2f9f2776..3f68c10cbd 100644
+Binary files a/django/contrib/auth/locale/de/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/de/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/de/LC_MESSAGES/django.po b/django/contrib/auth/locale/de/LC_MESSAGES/django.po
+index bb973b11e9..777ff1393a 100644
+--- a/django/contrib/auth/locale/de/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/de/LC_MESSAGES/django.po
+@@ -10,15 +10,14 @@
+ # Jens Neuhaus <kontakt@jensneuhaus.de>, 2016
+ # Markus Holtermann <info@markusholtermann.eu>, 2023
+ # Markus Holtermann <info@markusholtermann.eu>, 2013,2015
+-# Sarah Boyce, 2025
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2023-03-17 03:19-0500\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Sarah Boyce, 2025\n"
+-"Language-Team: German (http://app.transifex.com/django/django/language/de/)\n"
++"PO-Revision-Date: 2023-04-25 08:09+0000\n"
++"Last-Translator: Jannis Leidel <jannis@leidel.info>, 2013-2017,2020,2023\n"
++"Language-Team: German (http://www.transifex.com/django/django/language/de/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+ "Content-Transfer-Encoding: 8bit\n"
+@@ -38,23 +37,13 @@ msgstr "Wichtige Daten"
+ msgid "%(name)s object with primary key %(key)r does not exist."
+ msgstr "%(name)s-Objekt mit Primärschlüssel %(key)r ist nicht vorhanden."
+ 
+-msgid "Conflicting form data submitted. Please try again."
+-msgstr ""
+-
+ msgid "Password changed successfully."
+ msgstr "Passwort erfolgreich geändert."
+ 
+-msgid "Password-based authentication was disabled."
+-msgstr ""
+-
+ #, python-format
+ msgid "Change password: %s"
+ msgstr "Passwort ändern: %s"
+ 
+-#, python-format
+-msgid "Set password: %s"
+-msgstr ""
+-
+ msgid "Authentication and Authorization"
+ msgstr "Authentifizierung und Autorisierung"
+ 
+@@ -64,17 +53,11 @@ msgstr "Passwort"
+ msgid "last login"
+ msgstr "Letzte Anmeldung"
+ 
+-msgid "Invalid password format or unknown hashing algorithm."
+-msgstr "Ungültiges Passwortformat oder unbekannter Hashing-Algorithmus."
+-
+ msgid "No password set."
+ msgstr "Kein Passwort gesetzt."
+ 
+-msgid "Reset password"
+-msgstr ""
+-
+-msgid "Set password"
+-msgstr ""
++msgid "Invalid password format or unknown hashing algorithm."
++msgstr "Ungültiges Passwortformat oder unbekannter Hashing-Algorithmus."
+ 
+ msgid "The two password fields didn’t match."
+ msgstr "Die beiden Passwörter sind nicht identisch."
+@@ -89,27 +72,12 @@ msgid "Enter the same password as before, for verification."
+ msgstr "Bitte das selbe Passwort zur Bestätigung erneut eingeben."
+ 
+ msgid ""
+-"Whether the user will be able to authenticate using a password or not. If "
+-"disabled, they may still be able to authenticate using other backends, such "
+-"as Single Sign-On or LDAP."
+-msgstr ""
+-
+-msgid "Password-based authentication"
+-msgstr ""
+-
+-msgid "Enabled"
+-msgstr ""
+-
+-msgid "Disabled"
+-msgstr ""
+-
+-msgid ""
+-"Raw passwords are not stored, so there is no way to see the user’s password."
+-msgstr ""
+-
+-msgid ""
+-"Enable password-based authentication for this user by setting a password."
++"Raw passwords are not stored, so there is no way to see this user’s "
++"password, but you can change the password using <a href=\"{}\">this form</a>."
+ msgstr ""
++"Die Passwörter werden nicht im Klartext gespeichert und können daher nicht "
++"dargestellt, sondern nur mit <a href=\"{}\">diesem Formular</a> geändert "
++"werden."
+ 
+ #, python-format
+ msgid ""
+@@ -137,6 +105,9 @@ msgstr "Das alte Passwort war falsch. Bitte neu eingeben."
+ msgid "Old password"
+ msgstr "Altes Passwort"
+ 
++msgid "Password (again)"
++msgstr "Passwort (wiederholen)"
++
+ msgid "algorithm"
+ msgstr "Algorithmus"
+ 
+@@ -264,13 +235,18 @@ msgid "users"
+ msgstr "Benutzer"
+ 
+ #, python-format
+-msgid "This password is too short. It must contain at least %d character."
++msgid ""
++"This password is too short. It must contain at least %(min_length)d "
++"character."
+ msgid_plural ""
+-"This password is too short. It must contain at least %d characters."
++"This password is too short. It must contain at least %(min_length)d "
++"characters."
+ msgstr[0] ""
+-"Dieses Passwort ist zu kurz. Es muss mindestens %d Zeichen enthalten."
++"Dieses Passwort ist zu kurz. Es muss mindestens %(min_length)d Zeichen "
++"enthalten."
+ msgstr[1] ""
+-"Dieses Passwort ist zu kurz. Es muss mindestens %d Zeichen enthalten."
++"Dieses Passwort ist zu kurz. Es muss mindestens %(min_length)d Zeichen "
++"enthalten."
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+diff --git a/django/contrib/auth/locale/ja/LC_MESSAGES/django.mo b/django/contrib/auth/locale/ja/LC_MESSAGES/django.mo
+index 95bd4d6c64..c3c329f515 100644
+Binary files a/django/contrib/auth/locale/ja/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/ja/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/ja/LC_MESSAGES/django.po b/django/contrib/auth/locale/ja/LC_MESSAGES/django.po
+index 674b6b538d..4dcc3fdc21 100644
+--- a/django/contrib/auth/locale/ja/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/ja/LC_MESSAGES/django.po
+@@ -5,15 +5,15 @@
+ # arupakan125 <koh@arupaka.net>, 2020
+ # Masashi SHIBATA <contact@c-bata.link>, 2017
+ # Nikita K <hiyori.amatsuki@gmail.com>, 2019
+-# Shinya Okano <tokibito@gmail.com>, 2013-2016,2021,2023-2025
++# Shinya Okano <tokibito@gmail.com>, 2013-2016,2021,2023-2024
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
++"PO-Revision-Date: 2024-08-07 08:09+0000\n"
+ "Last-Translator: Shinya Okano <tokibito@gmail.com>, "
+-"2013-2016,2021,2023-2025\n"
++"2013-2016,2021,2023-2024\n"
+ "Language-Team: Japanese (http://app.transifex.com/django/django/language/"
+ "ja/)\n"
+ "MIME-Version: 1.0\n"
+@@ -61,12 +61,12 @@ msgstr "パスワード"
+ msgid "last login"
+ msgstr "最終ログイン"
+ 
+-msgid "Invalid password format or unknown hashing algorithm."
+-msgstr "無効なパスワードか不明なハッシュアルゴリズムです。"
+-
+ msgid "No password set."
+ msgstr "パスワードは設定されませんでした。"
+ 
++msgid "Invalid password format or unknown hashing algorithm."
++msgstr "無効なパスワードか不明なハッシュアルゴリズムです。"
++
+ msgid "Reset password"
+ msgstr "パスワードをリセット"
+ 
+@@ -76,6 +76,14 @@ msgstr "パスワードを設定"
+ msgid "The two password fields didn’t match."
+ msgstr "確認用パスワードが一致しません。"
+ 
++msgid ""
++"Whether the user will be able to authenticate using a password or not. If "
++"disabled, they may still be able to authenticate using other backends, such "
++"as Single Sign-On or LDAP."
++msgstr ""
++"ユーザーがパスワードを使用して認証できるかどうか。無効にしても、シングルサイ"
++"ンオンや LDAP などの他のバックエンドを使用して認証できる可能性があります。"
++
+ msgid "Password"
+ msgstr "パスワード"
+ 
+@@ -85,14 +93,6 @@ msgstr "パスワード(確認用)"
+ msgid "Enter the same password as before, for verification."
+ msgstr "確認のため、再度パスワードを入力してください。"
+ 
+-msgid ""
+-"Whether the user will be able to authenticate using a password or not. If "
+-"disabled, they may still be able to authenticate using other backends, such "
+-"as Single Sign-On or LDAP."
+-msgstr ""
+-"ユーザーがパスワードを使用して認証できるかどうか。無効にしても、シングルサイ"
+-"ンオンや LDAP などの他のバックエンドを使用して認証できる可能性があります。"
+-
+ msgid "Password-based authentication"
+ msgstr "パスワードによる認証"
+ 
+@@ -261,10 +261,13 @@ msgid "users"
+ msgstr "ユーザー"
+ 
+ #, python-format
+-msgid "This password is too short. It must contain at least %d character."
++msgid ""
++"This password is too short. It must contain at least %(min_length)d "
++"character."
+ msgid_plural ""
+-"This password is too short. It must contain at least %d characters."
+-msgstr[0] "このパスワードは短すぎます。最低 %d 文字以上必要です。"
++"This password is too short. It must contain at least %(min_length)d "
++"characters."
++msgstr[0] "このパスワードは短すぎます。最低 %(min_length)d 文字以上必要です。"
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+diff --git a/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.mo b/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.mo
+index 6837aef43f..cfcca90d86 100644
+Binary files a/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.po b/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.po
+index 92af7610f3..2572ebfaf9 100644
+--- a/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/pt_BR/LC_MESSAGES/django.po
+@@ -20,15 +20,15 @@
+ # Guilherme <guilherme0xff@proton.me>, 2022
+ # Jannis Leidel <jannis@leidel.info>, 2011
+ # Lucas Infante <maccinza@gmail.com>, 2015
+-# Rafael Fontenelle <rffontenelle@gmail.com>, 2022,2025
++# Rafael Fontenelle <rffontenelle@gmail.com>, 2022
+ # Sandro <sandrossv@hotmail.com>, 2011
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Rafael Fontenelle <rffontenelle@gmail.com>, 2022,2025\n"
++"PO-Revision-Date: 2024-08-07 08:09+0000\n"
++"Last-Translator: Eduardo Felipe Castegnaro <eduardo@onsign.tv>, 2024\n"
+ "Language-Team: Portuguese (Brazil) (http://app.transifex.com/django/django/"
+ "language/pt_BR/)\n"
+ "MIME-Version: 1.0\n"
+@@ -76,12 +76,12 @@ msgstr "senha"
+ msgid "last login"
+ msgstr "último login"
+ 
+-msgid "Invalid password format or unknown hashing algorithm."
+-msgstr "Formato de senha inválido ou algoritmo de hash desconhecido."
+-
+ msgid "No password set."
+ msgstr "Nenhuma senha definida."
+ 
++msgid "Invalid password format or unknown hashing algorithm."
++msgstr "Formato de senha inválido ou algoritmo de hash desconhecido."
++
+ msgid "Reset password"
+ msgstr "Reconfigurar senha"
+ 
+@@ -91,15 +91,6 @@ msgstr "Configurar senha"
+ msgid "The two password fields didn’t match."
+ msgstr "Os dois campos de senha não correspondem."
+ 
+-msgid "Password"
+-msgstr "Senha"
+-
+-msgid "Password confirmation"
+-msgstr "Confirmação de senha"
+-
+-msgid "Enter the same password as before, for verification."
+-msgstr "Informe a mesma senha informada anteriormente, para verificação."
+-
+ msgid ""
+ "Whether the user will be able to authenticate using a password or not. If "
+ "disabled, they may still be able to authenticate using other backends, such "
+@@ -109,6 +100,15 @@ msgstr ""
+ "desabilitado ainda será possível autenticar utilizando outros métodos, como "
+ "Login Único ou LDAP."
+ 
++msgid "Password"
++msgstr "Senha"
++
++msgid "Password confirmation"
++msgstr "Confirmação de senha"
++
++msgid "Enter the same password as before, for verification."
++msgstr "Informe a mesma senha informada anteriormente, para verificação."
++
+ msgid "Password-based authentication"
+ msgstr "Autenticação baseada em senha"
+ 
+@@ -282,15 +282,21 @@ msgid "users"
+ msgstr "usuários"
+ 
+ #, python-format
+-msgid "This password is too short. It must contain at least %d character."
++msgid ""
++"This password is too short. It must contain at least %(min_length)d "
++"character."
+ msgid_plural ""
+-"This password is too short. It must contain at least %d characters."
++"This password is too short. It must contain at least %(min_length)d "
++"characters."
+ msgstr[0] ""
+-"Esta senha é muito curta. Ela precisa conter pelo menos %d caractere."
++"Esta senha é muito curta. Ela precisa conter pelo menos %(min_length)d "
++"caracteres."
+ msgstr[1] ""
+-"Esta senha é muito curta. Ela precisa conter pelo menos %d caracteres."
++"Esta senha é muito curta. Ela precisa conter pelo menos %(min_length)d "
++"caracteres."
+ msgstr[2] ""
+-"Esta senha é muito curta. Ela precisa conter pelo menos %d caracteres."
++"Esta senha é muito curta. Ela precisa conter pelo menos %(min_length)d "
++"caracteres."
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+diff --git a/django/contrib/auth/locale/sk/LC_MESSAGES/django.mo b/django/contrib/auth/locale/sk/LC_MESSAGES/django.mo
+index e78a3eccd1..c6df60e4e9 100644
+Binary files a/django/contrib/auth/locale/sk/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/sk/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/sk/LC_MESSAGES/django.po b/django/contrib/auth/locale/sk/LC_MESSAGES/django.po
+index aea4a5912d..dfa64b7b25 100644
+--- a/django/contrib/auth/locale/sk/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/sk/LC_MESSAGES/django.po
+@@ -4,7 +4,7 @@
+ # Adam Zahradník, 2023-2024
+ # Jannis Leidel <jannis@leidel.info>, 2011
+ # 18f25ad6fa9930fc67cb11aca9d16a27, 2012-2014
+-# Marian Andre <marian@andre.sk>, 2015,2017,2025
++# Marian Andre <marian@andre.sk>, 2015,2017
+ # Martin Tóth <ezimir@gmail.com>, 2017-2018,2023
+ # Peter Kuma, 2021
+ # Richard von Kellner, 2021
+@@ -13,8 +13,8 @@ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Marian Andre <marian@andre.sk>, 2015,2017,2025\n"
++"PO-Revision-Date: 2024-10-07 08:09+0000\n"
++"Last-Translator: Adam Zahradník, 2023-2024\n"
+ "Language-Team: Slovak (http://app.transifex.com/django/django/language/sk/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -62,12 +62,12 @@ msgstr "heslo"
+ msgid "last login"
+ msgstr "naposledy prihlásený"
+ 
+-msgid "Invalid password format or unknown hashing algorithm."
+-msgstr "Neplatný formát hesla alebo neznámy hašovací algoritmus."
+-
+ msgid "No password set."
+ msgstr "Žiadne heslo."
+ 
++msgid "Invalid password format or unknown hashing algorithm."
++msgstr "Neplatný formát hesla alebo neznámy hašovací algoritmus."
++
+ msgid "Reset password"
+ msgstr "Obnoviť heslo"
+ 
+@@ -77,15 +77,6 @@ msgstr "Nastaviť heslo"
+ msgid "The two password fields didn’t match."
+ msgstr "Heslo a jeho potvrdenie sa nezhodujú."
+ 
+-msgid "Password"
+-msgstr "Heslo"
+-
+-msgid "Password confirmation"
+-msgstr "Potvrdenie hesla"
+-
+-msgid "Enter the same password as before, for verification."
+-msgstr "Kvôli overeniu, znovu zadajte rovnaké heslo."
+-
+ msgid ""
+ "Whether the user will be able to authenticate using a password or not. If "
+ "disabled, they may still be able to authenticate using other backends, such "
+@@ -95,6 +86,15 @@ msgstr ""
+ "prihlasovanie pomocou hesla vypnuté, stále sa bude môcť vedieť prihlásiť "
+ "pomocou iných metód, ako napríklad Single Sign-On alebo LDAP."
+ 
++msgid "Password"
++msgstr "Heslo"
++
++msgid "Password confirmation"
++msgstr "Potvrdenie hesla"
++
++msgid "Enter the same password as before, for verification."
++msgstr "Kvôli overeniu, znovu zadajte rovnaké heslo."
++
+ msgid "Password-based authentication"
+ msgstr "Prihlasovanie pomocou hesla"
+ 
+@@ -264,13 +264,20 @@ msgid "users"
+ msgstr "používatelia"
+ 
+ #, python-format
+-msgid "This password is too short. It must contain at least %d character."
++msgid ""
++"This password is too short. It must contain at least %(min_length)d "
++"character."
+ msgid_plural ""
+-"This password is too short. It must contain at least %d characters."
+-msgstr[0] "Toto heslo je príliš krátke. Musí obsahovať aspoň %d znak."
+-msgstr[1] "Toto heslo je príliš krátke. Musí obsahovať aspoň %d znaky."
+-msgstr[2] "Toto heslo je príliš krátke. Musí obsahovať aspoň %d znakov."
+-msgstr[3] "Toto heslo je príliš krátke. Musí obsahovať aspoň %d znakov."
++"This password is too short. It must contain at least %(min_length)d "
++"characters."
++msgstr[0] ""
++"Toto heslo je príliš krátke. Musí obsahovať aspoň %(min_length)d znak."
++msgstr[1] ""
++"Toto heslo je príliš krátke. Musí obsahovať aspoň %(min_length)d znaky."
++msgstr[2] ""
++"Toto heslo je príliš krátke. Musí obsahovať aspoň %(min_length)d znakov."
++msgstr[3] ""
++"Toto heslo je príliš krátke. Musí obsahovať aspoň %(min_length)d znakov."
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+diff --git a/django/contrib/auth/locale/ug/LC_MESSAGES/django.mo b/django/contrib/auth/locale/ug/LC_MESSAGES/django.mo
+index 0cd10194ae..481d10ada0 100644
+Binary files a/django/contrib/auth/locale/ug/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/ug/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/ug/LC_MESSAGES/django.po b/django/contrib/auth/locale/ug/LC_MESSAGES/django.po
+index 78a198b191..e231cc2c3f 100644
+--- a/django/contrib/auth/locale/ug/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/ug/LC_MESSAGES/django.po
+@@ -2,15 +2,15 @@
+ #
+ # Translators:
+ # Abduqadir Abliz <sahranbay@gmail.com>, 2023-2024
+-# Azat, 2023,2025
++# Azat, 2023
+ # Murat Orhun <oku.orhun@gmail.com>, 2023
+ msgid ""
+ msgstr ""
+ "Project-Id-Version: django\n"
+ "Report-Msgid-Bugs-To: \n"
+ "POT-Creation-Date: 2024-05-22 11:46-0300\n"
+-"PO-Revision-Date: 2025-03-19 11:30-0500\n"
+-"Last-Translator: Azat, 2023,2025\n"
++"PO-Revision-Date: 2024-10-07 08:09+0000\n"
++"Last-Translator: Abduqadir Abliz <sahranbay@gmail.com>, 2023-2024\n"
+ "Language-Team: Uyghur (http://app.transifex.com/django/django/language/ug/)\n"
+ "MIME-Version: 1.0\n"
+ "Content-Type: text/plain; charset=UTF-8\n"
+@@ -57,13 +57,13 @@ msgstr "پارول"
+ msgid "last login"
+ msgstr "ئاخىرقى كىرگەن ۋاقتى"
+ 
++msgid "No password set."
++msgstr "پارول تەڭشەلمىگەن."
++
+ msgid "Invalid password format or unknown hashing algorithm."
+ msgstr ""
+ "ئىناۋەتسىز پارول پىچىمى ياكى يوچۇن مۇكەممەللىكىنى تەكشۈرۈش ھېسابلاش ئۇسۇلى."
+ 
+-msgid "No password set."
+-msgstr "پارول تەڭشەلمىگەن."
+-
+ msgid "Reset password"
+ msgstr "ئىم ئەسلىگە قايتۇر"
+ 
+@@ -73,15 +73,6 @@ msgstr "ئىم تەڭشەك"
+ msgid "The two password fields didn’t match."
+ msgstr "ئىككى پارول بۆلىكى ماس كەلمىدى."
+ 
+-msgid "Password"
+-msgstr "پارول"
+-
+-msgid "Password confirmation"
+-msgstr "پارول جەزملەش"
+-
+-msgid "Enter the same password as before, for verification."
+-msgstr "دەلىللەش ئۈچۈن، ئىلگىرىكى ئوخشاش ئىمنى قايتا كىرگۈزۈڭ."
+-
+ msgid ""
+ "Whether the user will be able to authenticate using a password or not. If "
+ "disabled, they may still be able to authenticate using other backends, such "
+@@ -91,6 +82,15 @@ msgstr ""
+ "يەنىلا باشقا ئارقا ئۇچ پىروگراممىسى يەنى يەككە تىزىمغا كىرىش ياكى LDAP "
+ "ئارقىلىق دەلىللىيەلەيدۇ."
+ 
++msgid "Password"
++msgstr "پارول"
++
++msgid "Password confirmation"
++msgstr "پارول جەزملەش"
++
++msgid "Enter the same password as before, for verification."
++msgstr "دەلىللەش ئۈچۈن، ئىلگىرىكى ئوخشاش ئىمنى قايتا كىرگۈزۈڭ."
++
+ msgid "Password-based authentication"
+ msgstr "ئىم ئاساسىدىكى دەلىللەش"
+ 
+@@ -260,13 +260,16 @@ msgid "users"
+ msgstr "ئىشلەتكۈچىلەر"
+ 
+ #, python-format
+-msgid "This password is too short. It must contain at least %d character."
++msgid ""
++"This password is too short. It must contain at least %(min_length)d "
++"character."
+ msgid_plural ""
+-"This password is too short. It must contain at least %d characters."
++"This password is too short. It must contain at least %(min_length)d "
++"characters."
+ msgstr[0] ""
+-"بۇ پارول بەك قىسقا بولۇپ قالغان، ئەڭ ئاز بولغاندا %d ھەرىپ بولىشى كېرەك. "
++"پارول بەك قىسقا. ئۇ ئاز دېگەندە %(min_length)d ھەرپنى ئۆز ئىچىگە ئالىدۇ."
+ msgstr[1] ""
+-"بۇ پارول بەك قىسقا بولۇپ قالغان، ئەڭ ئاز بولغاندا %d ھەرىپ بولىشى كېرەك. "
++"پارول بەك قىسقا. ئۇ ئاز دېگەندە %(min_length)d ھەرپنى ئۆز ئىچىگە ئالىدۇ."
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+diff --git a/django/contrib/auth/locale/uk/LC_MESSAGES/django.mo b/django/contrib/auth/locale/uk/LC_MESSAGES/django.mo
+index 4b3d92a9ec..fe0c335489 100644
+Binary files a/django/contrib/auth/locale/uk/LC_MESSAGES/django.mo and b/django/contrib/auth/locale/uk/LC_MESSAGES/django.mo differ
+diff --git a/django/contrib/auth/locale/uk/LC_MESSAGES/django.po b/django/contrib/auth/locale/uk/LC_MESSAGES/django.po
+index 4f3dacd0d7..f3146a03dc 100644
+--- a/django/contrib/auth/locale/uk/LC_MESSAGES/django.po
++++ b/django/contrib/auth/locale/uk/LC_MESSAGES/django.po
+@@ -277,21 +277,17 @@ msgid "This password is too short. It must contain at least %d character."
+ msgid_plural ""
+ "This password is too short. It must contain at least %d characters."
+ msgstr[0] ""
+-"Пароль занадто короткий. Він має складатися щонайменше з %d символу."
+ msgstr[1] ""
+-"Пароль занадто короткий. Він має складатися щонайменше з %d символів."
+ msgstr[2] ""
+-"Пароль занадто короткий. Він має складатися щонайменше з %d символів."
+ msgstr[3] ""
+-"Пароль занадто короткий. Він має складатися щонайменше з %d символів."
+ 
+ #, python-format
+ msgid "Your password must contain at least %(min_length)d character."
+ msgid_plural "Your password must contain at least %(min_length)d characters."
+-msgstr[0] "Пароль має складатися щонайменше з %(min_length)d символу."
+-msgstr[1] "Пароль має складатися щонайменше з %(min_length)d символів."
+-msgstr[2] "Пароль має складатися щонайменше з %(min_length)d символів."
+-msgstr[3] "Пароль має складатися щонайменше з %(min_length)d символів."
++msgstr[0] "Ваш пароль повинен містити як мінімум %(min_length)d символ"
++msgstr[1] "Ваш пароль повинен містити як мінімум %(min_length)d символи"
++msgstr[2] "Ваш пароль повинен містити як мінімум %(min_length)d символів"
++msgstr[3] "Ваш пароль повинен містити як мінімум %(min_length)d символів"
+ 
+ #, python-format
+ msgid "The password is too similar to the %(verbose_name)s."
+@@ -301,7 +297,7 @@ msgid "Your password can’t be too similar to your other personal information."
+ msgstr "Пароль не може бути надто схожим на іншу особисту інформацію."
+ 
+ msgid "This password is too common."
+-msgstr "Пароль занадто поширений."
++msgstr "Пароль надто відомий."
+ 
+ msgid "Your password can’t be a commonly used password."
+ msgstr "Пароль не може бути одним із дуже поширених."
+diff --git a/django/contrib/gis/db/backends/base/features.py b/django/contrib/gis/db/backends/base/features.py
+index 22c90a1714..cc4ce1046b 100644
+--- a/django/contrib/gis/db/backends/base/features.py
++++ b/django/contrib/gis/db/backends/base/features.py
+@@ -2,8 +2,6 @@ import re
+ 
+ from django.contrib.gis.db import models
+ 
+-from .operations import BaseSpatialOperations
+-
+ 
+ class BaseSpatialFeatures:
+     gis_enabled = True
+@@ -109,11 +107,5 @@ class BaseSpatialFeatures:
+         m = re.match(r"has_(\w*)_function$", name)
+         if m:
+             func_name = m[1]
+-            if func_name not in BaseSpatialOperations.unsupported_functions:
+-                raise ValueError(
+-                    f"DatabaseFeatures.has_{func_name}_function isn't valid. "
+-                    f'Is "{func_name}" missing from '
+-                    "BaseSpatialOperations.unsupported_functions?"
+-                )
+             return func_name not in self.connection.ops.unsupported_functions
+         raise AttributeError
+diff --git a/django/contrib/gis/db/backends/base/operations.py b/django/contrib/gis/db/backends/base/operations.py
+index 8351e71fbd..e97e694d1d 100644
+--- a/django/contrib/gis/db/backends/base/operations.py
++++ b/django/contrib/gis/db/backends/base/operations.py
+@@ -39,17 +39,13 @@ class BaseSpatialOperations:
+         "AsGML",
+         "AsKML",
+         "AsSVG",
+-        "AsWKB",
+-        "AsWKT",
+         "Azimuth",
+         "BoundingCircle",
+         "Centroid",
+         "ClosestPoint",
+         "Difference",
+         "Distance",
+-        "DistanceSpheroid",
+         "Envelope",
+-        "ForcePolygonCW",
+         "FromWKB",
+         "FromWKT",
+         "GeoHash",
+diff --git a/django/core/handlers/exception.py b/django/core/handlers/exception.py
+index 1243734705..a63291f3b9 100644
+--- a/django/core/handlers/exception.py
++++ b/django/core/handlers/exception.py
+@@ -116,6 +116,16 @@ def response_for_exception(request, exc):
+             # exception would be raised.
+             request._mark_post_parse_error()
+ 
++        # The request logger receives events for any problematic request
++        # The security logger receives events for all SuspiciousOperations
++        security_logger = logging.getLogger(
++            "django.security.%s" % exc.__class__.__name__
++        )
++        security_logger.error(
++            str(exc),
++            exc_info=exc,
++            extra={"status_code": 400, "request": request},
++        )
+         if settings.DEBUG:
+             response = debug.technical_500_response(
+                 request, *sys.exc_info(), status_code=400
+@@ -124,17 +134,6 @@ def response_for_exception(request, exc):
+             response = get_exception_response(
+                 request, get_resolver(get_urlconf()), 400, exc
+             )
+-        # The logger is set to django.security, which specifically captures
+-        # SuspiciousOperation events, unlike the default django.request logger.
+-        security_logger = logging.getLogger(f"django.security.{exc.__class__.__name__}")
+-        log_response(
+-            str(exc),
+-            exception=exc,
+-            request=request,
+-            response=response,
+-            level="error",
+-            logger=security_logger,
+-        )
+ 
+     else:
+         signals.got_request_exception.send(sender=None, request=request)
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index dc070114c9..54e372ea01 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -297,7 +297,7 @@ class BaseExpression:
+         c.is_summary = summarize
+         source_expressions = [
+             (
+-                expr.resolve_expression(query, allow_joins, reuse, summarize, for_save)
++                expr.resolve_expression(query, allow_joins, reuse, summarize)
+                 if expr is not None
+                 else None
+             )
+diff --git a/django/http/request.py b/django/http/request.py
+index c26a4954d1..6438f26268 100644
+--- a/django/http/request.py
++++ b/django/http/request.py
+@@ -694,13 +694,13 @@ class QueryDict(MultiValueDict):
+ 
+ class MediaType:
+     def __init__(self, media_type_raw_line):
+-        full_type, self.params = parse_header_parameters(
++        full_type, self._params = parse_header_parameters(
+             media_type_raw_line if media_type_raw_line else ""
+         )
+         self.main_type, _, self.sub_type = full_type.partition("/")
+ 
+     def __str__(self):
+-        params_str = "".join("; %s=%s" % (k, v) for k, v in self.params.items())
++        params_str = "".join("; %s=%s" % (k, v) for k, v in self._params.items())
+         return "%s%s%s" % (
+             self.main_type,
+             ("/%s" % self.sub_type) if self.sub_type else "",
+@@ -711,8 +711,8 @@ class MediaType:
+         return "<%s: %s>" % (self.__class__.__qualname__, self)
+ 
+     @cached_property
+-    def range_params(self):
+-        params = self.params.copy()
++    def params(self):
++        params = self._params.copy()
+         params.pop("q", None)
+         return params
+ 
+@@ -735,19 +735,20 @@ class MediaType:
+             if this_type != other_type and this_type != "*" and other_type != "*":
+                 return False
+ 
+-        if bool(self.range_params) == bool(other.range_params):
++        if bool(self.params) == bool(other.params):
+             # If both have params or neither have params, they must be identical.
+-            result = self.range_params == other.range_params
++            result = self.params == other.params
+         else:
+             # If self has params and other does not, it's a match.
+             # If other has params and self does not, don't match.
+-            result = bool(self.range_params or not other.range_params)
++            result = bool(self.params or not other.params)
++
+         return result
+ 
+     @cached_property
+     def quality(self):
+         try:
+-            quality = float(self.params.get("q", 1))
++            quality = float(self._params.get("q", 1))
+         except ValueError:
+             # Discard invalid values.
+             return 1
+@@ -767,7 +768,7 @@ class MediaType:
+             return 0
+         elif self.sub_type == "*":
+             return 1
+-        elif not self.range_params:
++        elif not self.params:
+             return 2
+         return 3
+ 
+diff --git a/django/views/generic/base.py b/django/views/generic/base.py
+index 8412288be1..8f8f9397e8 100644
+--- a/django/views/generic/base.py
++++ b/django/views/generic/base.py
+@@ -14,7 +14,6 @@ from django.template.response import TemplateResponse
+ from django.urls import reverse
+ from django.utils.decorators import classonlymethod
+ from django.utils.functional import classproperty
+-from django.utils.log import log_response
+ 
+ logger = logging.getLogger("django.request")
+ 
+@@ -144,14 +143,13 @@ class View:
+         return handler(request, *args, **kwargs)
+ 
+     def http_method_not_allowed(self, request, *args, **kwargs):
+-        response = HttpResponseNotAllowed(self._allowed_methods())
+-        log_response(
++        logger.warning(
+             "Method Not Allowed (%s): %s",
+             request.method,
+             request.path,
+-            response=response,
+-            request=request,
++            extra={"status_code": 405, "request": request},
+         )
++        response = HttpResponseNotAllowed(self._allowed_methods())
+ 
+         if self.view_is_async:
+ 
+@@ -263,9 +261,10 @@ class RedirectView(View):
+             else:
+                 return HttpResponseRedirect(url)
+         else:
+-            response = HttpResponseGone()
+-            log_response("Gone: %s", request.path, response=response, request=request)
+-            return response
++            logger.warning(
++                "Gone: %s", request.path, extra={"status_code": 410, "request": request}
++            )
++            return HttpResponseGone()
+ 
+     def head(self, request, *args, **kwargs):
+         return self.get(request, *args, **kwargs)
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 372f86657f..845a2fb515 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -1405,8 +1405,7 @@ The default form widget for this field is a
+ 
+ .. class:: IntegerField(**options)
+ 
+-An integer. Values are only allowed between certain (database-dependent)
+-points. Values from ``-2147483648`` to ``2147483647`` are compatible in all
++An integer. Values from ``-2147483648`` to ``2147483647`` are safe in all
+ databases supported by Django.
+ 
+ It uses :class:`~django.core.validators.MinValueValidator` and
+@@ -1490,7 +1489,7 @@ To query ``JSONField`` in the database, see :ref:`querying-jsonfield`.
+ 
+ Like a :class:`PositiveIntegerField`, but only allows values under a certain
+ (database-dependent) point. Values from ``0`` to ``9223372036854775807`` are
+-compatible in all databases supported by Django.
++safe in all databases supported by Django.
+ 
+ ``PositiveIntegerField``
+ ------------------------
+@@ -1498,9 +1497,8 @@ compatible in all databases supported by Django.
+ .. class:: PositiveIntegerField(**options)
+ 
+ Like an :class:`IntegerField`, but must be either positive or zero (``0``).
+-Values are only allowed under a certain (database-dependent) point. Values from
+-``0`` to ``2147483647`` are compatible in all databases supported by Django.
+-The value ``0`` is accepted for backward compatibility reasons.
++Values from ``0`` to ``2147483647`` are safe in all databases supported by
++Django. The value ``0`` is accepted for backward compatibility reasons.
+ 
+ ``PositiveSmallIntegerField``
+ -----------------------------
+@@ -1508,8 +1506,8 @@ The value ``0`` is accepted for backward compatibility reasons.
+ .. class:: PositiveSmallIntegerField(**options)
+ 
+ Like a :class:`PositiveIntegerField`, but only allows values under a certain
+-(database-dependent) point. Values from ``0`` to ``32767`` are compatible in
+-all databases supported by Django.
++(database-dependent) point. Values from ``0`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``SlugField``
+ -------------
+@@ -1545,8 +1543,8 @@ It uses :class:`~django.core.validators.validate_slug` or
+ .. class:: SmallAutoField(**options)
+ 
+ Like an :class:`AutoField`, but only allows values under a certain
+-(database-dependent) limit. Values from ``1`` to ``32767`` are compatible in
+-all databases supported by Django.
++(database-dependent) limit. Values from ``1`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``SmallIntegerField``
+ ---------------------
+@@ -1554,8 +1552,8 @@ all databases supported by Django.
+ .. class:: SmallIntegerField(**options)
+ 
+ Like an :class:`IntegerField`, but only allows values under a certain
+-(database-dependent) point. Values from ``-32768`` to ``32767`` are compatible
+-in all databases supported by Django.
++(database-dependent) point. Values from ``-32768`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``TextField``
+ -------------
+diff --git a/docs/releases/4.2.23.txt b/docs/releases/4.2.23.txt
+deleted file mode 100644
+index e4232f9bea..0000000000
+--- a/docs/releases/4.2.23.txt
++++ /dev/null
+@@ -1,14 +0,0 @@
+-===========================
+-Django 4.2.23 release notes
+-===========================
+-
+-*June 10, 2025*
+-
+-Django 4.2.23 fixes a potential log injection issue in 4.2.22.
+-
+-Bugfixes
+-========
+-
+-* Fixed a log injection possibility by migrating remaining response logging
+-  to ``django.utils.log.log_response()``, which safely escapes arguments such
+-  as the request path to prevent unsafe log output (:cve:`2025-48432`).
+diff --git a/docs/releases/5.1.11.txt b/docs/releases/5.1.11.txt
+deleted file mode 100644
+index de44dc0e67..0000000000
+--- a/docs/releases/5.1.11.txt
++++ /dev/null
+@@ -1,14 +0,0 @@
+-===========================
+-Django 5.1.11 release notes
+-===========================
+-
+-*June 10, 2025*
+-
+-Django 5.1.11 fixes a potential log injection issue in 5.1.10.
+-
+-Bugfixes
+-========
+-
+-* Fixed a log injection possibility by migrating remaining response logging
+-  to ``django.utils.log.log_response()``, which safely escapes arguments such
+-  as the request path to prevent unsafe log output (:cve:`2025-48432`).
+diff --git a/docs/releases/5.2.3.txt b/docs/releases/5.2.3.txt
+index 70aa5aedb0..d8455d1fe9 100644
+--- a/docs/releases/5.2.3.txt
++++ b/docs/releases/5.2.3.txt
+@@ -2,21 +2,11 @@
+ Django 5.2.3 release notes
+ ==========================
+ 
+-*June 10, 2025*
++*Expected July 2, 2025*
+ 
+-Django 5.2.3 fixes several bugs in 5.2.2. Also, the latest string translations
+-from Transifex are incorporated.
++Django 5.2.3 fixes several bugs in 5.2.2.
+ 
+ Bugfixes
+ ========
+ 
+-* Fixed a log injection possibility by migrating remaining response logging
+-  to ``django.utils.log.log_response()``, which safely escapes arguments such
+-  as the request path to prevent unsafe log output (:cve:`2025-48432`).
+-
+-* Fixed a regression in Django 5.2 that caused :meth:`.QuerySet.bulk_update` to
+-  incorrectly convert ``None`` to JSON ``null`` instead of SQL ``NULL`` for
+-  ``JSONField`` (:ticket:`36419`).
+-
+-* Fixed a regression in Django 5.2.2 where the ``q`` parameter was removed from
+-  the internal ``django.http.MediaType.params`` property (:ticket:`36446`).
++* ...
+diff --git a/docs/releases/5.2.4.txt b/docs/releases/5.2.4.txt
+deleted file mode 100644
+index 028ef68290..0000000000
+--- a/docs/releases/5.2.4.txt
++++ /dev/null
+@@ -1,12 +0,0 @@
+-==========================
+-Django 5.2.4 release notes
+-==========================
+-
+-*Expected July 2, 2025*
+-
+-Django 5.2.4 fixes several bugs in 5.2.3.
+-
+-Bugfixes
+-========
+-
+-* ...
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 89b10be54d..8e6c94161f 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.2.4
+    5.2.3
+    5.2.2
+    5.2.1
+@@ -43,7 +42,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.1.11
+    5.1.10
+    5.1.9
+    5.1.8
+@@ -83,7 +81,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   4.2.23
+    4.2.22
+    4.2.21
+    4.2.20
+diff --git a/docs/releases/security.txt b/docs/releases/security.txt
+index 353f1a9b96..e676a965bd 100644
+--- a/docs/releases/security.txt
++++ b/docs/releases/security.txt
+@@ -47,14 +47,6 @@ Potential log injection via unescaped request path.
+ * Django 5.1 :commit:`(patch) <596542ddb46cdabe011322917e1655f0d24eece2>`
+ * Django 4.2 :commit:`(patch) <ac03c5e7df8680c61cdb0d3bdb8be9095dba841e>`
+ 
+-There was an additional hardening with new patch releases published on June 10,
+-2025. `Full description
+-<https://www.djangoproject.com/weblog/2025/jun/10/bugfix-releases/>`__
+-
+-* Django 5.2.3 :commit:`(patch) <8fcc83953c350e158a484bf1da0aa1b79b69bb07>`
+-* Django 5.1.11 :commit:`(patch) <31f4bd31fa16f7f5302f65b9b8b7a49b69a7c4a6>`
+-* Django 4.2.23 :commit:`(patch) <b597d46bb19c8567615e62029210dab16c70db7d>`
+-
+ May 7, 2025 - :cve:`2025-32873`
+ -------------------------------
+ 
+diff --git a/docs/topics/composite-primary-key.txt b/docs/topics/composite-primary-key.txt
+index 553f277b49..68356593b4 100644
+--- a/docs/topics/composite-primary-key.txt
++++ b/docs/topics/composite-primary-key.txt
+@@ -113,8 +113,8 @@ To work around this limitation, ``ForeignObject`` can be used as an
+ alternative::
+ 
+     class Foo(models.Model):
+-        item_order_id = models.CharField(max_length=20)
+-        item_product_id = models.IntegerField()
++        item_order_id = models.IntegerField()
++        item_product_id = models.CharField(max_length=20)
+         item = models.ForeignObject(
+             OrderLineItem,
+             on_delete=models.CASCADE,
+@@ -124,7 +124,7 @@ alternative::
+ 
+ ``ForeignObject`` is much like ``ForeignKey``, except that it doesn't create
+ any columns (e.g. ``item_id``), foreign key constraints or indexes in the
+-database, and the ``on_delete`` argument is ignored.
++database.
+ 
+ .. warning::
+ 
+diff --git a/tests/custom_pk/fields.py b/tests/custom_pk/fields.py
+index 245ede9bc8..2d70c6b6dc 100644
+--- a/tests/custom_pk/fields.py
++++ b/tests/custom_pk/fields.py
+@@ -19,9 +19,6 @@ class MyWrapper:
+             return self.value == other.value
+         return self.value == other
+ 
+-    def __hash__(self):
+-        return hash(self.value)
+-
+ 
+ class MyWrapperField(models.CharField):
+     def __init__(self, *args, **kwargs):
+diff --git a/tests/generic_views/test_base.py b/tests/generic_views/test_base.py
+index acd938935a..5f3941196b 100644
+--- a/tests/generic_views/test_base.py
++++ b/tests/generic_views/test_base.py
+@@ -1,8 +1,5 @@
+-import logging
+ import time
+ 
+-from logging_tests.tests import LoggingAssertionMixin
+-
+ from django.core.exceptions import ImproperlyConfigured
+ from django.http import HttpResponse
+ from django.test import RequestFactory, SimpleTestCase, override_settings
+@@ -66,7 +63,7 @@ class InstanceView(View):
+         return self
+ 
+ 
+-class ViewTest(LoggingAssertionMixin, SimpleTestCase):
++class ViewTest(SimpleTestCase):
+     rf = RequestFactory()
+ 
+     def _assert_simple(self, response):
+@@ -300,25 +297,6 @@ class ViewTest(LoggingAssertionMixin, SimpleTestCase):
+         response = view.dispatch(self.rf.head("/"))
+         self.assertEqual(response.status_code, 405)
+ 
+-    def test_method_not_allowed_response_logged(self):
+-        for path, escaped in [
+-            ("/foo/", "/foo/"),
+-            (r"/%1B[1;31mNOW IN RED!!!1B[0m/", r"/\x1b[1;31mNOW IN RED!!!1B[0m/"),
+-        ]:
+-            with self.subTest(path=path):
+-                request = self.rf.get(path, REQUEST_METHOD="BOGUS")
+-                with self.assertLogs("django.request", "WARNING") as handler:
+-                    response = SimpleView.as_view()(request)
+-
+-                self.assertLogRecord(
+-                    handler,
+-                    f"Method Not Allowed (BOGUS): {escaped}",
+-                    logging.WARNING,
+-                    405,
+-                    request,
+-                )
+-                self.assertEqual(response.status_code, 405)
+-
+ 
+ @override_settings(ROOT_URLCONF="generic_views.urls")
+ class TemplateViewTest(SimpleTestCase):
+@@ -447,7 +425,7 @@ class TemplateViewTest(SimpleTestCase):
+ 
+ 
+ @override_settings(ROOT_URLCONF="generic_views.urls")
+-class RedirectViewTest(LoggingAssertionMixin, SimpleTestCase):
++class RedirectViewTest(SimpleTestCase):
+     rf = RequestFactory()
+ 
+     def test_no_url(self):
+@@ -571,20 +549,6 @@ class RedirectViewTest(LoggingAssertionMixin, SimpleTestCase):
+         response = view.dispatch(self.rf.head("/foo/"))
+         self.assertEqual(response.status_code, 410)
+ 
+-    def test_gone_response_logged(self):
+-        for path, escaped in [
+-            ("/foo/", "/foo/"),
+-            (r"/%1B[1;31mNOW IN RED!!!1B[0m/", r"/\x1b[1;31mNOW IN RED!!!1B[0m/"),
+-        ]:
+-            with self.subTest(path=path):
+-                request = self.rf.get(path)
+-                with self.assertLogs("django.request", "WARNING") as handler:
+-                    RedirectView().dispatch(request)
+-
+-                self.assertLogRecord(
+-                    handler, f"Gone: {escaped}", logging.WARNING, 410, request
+-                )
+-
+ 
+ class GetContextDataTest(SimpleTestCase):
+     def test_get_context_data_super(self):
+diff --git a/tests/gis_tests/geoapp/test_functions.py b/tests/gis_tests/geoapp/test_functions.py
+index 9844905200..3e881b41dc 100644
+--- a/tests/gis_tests/geoapp/test_functions.py
++++ b/tests/gis_tests/geoapp/test_functions.py
+@@ -559,7 +559,7 @@ class GISFunctionsTests(FuncTestMixin, TestCase):
+         # Exact value depends on database and version.
+         self.assertTrue(20 <= ptown.size <= 105)
+ 
+-    @skipUnlessDBFeature("has_NumGeometries_function")
++    @skipUnlessDBFeature("has_NumGeom_function")
+     def test_num_geom(self):
+         # Both 'countries' only have two geometries.
+         for c in Country.objects.annotate(num_geom=functions.NumGeometries("mpoly")):
+@@ -576,7 +576,7 @@ class GISFunctionsTests(FuncTestMixin, TestCase):
+             else:
+                 self.assertEqual(1, city.num_geom)
+ 
+-    @skipUnlessDBFeature("has_NumPoints_function")
++    @skipUnlessDBFeature("has_NumPoint_function")
+     def test_num_points(self):
+         coords = [(-95.363151, 29.763374), (-95.448601, 29.713803)]
+         Track.objects.create(name="Foo", line=LineString(coords))
+diff --git a/tests/gis_tests/gis_migrations/test_commands.py b/tests/gis_tests/gis_migrations/test_commands.py
+index 89a14092c5..318cd12278 100644
+--- a/tests/gis_tests/gis_migrations/test_commands.py
++++ b/tests/gis_tests/gis_migrations/test_commands.py
+@@ -5,7 +5,7 @@ from django.test import TransactionTestCase
+ 
+ class MigrateTests(TransactionTestCase):
+     """
+-    Tests running the migrate command in GeoDjango.
++    Tests running the migrate command in Geodjango.
+     """
+ 
+     available_apps = ["gis_tests.gis_migrations"]
+@@ -24,7 +24,7 @@ class MigrateTests(TransactionTestCase):
+ 
+     def test_migrate_gis(self):
+         """
+-        Tests basic usage of the migrate command when a model uses GeoDjango
++        Tests basic usage of the migrate command when a model uses Geodjango
+         fields (#22001).
+ 
+         It's also used to showcase an error in migrations where spatialite is
+diff --git a/tests/gis_tests/tests.py b/tests/gis_tests/tests.py
+index b852ffe789..ba084c636d 100644
+--- a/tests/gis_tests/tests.py
++++ b/tests/gis_tests/tests.py
+@@ -1,9 +1,8 @@
+ import unittest
+ 
+ from django.core.exceptions import ImproperlyConfigured
+-from django.db import ProgrammingError, connection
++from django.db import ProgrammingError
+ from django.db.backends.base.base import NO_DB_ALIAS
+-from django.test import TestCase
+ 
+ try:
+     from django.contrib.gis.db.backends.postgis.operations import PostGISOperations
+@@ -13,16 +12,6 @@ except ImportError:
+     HAS_POSTGRES = False
+ 
+ 
+-class BaseSpatialFeaturesTests(TestCase):
+-    def test_invalid_has_func_function(self):
+-        msg = (
+-            'DatabaseFeatures.has_Invalid_function isn\'t valid. Is "Invalid" '
+-            "missing from BaseSpatialOperations.unsupported_functions?"
+-        )
+-        with self.assertRaisesMessage(ValueError, msg):
+-            connection.features.has_Invalid_function
+-
+-
+ if HAS_POSTGRES:
+ 
+     class FakeConnection:
+diff --git a/tests/i18n/test_compilation.py b/tests/i18n/test_compilation.py
+index 4b0bb9f6bb..3a57dbf076 100644
+--- a/tests/i18n/test_compilation.py
++++ b/tests/i18n/test_compilation.py
+@@ -1,5 +1,6 @@
+ import gettext as gettext_module
+ import os
++import re
+ import stat
+ import unittest
+ from io import StringIO
+@@ -8,10 +9,12 @@ from subprocess import run
+ from unittest import mock
+ 
+ from django.core.management import CommandError, call_command, execute_from_command_line
+-from django.core.management.utils import find_command
++from django.core.management.utils import find_command, popen_wrapper
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.utils import translation
++from django.utils.encoding import DEFAULT_LOCALE_ENCODING
++from django.utils.functional import cached_property
+ from django.utils.translation import gettext
+ 
+ from .utils import RunInTmpDirMixin, copytree
+@@ -254,6 +257,17 @@ class IgnoreDirectoryCompilationTests(MessageCompilationTests):
+ 
+ 
+ class CompilationErrorHandling(MessageCompilationTests):
++    @cached_property
++    def msgfmt_version(self):
++        # Note that msgfmt is installed via GNU gettext tools, hence the msgfmt
++        # version should align to gettext.
++        out, err, status = popen_wrapper(
++            ["msgfmt", "--version"],
++            stdout_encoding=DEFAULT_LOCALE_ENCODING,
++        )
++        m = re.search(r"(\d+)\.(\d+)\.?(\d+)?", out)
++        return tuple(int(d) for d in m.groups() if d is not None)
++
+     def test_error_reported_by_msgfmt(self):
+         # po file contains wrong po formatting.
+         with self.assertRaises(CommandError):
+@@ -278,7 +292,14 @@ class CompilationErrorHandling(MessageCompilationTests):
+                 call_command(
+                     "compilemessages", locale=["ko"], stdout=StringIO(), stderr=stderr
+                 )
+-            self.assertIn("' cannot start a field name", stderr.getvalue())
++            if self.msgfmt_version < (0, 25):
++                error_msg = "' cannot start a field name"
++            else:
++                error_msg = (
++                    "a field name starts with a character that is not alphanumerical "
++                    "or underscore"
++                )
++            self.assertIn(error_msg, stderr.getvalue())
+ 
+ 
+ class ProjectAndAppTests(MessageCompilationTests):
+diff --git a/tests/logging_tests/tests.py b/tests/logging_tests/tests.py
+index a4de7424f8..3e6e09b03d 100644
+--- a/tests/logging_tests/tests.py
++++ b/tests/logging_tests/tests.py
+@@ -98,28 +98,23 @@ class LoggingAssertionMixin:
+     def assertLogRecord(
+         self,
+         logger_cm,
++        level,
+         msg,
+-        levelno,
+         status_code,
+-        request=None,
+         exc_class=None,
+     ):
+         self.assertEqual(
+             records_len := len(logger_cm.records),
+             1,
+-            f"Wrong number of calls for {logger_cm=} in {levelno=} (expected 1, got "
++            f"Wrong number of calls for {logger_cm=} in {level=} (expected 1, got "
+             f"{records_len}).",
+         )
+         record = logger_cm.records[0]
+         self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.levelno, levelno)
+         self.assertEqual(record.status_code, status_code)
+-        if request is not None:
+-            self.assertEqual(record.request, request)
+         if exc_class:
+             self.assertIsNotNone(record.exc_info)
+             self.assertEqual(record.exc_info[0], exc_class)
+-        return record
+ 
+     def assertLogsRequest(
+         self, url, level, msg, status_code, logger="django.request", exc_class=None
+@@ -129,9 +124,7 @@ class LoggingAssertionMixin:
+                 self.client.get(url)
+             except views.UncaughtException:
+                 pass
+-            self.assertLogRecord(
+-                cm, msg, getattr(logging, level), status_code, exc_class=exc_class
+-            )
++            self.assertLogRecord(cm, level, msg, status_code, exc_class)
+ 
+ 
+ @override_settings(DEBUG=True, ROOT_URLCONF="logging_tests.urls")
+@@ -163,17 +156,21 @@ class HandlerLoggingTests(
+         )
+ 
+     async def test_async_page_not_found_warning(self):
+-        with self.assertLogs("django.request", "WARNING") as cm:
++        logger = "django.request"
++        level = "WARNING"
++        with self.assertLogs(logger, level) as cm:
+             await self.async_client.get("/does_not_exist/")
+ 
+-        self.assertLogRecord(cm, "Not Found: /does_not_exist/", logging.WARNING, 404)
++        self.assertLogRecord(cm, level, "Not Found: /does_not_exist/", 404)
+ 
+     async def test_async_control_chars_escaped(self):
+-        with self.assertLogs("django.request", "WARNING") as cm:
++        logger = "django.request"
++        level = "WARNING"
++        with self.assertLogs(logger, level) as cm:
+             await self.async_client.get(r"/%1B[1;31mNOW IN RED!!!1B[0m/")
+ 
+         self.assertLogRecord(
+-            cm, r"Not Found: /\x1b[1;31mNOW IN RED!!!1B[0m/", logging.WARNING, 404
++            cm, level, r"Not Found: /\x1b[1;31mNOW IN RED!!!1B[0m/", 404
+         )
+ 
+     def test_page_not_found_raised(self):
+@@ -618,15 +615,6 @@ class SecurityLoggerTest(LoggingAssertionMixin, SimpleTestCase):
+         self.assertEqual(len(mail.outbox), 1)
+         self.assertIn("SuspiciousOperation at /suspicious/", mail.outbox[0].body)
+ 
+-    def test_response_logged(self):
+-        with self.assertLogs("django.security.SuspiciousOperation", "ERROR") as handler:
+-            response = self.client.get("/suspicious/")
+-
+-        self.assertLogRecord(
+-            handler, "dubious", logging.ERROR, 400, request=response.wsgi_request
+-        )
+-        self.assertEqual(response.status_code, 400)
+-
+ 
+ class SettingsCustomLoggingTest(AdminScriptTestCase):
+     """
+@@ -719,10 +707,24 @@ class LogFormattersTests(SimpleTestCase):
+             )
+ 
+ 
+-class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
++class LogResponseRealLoggerTests(TestCase):
+ 
+     request = RequestFactory().get("/test-path/")
+ 
++    def assertResponseLogged(self, logger_cm, msg, levelno, status_code, request):
++        self.assertEqual(
++            records_len := len(logger_cm.records),
++            1,
++            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
++            f"got {records_len}).",
++        )
++        record = logger_cm.records[0]
++        self.assertEqual(record.getMessage(), msg)
++        self.assertEqual(record.levelno, levelno)
++        self.assertEqual(record.status_code, status_code)
++        self.assertEqual(record.request, request)
++        return record
++
+     def test_missing_response_raises_attribute_error(self):
+         with self.assertRaises(AttributeError):
+             log_response("No response provided", response=None, request=self.request)
+@@ -731,7 +733,7 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+         response = HttpResponse(status=403)
+         with self.assertLogs("django.request", level="INFO") as cm:
+             log_response(msg := "Missing request", response=response, request=None)
+-        self.assertLogRecord(cm, msg, logging.WARNING, 403, request=None)
++        self.assertResponseLogged(cm, msg, logging.WARNING, 403, request=None)
+ 
+     def test_logs_5xx_as_error(self):
+         response = HttpResponse(status=508)
+@@ -739,7 +741,7 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+             log_response(
+                 msg := "Server error occurred", response=response, request=self.request
+             )
+-        self.assertLogRecord(cm, msg, logging.ERROR, 508, self.request)
++        self.assertResponseLogged(cm, msg, logging.ERROR, 508, self.request)
+ 
+     def test_logs_4xx_as_warning(self):
+         response = HttpResponse(status=418)
+@@ -747,13 +749,13 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+             log_response(
+                 msg := "This is a teapot!", response=response, request=self.request
+             )
+-        self.assertLogRecord(cm, msg, logging.WARNING, 418, self.request)
++        self.assertResponseLogged(cm, msg, logging.WARNING, 418, self.request)
+ 
+     def test_logs_2xx_as_info(self):
+         response = HttpResponse(status=201)
+         with self.assertLogs("django.request", level="INFO") as cm:
+             log_response(msg := "OK response", response=response, request=self.request)
+-        self.assertLogRecord(cm, msg, logging.INFO, 201, self.request)
++        self.assertResponseLogged(cm, msg, logging.INFO, 201, self.request)
+ 
+     def test_custom_log_level(self):
+         response = HttpResponse(status=403)
+@@ -764,14 +766,14 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+                 request=self.request,
+                 level="debug",
+             )
+-        self.assertLogRecord(cm, msg, logging.DEBUG, 403, self.request)
++        self.assertResponseLogged(cm, msg, logging.DEBUG, 403, self.request)
+ 
+     def test_logs_only_once_per_response(self):
+         response = HttpResponse(status=500)
+         with self.assertLogs("django.request", level="ERROR") as cm:
+             log_response("First log", response=response, request=self.request)
+             log_response("Second log", response=response, request=self.request)
+-        self.assertLogRecord(cm, "First log", logging.ERROR, 500, self.request)
++        self.assertResponseLogged(cm, "First log", logging.ERROR, 500, self.request)
+ 
+     def test_exc_info_output(self):
+         response = HttpResponse(status=500)
+@@ -785,7 +787,9 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+                     request=self.request,
+                     exception=exc,
+                 )
+-        self.assertLogRecord(cm, "With exception", logging.ERROR, 500, self.request)
++        self.assertResponseLogged(
++            cm, "With exception", logging.ERROR, 500, self.request
++        )
+         self.assertIn("ValueError", "\n".join(cm.output))  # Stack trace included
+ 
+     def test_format_args_are_applied(self):
+@@ -799,7 +803,7 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+                 request=self.request,
+             )
+         msg = "Something went wrong: DB error (42)"
+-        self.assertLogRecord(cm, msg, logging.ERROR, 500, self.request)
++        self.assertResponseLogged(cm, msg, logging.ERROR, 500, self.request)
+ 
+     def test_logs_with_custom_logger(self):
+         handler = logging.StreamHandler(log_stream := StringIO())
+@@ -873,7 +877,7 @@ class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+                 response = HttpResponse(status=318)
+                 log_response(msg, case, response=response, level="error")
+ 
+-                record = self.assertLogRecord(
++                record = self.assertResponseLogged(
+                     cm,
+                     msg % expected,
+                     levelno=logging.ERROR,
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index 7e4d267f4c..e19fbca521 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -2,7 +2,7 @@ import collections.abc
+ from datetime import datetime
+ from math import ceil
+ from operator import attrgetter
+-from unittest import mock, skipUnless
++from unittest import skipUnless
+ 
+ from django.core.exceptions import FieldError
+ from django.db import connection, models
+@@ -261,15 +261,20 @@ class LookupTests(TestCase):
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_preserve_ordering_with_batch_size(self):
+-        qs = Article.objects.order_by("author_id", "-pub_date").distinct("author_id")
+-        with (
+-            mock.patch.object(connection.features.__class__, "max_query_params", 1),
+-            self.assertNumQueries(2),
+-        ):
++        old_max_query_params = connection.features.max_query_params
++        connection.features.max_query_params = 1
++        try:
++            articles = (
++                Article.objects.order_by("author_id", "-pub_date")
++                .distinct("author_id")
++                .in_bulk([self.au1.id, self.au2.id], field_name="author_id")
++            )
+             self.assertEqual(
+-                qs.in_bulk([self.au1.id, self.au2.id], field_name="author_id"),
++                articles,
+                 {self.au1.id: self.a4, self.au2.id: self.a5},
+             )
++        finally:
++            connection.features.max_query_params = old_max_query_params
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_distinct_field(self):
+diff --git a/tests/queries/test_bulk_update.py b/tests/queries/test_bulk_update.py
+index a9025bddcc..765fa934ca 100644
+--- a/tests/queries/test_bulk_update.py
++++ b/tests/queries/test_bulk_update.py
+@@ -3,8 +3,8 @@ from math import ceil
+ 
+ from django.core.exceptions import FieldDoesNotExist
+ from django.db import connection
+-from django.db.models import F, IntegerField, Value
+-from django.db.models.functions import Coalesce, Lower
++from django.db.models import F
++from django.db.models.functions import Lower
+ from django.db.utils import IntegrityError
+ from django.test import TestCase, override_settings, skipUnlessDBFeature
+ 
+@@ -300,25 +300,6 @@ class BulkUpdateTests(TestCase):
+             JSONFieldNullable.objects.filter(json_field__has_key="c"), objs
+         )
+ 
+-    @skipUnlessDBFeature("supports_json_field")
+-    def test_json_field_sql_null(self):
+-        obj = JSONFieldNullable.objects.create(json_field={})
+-        test_cases = [
+-            ("direct_none_assignment", None),
+-            ("value_none_assignment", Value(None)),
+-            (
+-                "expression_none_assignment",
+-                Coalesce(None, None, output_field=IntegerField()),
+-            ),
+-        ]
+-        for label, value in test_cases:
+-            with self.subTest(case=label):
+-                obj.json_field = value
+-                JSONFieldNullable.objects.bulk_update([obj], fields=["json_field"])
+-                obj.refresh_from_db()
+-                sql_null_qs = JSONFieldNullable.objects.filter(json_field__isnull=True)
+-                self.assertSequenceEqual(sql_null_qs, [obj])
+-
+     def test_nullable_fk_after_related_save(self):
+         parent = RelatedObject.objects.create()
+         child = SingleObject()
+diff --git a/tests/requests_tests/test_accept_header.py b/tests/requests_tests/test_accept_header.py
+index 608af58b62..37826278e2 100644
+--- a/tests/requests_tests/test_accept_header.py
++++ b/tests/requests_tests/test_accept_header.py
+@@ -15,10 +15,6 @@ class MediaTypeTests(TestCase):
+     def test_str(self):
+         self.assertEqual(str(MediaType("*/*; q=0.8")), "*/*; q=0.8")
+         self.assertEqual(str(MediaType("application/xml")), "application/xml")
+-        self.assertEqual(
+-            str(MediaType("application/xml;type=madeup;q=42")),
+-            "application/xml; type=madeup; q=42",
+-        )
+ 
+     def test_repr(self):
+         self.assertEqual(repr(MediaType("*/*; q=0.8")), "<MediaType: */*; q=0.8>")
+@@ -38,7 +34,6 @@ class MediaTypeTests(TestCase):
+             (" application/xml ", "application/xml"),
+             ("application/xml", " application/xml "),
+             ("text/vcard; version=4.0", "text/vcard; version=4.0"),
+-            ("text/vcard; version=4.0; q=0.7", "text/vcard; version=4.0"),
+             ("text/vcard; version=4.0", "text/vcard"),
+         ]
+         for accepted_type, mime_type in tests:
+@@ -63,64 +58,12 @@ class MediaTypeTests(TestCase):
+             # All main and sub types are defined, but there is no match.
+             ("application/xml", "application/html"),
+             ("text/vcard; version=4.0", "text/vcard; version=3.0"),
+-            ("text/vcard; q=0.7", "text/vcard; version=3.0"),
+             ("text/vcard", "text/vcard; version=3.0"),
+         ]
+         for accepted_type, mime_type in tests:
+             with self.subTest(accepted_type, mime_type=mime_type):
+                 self.assertIs(MediaType(accepted_type).match(mime_type), False)
+ 
+-    def test_params(self):
+-        tests = [
+-            ("text/plain", {}, {}),
+-            ("text/plain;q=0.7", {"q": "0.7"}, {}),
+-            ("text/plain;q=1.5", {"q": "1.5"}, {}),
+-            ("text/plain;q=xyz", {"q": "xyz"}, {}),
+-            ("text/plain;q=0.1234", {"q": "0.1234"}, {}),
+-            ("text/plain;version=2", {"version": "2"}, {"version": "2"}),
+-            (
+-                "text/plain;version=2;q=0.8",
+-                {"version": "2", "q": "0.8"},
+-                {"version": "2"},
+-            ),
+-            (
+-                "text/plain;q=0.8;version=2",
+-                {"q": "0.8", "version": "2"},
+-                {"version": "2"},
+-            ),
+-            (
+-                "text/plain; charset=UTF-8; q=0.3",
+-                {"charset": "UTF-8", "q": "0.3"},
+-                {"charset": "UTF-8"},
+-            ),
+-            (
+-                "text/plain ; q = 0.5 ; version = 3.0",
+-                {"q": "0.5", "version": "3.0"},
+-                {"version": "3.0"},
+-            ),
+-            ("text/plain; format=flowed", {"format": "flowed"}, {"format": "flowed"}),
+-            (
+-                "text/plain; format=flowed; q=0.4",
+-                {"format": "flowed", "q": "0.4"},
+-                {"format": "flowed"},
+-            ),
+-            ("text/*;q=0.2", {"q": "0.2"}, {}),
+-            ("*/json;q=0.9", {"q": "0.9"}, {}),
+-            ("application/json;q=0.9999", {"q": "0.9999"}, {}),
+-            ("text/html;q=0.0001", {"q": "0.0001"}, {}),
+-            ("text/html;q=0", {"q": "0"}, {}),
+-            ("text/html;q=0.", {"q": "0."}, {}),
+-            ("text/html;q=.8", {"q": ".8"}, {}),
+-            ("text/html;q= 0.9", {"q": "0.9"}, {}),
+-            ('text/html ; q = "0.6"', {"q": "0.6"}, {}),
+-        ]
+-        for accepted_type, params, range_params in tests:
+-            media_type = MediaType(accepted_type)
+-            with self.subTest(accepted_type, attr="params"):
+-                self.assertEqual(media_type.params, params)
+-            with self.subTest(accepted_type, attr="range_params"):
+-                self.assertEqual(media_type.range_params, range_params)
+-
+     def test_quality(self):
+         tests = [
+             ("*/*; q=0.8", 0.8),

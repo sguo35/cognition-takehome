@@ -1,0 +1,662 @@
+diff --git a/docs/man/django-admin.1 b/docs/man/django-admin.1
+index 67c4855e63..b8c61b1078 100644
+--- a/docs/man/django-admin.1
++++ b/docs/man/django-admin.1
+@@ -27,7 +27,7 @@ level margin: \\n[rst2man-indent\\n[rst2man-indent-level]]
+ .\" new: \\n[rst2man-indent\\n[rst2man-indent-level]]
+ .in \\n[rst2man-indent\\n[rst2man-indent-level]]u
+ ..
+-.TH "DJANGO-ADMIN" "1" "January 15, 2025" "5.2" "Django"
++.TH "DJANGO-ADMIN" "1" "September 17, 2025" "6.0" "Django"
+ .SH NAME
+ django-admin \- Utility script for the Django web framework
+ .sp
+@@ -83,8 +83,8 @@ Run \fBdjango\-admin help <command>\fP to display a description of the given
+ command and a list of its available options.
+ .SS App names
+ .sp
+-Many commands take a list of \(dqapp names.\(dq An \(dqapp name\(dq is the basename of
+-the package containing your models. For example, if your \fI\%INSTALLED_APPS\fP
++Many commands take a list of \(dqapp names.\(dq An \(dqapp name\(dq is the basename of the
++package containing your models. For example, if your \fI\%INSTALLED_APPS\fP
+ contains the string \fB\(aqmysite.blog\(aq\fP, the app name is \fBblog\fP\&.
+ .SS Determining the version
+ .INDENT 0.0
+@@ -173,13 +173,14 @@ Lists all available tags.
+ .B \-\-deploy
+ .UNINDENT
+ .sp
+-Activates some additional checks that are only relevant in a deployment setting.
++Activates some additional checks that are only relevant in a deployment
++setting.
+ .sp
+ You can use this option in your local development environment, but since your
+-local development settings module may not have many of your production settings,
+-you will probably want to point the \fBcheck\fP command at a different settings
+-module, either by setting the \fI\%DJANGO_SETTINGS_MODULE\fP environment
+-variable, or by passing the \fB\-\-settings\fP option:
++local development settings module may not have many of your production
++settings, you will probably want to point the \fBcheck\fP command at a different
++settings module, either by setting the \fI\%DJANGO_SETTINGS_MODULE\fP
++environment variable, or by passing the \fB\-\-settings\fP option:
+ .INDENT 0.0
+ .INDENT 3.5
+ .sp
+@@ -414,8 +415,8 @@ When result of \fBdumpdata\fP is saved as a file, it can serve as a
+ .sp
+ Note that \fBdumpdata\fP uses the default manager on the model for selecting the
+ records to dump. If you\(aqre using a \fI\%custom manager\fP as
+-the default manager and it filters some of the available records, not all of the
+-objects will be dumped.
++the default manager and it filters some of the available records, not all of
++the objects will be dumped.
+ .INDENT 0.0
+ .TP
+ .B \-\-all, \-a
+@@ -586,12 +587,12 @@ Django doesn\(aqt create database defaults when a
+ Similarly, database defaults aren\(aqt translated to model field defaults or
+ detected in any fashion by \fBinspectdb\fP\&.
+ .sp
+-By default, \fBinspectdb\fP creates unmanaged models. That is, \fBmanaged = False\fP
+-in the model\(aqs \fBMeta\fP class tells Django not to manage each table\(aqs creation,
+-modification, and deletion. If you do want to allow Django to manage the
+-table\(aqs lifecycle, you\(aqll need to change the
+-\fI\%managed\fP option to \fBTrue\fP (or remove
+-it because \fBTrue\fP is its default value).
++By default, \fBinspectdb\fP creates unmanaged models. That is, \fBmanaged =
++False\fP in the model\(aqs \fBMeta\fP class tells Django not to manage each table\(aqs
++creation, modification, and deletion. If you do want to allow Django to manage
++the table\(aqs lifecycle, you\(aqll need to change the
++\fI\%managed\fP option to \fBTrue\fP (or remove it
++because \fBTrue\fP is its default value).
+ .SS Database\-specific notes
+ .SS Oracle
+ .INDENT 0.0
+@@ -1108,8 +1109,8 @@ optimized.
+ .UNINDENT
+ .sp
+ Starts a lightweight development web server on the local machine. By default,
+-the server runs on port 8000 on the IP address \fB127.0.0.1\fP\&. You can pass in an
+-IP address and port number explicitly.
++the server runs on port 8000 on the IP address \fB127.0.0.1\fP\&. You can pass in
++an IP address and port number explicitly.
+ .sp
+ If you run this script as a user with normal privileges (recommended), you
+ might not have access to start a port on a low port number. Low port numbers
+@@ -1212,7 +1213,7 @@ Uses IPv6 for the development server. This changes the default IP address from
+ \fB127.0.0.1\fP to \fB::1\fP\&.
+ .INDENT 0.0
+ .TP
+-.B HIDE_PRODUCTION_WARNING
++.B DJANGO_RUNSERVER_HIDE_WARNING
+ .UNINDENT
+ .sp
+ 
+@@ -1375,14 +1376,30 @@ Starts the Python interactive interpreter.
+ .sp
+ All models from installed apps are automatically imported into the shell
+ environment. Models from apps listed earlier in \fI\%INSTALLED_APPS\fP take
+-precedence. For a \fB\-\-verbosity\fP of 2 or higher, the automatically imported
+-objects will be listed. To disable automatic importing entirely, use the
+-\fB\-\-no\-imports\fP flag.
++precedence. The following common utilities are also imported:
++.INDENT 0.0
++.INDENT 3.5
++.sp
++.EX
++from django.db import connection, reset_queries, models
++from django.conf import settings
++from django.utils import timezone
++.EE
++.UNINDENT
++.UNINDENT
++.sp
++For a \fB\-\-verbosity\fP of 2 or higher, the automatically imported objects will
++be listed. To disable automatic importing entirely, use the \fB\-\-no\-imports\fP
++flag.
+ .sp
+ See the guide on \fI\%customizing this behavior\fP to add or remove automatic imports.
+ .sp
+ Automatic models import was added.
+ 
++.sp
++Automatic imports of common utilities, such as \fBdjango.conf.settings\fP,
++were added.
++
+ .INDENT 0.0
+ .TP
+ .B \-\-interface {ipython,bpython,python}, \-i {ipython,bpython,python}
+@@ -1431,6 +1448,14 @@ default, the script pointed to by the \X'tty: link https://docs.python.org/3/usi
+ variable or the \fB~/.pythonrc.py\fP script is read.
+ .INDENT 0.0
+ .TP
++.B \-\-no\-imports
++.UNINDENT
++.sp
++
++.sp
++Disables the automatic import of models from \fI\%INSTALLED_APPS\fP\&.
++.INDENT 0.0
++.TP
+ .B \-\-command COMMAND, \-c COMMAND
+ .UNINDENT
+ .sp
+@@ -1560,10 +1585,10 @@ Specifies the database for which to print the SQL. Defaults to \fBdefault\fP\&.
+ .B django\-admin squashmigrations app_label [start_migration_name] migration_name
+ .UNINDENT
+ .sp
+-Squashes the migrations for \fBapp_label\fP up to and including \fBmigration_name\fP
+-down into fewer migrations, if possible. The resulting squashed migrations
+-can live alongside the unsquashed ones safely. For more information,
+-please read \fI\%Squashing migrations\fP\&.
++Squashes the migrations for \fBapp_label\fP up to and including
++\fBmigration_name\fP down into fewer migrations, if possible. The resulting
++squashed migrations can live alongside the unsquashed ones safely. For more
++information, please read \fI\%Squashing migrations\fP\&.
+ .sp
+ When \fBstart_migration_name\fP is given, Django will only include migrations
+ starting from and including this migration. This helps to mitigate the
+@@ -1611,9 +1636,12 @@ By default, \X'tty: link https://github.com/django/django/blob/main/django/conf/
+ \fBmodels.py\fP file and other app template files. If only the app name is given,
+ the app directory will be created in the current working directory.
+ .sp
+-If the optional destination is provided, Django will use that existing
+-directory rather than creating a new one. You can use \(aq.\(aq to denote the current
+-working directory.
++If the optional destination is provided, Django will use that name instead. If
++the directory with the given name doesn\(aqt exist, it will be created. You can
++use \(aq.\(aq to denote the current working directory.
++.sp
++Automatic creation of the destination directory was added.
++
+ .sp
+ For example:
+ .INDENT 0.0
+@@ -1659,6 +1687,18 @@ django\-admin startapp \-\-template=https://github.com/githubuser/django\-app\-t
+ .EE
+ .UNINDENT
+ .UNINDENT
++.sp
++\fBWARNING:\fP
++.INDENT 0.0
++.INDENT 3.5
++Templates provided via \fB\-\-template\fP are used as is. Malicious or poorly
++constructed templates may introduce security weaknesses or unintended
++behavior. Compressed archives may also consume excessive resources during
++extraction, potentially causing crashes or hangs.
++.sp
++Contents of templates should be carefully inspected before use.
++.UNINDENT
++.UNINDENT
+ .INDENT 0.0
+ .TP
+ .B \-\-extension EXTENSIONS, \-e EXTENSIONS
+@@ -1750,9 +1790,13 @@ If only the project name is given, both the project directory and project
+ package will be named \fB<projectname>\fP and the project directory
+ will be created in the current working directory.
+ .sp
+-If the optional destination is provided, Django will use that existing
+-directory as the project directory, and create \fBmanage.py\fP and the project
+-package within it. Use \(aq.\(aq to denote the current working directory.
++If the optional destination is provided, Django will use that name as the
++project directory, and create \fBmanage.py\fP and the project package within it.
++If the directory with the given name doesn\(aqt exist, it will be created. Use \(aq.\(aq
++to denote the current working directory.
++.sp
++Automatic creation of the destination directory was added.
++
+ .sp
+ For example:
+ .INDENT 0.0
+@@ -1769,7 +1813,10 @@ django\-admin startproject myproject /Users/jezdez/Code/myproject_repo
+ .UNINDENT
+ .sp
+ Specifies a directory, file path, or URL of a custom project template. See the
+-\fI\%startapp \-\-template\fP documentation for examples and usage.
++\fI\%startapp \-\-template\fP documentation for examples and usage. The same
++\fBsecurity considerations\fP described for \fBstartapp\fP templates apply here:
++malicious or poorly constructed templates may introduce weaknesses or consume
++excessive resources, and templates should be carefully inspected before use.
+ .INDENT 0.0
+ .TP
+ .B \-\-extension EXTENSIONS, \-e EXTENSIONS
+@@ -2023,13 +2070,6 @@ Outputs timings, including database setup and total run time.
+ .UNINDENT
+ .sp
+ Shows the N slowest test cases (N=0 for all).
+-.INDENT 0.0
+-.INDENT 3.5
+-.IP "Python 3.12 and later"
+-.sp
+-This feature is only available for Python 3.12 and later.
+-.UNINDENT
+-.UNINDENT
+ .SS \fBtestserver\fP
+ .INDENT 0.0
+ .TP
+@@ -2064,15 +2104,15 @@ this newly created test database instead of your production database.
+ This is useful in a number of ways:
+ .INDENT 0.0
+ .IP \(bu 2
+-When you\(aqre writing \fI\%unit tests\fP of how your views
+-act with certain fixture data, you can use \fBtestserver\fP to interact with
+-the views in a web browser, manually.
++When you\(aqre writing \fI\%unit tests\fP of how your
++views act with certain fixture data, you can use \fBtestserver\fP to interact
++with the views in a web browser, manually.
+ .IP \(bu 2
+ Let\(aqs say you\(aqre developing your Django application and have a \(dqpristine\(dq
+ copy of a database that you\(aqd like to interact with. You can dump your
+ database to a \fI\%fixture\fP (using the
+ \fI\%dumpdata\fP command, explained above), then use \fBtestserver\fP to run
+-your web application with that data.  With this arrangement, you have the
++your web application with that data. With this arrangement, you have the
+ flexibility of messing up your data in any way, knowing that whatever data
+ changes you\(aqre making are only being made to a test database.
+ .UNINDENT
+@@ -2213,10 +2253,10 @@ it when running interactively.
+ .sp
+ Specifies the database into which the superuser object will be saved.
+ .sp
+-You can subclass the management command and override \fBget_input_data()\fP if you
+-want to customize data input and validation. Consult the source code for
+-details on the existing implementation and the method\(aqs parameters. For example,
+-it could be useful if you have a \fBForeignKey\fP in
++You can subclass the management command and override \fBget_input_data()\fP if
++you want to customize data input and validation. Consult the source code for
++details on the existing implementation and the method\(aqs parameters. For
++example, it could be useful if you have a \fBForeignKey\fP in
+ \fI\%REQUIRED_FIELDS\fP and want to
+ allow creating an instance instead of entering the primary key of an existing
+ instance.
+@@ -2273,7 +2313,8 @@ Please refer to its \fI\%description\fP in the
+ .sp
+ This command is only available if the \fI\%static files application\fP (\fBdjango.contrib.staticfiles\fP) is installed.
+ .sp
+-Please refer to its \fI\%description\fP in the \fI\%staticfiles\fP documentation.
++Please refer to its \fI\%description\fP in the
++\fI\%staticfiles\fP documentation.
+ .SH DEFAULT OPTIONS
+ .sp
+ Although some commands may allow their own custom options, every command
+@@ -2375,7 +2416,7 @@ django\-admin migrate \-\-verbosity 2
+ .B \-\-no\-color
+ .UNINDENT
+ .sp
+-Disables colorized command output.  Some commands format their output to be
++Disables colorized command output. Some commands format their output to be
+ colorized. For example, errors will be printed to the console in red and SQL
+ statements will be syntax highlighted.
+ .sp
+@@ -2609,8 +2650,8 @@ overridden as specified.
+ .SS Bash completion
+ .sp
+ If you use the Bash shell, consider installing the Django bash completion
+-script, which lives in \X'tty: link https://github.com/django/django/blob/main/extras/django_bash_completion'\fI\%extras/django_bash_completion\fP\X'tty: link' in the Django source
+-distribution. It enables tab\-completion of \fBdjango\-admin\fP and
++script, which lives in \X'tty: link https://github.com/django/django/blob/main/extras/django_bash_completion'\fI\%extras/django_bash_completion\fP\X'tty: link' in the Django
++source distribution. It enables tab\-completion of \fBdjango\-admin\fP and
+ \fBmanage.py\fP commands, so you can, for instance...
+ .INDENT 0.0
+ .IP \(bu 2
+@@ -2690,7 +2731,8 @@ management.call_command(loaddata.Command(), \(dqtest_data\(dq, verbosity=0)
+ .UNINDENT
+ .sp
+ Note that command options that take no arguments are passed as keywords
+-with \fBTrue\fP or \fBFalse\fP, as you can see with the \fBinteractive\fP option above.
++with \fBTrue\fP or \fBFalse\fP, as you can see with the \fBinteractive\fP option
++above.
+ .sp
+ Named arguments can be passed by using either one of the following syntaxes:
+ .INDENT 0.0
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 8f0bf321a5..268d7a38c0 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -18,13 +18,13 @@ project.
+ Python compatibility
+ ====================
+ 
+-Django 6.0 supports Python 3.12 and 3.13. We **highly recommend** and only
+-officially support the latest release of each series.
++Django 6.0 supports Python 3.12 and 3.13. We **highly recommend**, and only
++officially support, the latest release of each series.
+ 
+ The Django 5.2.x series is the last to support Python 3.10 and 3.11.
+ 
+-Third-party library support for older version of Django
+-=======================================================
++Third-party library support for older versions of Django
++========================================================
+ 
+ Following the release of Django 6.0, we suggest that third-party app authors
+ drop support for all versions of Django prior to 5.2. At that time, you should
+@@ -75,28 +75,11 @@ guidance, see the :ref:`CSP security overview <security-csp>` and the
+ :doc:`reference docs </ref/csp>`, which include details about decorators to
+ override or disable policies on a per-view basis.
+ 
+-Adoption of Python's modern email API
+--------------------------------------
+-
+-Email handling in Django now uses Python's modern email API, introduced in
+-Python 3.6. This API, centered around the
+-:class:`email.message.EmailMessage` class, offers a cleaner and
+-Unicode-friendly interface for composing and sending emails. It replaces use of
+-Python's older legacy (``Compat32``) API, which relied on lower-level MIME
+-classes (from :mod:`email.mime`) and required more manual handling of
+-message structure and encoding.
+-
+-Notably, the return type of the :meth:`EmailMessage.message()
+-<django.core.mail.EmailMessage.message>` method is now an instance of Python's
+-:class:`email.message.EmailMessage`. This supports the same API as the
+-previous ``SafeMIMEText`` and ``SafeMIMEMultipart`` return types, but is not an
+-instance of those now-deprecated classes.
+-
+ Template Partials
+ -----------------
+ 
+ The :ref:`Django Template Language <template-language-intro>` now supports
+-:ref:`template partials <template-partials>` , making it easier to encapsulate
++:ref:`template partials <template-partials>`, making it easier to encapsulate
+ and reuse small named fragments within a template file. The new tags
+ :ttag:`{% partialdef %} <partialdef>` and :ttag:`{% partial %} <partial>`
+ define a partial and render it, respectively.
+@@ -137,19 +120,33 @@ Once defined, tasks can be enqueued through a configured backend::
+         message="Hello there!",
+     )
+ 
+-Backends are configured via the :setting:`TASKS` setting. Django provides
+-two built-in backends, primarily for development and testing:
+-
+-* :class:`~django.tasks.backends.immediate.ImmediateBackend`: executes tasks
+-  immediately in the same process.
+-* :class:`~django.tasks.backends.dummy.DummyBackend`: stores tasks without
+-  running them, leaving results in the
+-  :attr:`~django.tasks.TaskResultStatus.READY` state.
++Backends are configured via the :setting:`TASKS` setting. The :ref:`two
++built-in backends <task-available-backends>` included in this release are
++primarily intended for development and testing.
+ 
+-Django only handles task creation and queuing; it does not provide a worker
++Django handles task creation and queuing but does not provide a worker
+ mechanism to run tasks. Execution must be managed by external infrastructure,
+-such as a separate process or service. See :doc:`/topics/tasks` for an
+-overview, and the :doc:`Tasks reference </ref/tasks>` for API details.
++such as a separate process or service.
++
++See :doc:`/topics/tasks` for an overview and the :doc:`Tasks reference
++</ref/tasks>` for API details.
++
++Adoption of Python's modern email API
++-------------------------------------
++
++Email handling in Django now uses Python's modern email API, introduced in
++Python 3.6. This API, centered around the
++:class:`email.message.EmailMessage` class, offers a cleaner and
++Unicode-friendly interface for composing and sending emails. It replaces use of
++Python's older legacy (``Compat32``) API, which relied on lower-level MIME
++classes (from :mod:`email.mime`) and required more manual handling of
++message structure and encoding.
++
++Notably, the return type of the :meth:`EmailMessage.message()
++<django.core.mail.EmailMessage.message>` method is now an instance of Python's
++:class:`email.message.EmailMessage`. This supports the same API as the
++previous ``SafeMIMEText`` and ``SafeMIMEMultipart`` return types, but is not an
++instance of those now-deprecated classes.
+ 
+ Minor features
+ --------------
+@@ -163,22 +160,12 @@ Minor features
+ * The new :attr:`.AdminSite.password_change_form` attribute allows customizing
+   the form used in the admin site password change view.
+ 
+-:mod:`django.contrib.admindocs`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+ :mod:`django.contrib.auth`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+ * The default iteration count for the PBKDF2 password hasher is increased from
+   1,000,000 to 1,200,000.
+ 
+-:mod:`django.contrib.contenttypes`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+ :mod:`django.contrib.gis`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+@@ -202,11 +189,6 @@ Minor features
+   :class:`GeometryType() <django.contrib.gis.db.models.functions.GeometryType>`
+   database function allow filtering geometries by their types.
+ 
+-:mod:`django.contrib.messages`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+ :mod:`django.contrib.postgres`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+@@ -228,26 +210,6 @@ Minor features
+   parameter. This allows providing database hints to database routers to assist
+   them in :ref:`making routing decisions <topics-db-multi-db-hints>`.
+ 
+-:mod:`django.contrib.redirects`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+-:mod:`django.contrib.sessions`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+-:mod:`django.contrib.sitemaps`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+-:mod:`django.contrib.sites`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+ :mod:`django.contrib.staticfiles`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+@@ -255,26 +217,6 @@ Minor features
+   ensures consistent path ordering in manifest files, making them more
+   reproducible and reducing unnecessary diffs.
+ 
+-:mod:`django.contrib.syndication`
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+-Cache
+-~~~~~
+-
+-* ...
+-
+-CSRF
+-~~~~
+-
+-* ...
+-
+-Decorators
+-~~~~~~~~~~
+-
+-* ...
+-
+ Email
+ ~~~~~
+ 
+@@ -287,41 +229,6 @@ Email
+   accepts a :class:`~email.message.MIMEPart` object from Python's modern email
+   API.
+ 
+-Error Reporting
+-~~~~~~~~~~~~~~~
+-
+-* ...
+-
+-File Storage
+-~~~~~~~~~~~~
+-
+-* ...
+-
+-File Uploads
+-~~~~~~~~~~~~
+-
+-* ...
+-
+-Forms
+-~~~~~
+-
+-* ...
+-
+-Generic Views
+-~~~~~~~~~~~~~
+-
+-* ...
+-
+-Internationalization
+-~~~~~~~~~~~~~~~~~~~~
+-
+-* ...
+-
+-Logging
+-~~~~~~~
+-
+-* ...
+-
+ Management Commands
+ ~~~~~~~~~~~~~~~~~~~
+ 
+@@ -397,21 +304,6 @@ Requests and Responses
+ * Multiple ``Cookie`` headers are now supported for HTTP/2 requests when
+   running with ASGI.
+ 
+-Security
+-~~~~~~~~
+-
+-* ...
+-
+-Serialization
+-~~~~~~~~~~~~~
+-
+-* ...
+-
+-Signals
+-~~~~~~~
+-
+-* ...
+-
+ Templates
+ ~~~~~~~~~
+ 
+@@ -431,21 +323,6 @@ Tests
+ * The :class:`.DiscoverRunner` now supports parallel test execution on systems
+   using the ``forkserver`` :mod:`multiprocessing` start method.
+ 
+-URLs
+-~~~~
+-
+-* ...
+-
+-Utilities
+-~~~~~~~~~
+-
+-* ...
+-
+-Validators
+-~~~~~~~~~~
+-
+-* ...
+-
+ .. _backwards-incompatible-6.0:
+ 
+ Backwards incompatible changes in 6.0
+@@ -463,13 +340,13 @@ backends.
+ * ``DatabaseOperations.return_insert_columns()`` and
+   ``DatabaseOperations.fetch_returned_insert_rows()`` methods are renamed to
+   ``returning_columns()`` and ``fetch_returned_rows()``, respectively, to
+-  denote they can be used in the context ``UPDATE … RETURNING`` statements as
+-  well as ``INSERT … RETURNING``.
++  denote they can be used in the context of ``UPDATE … RETURNING`` statements
++  as well as ``INSERT … RETURNING``.
+ 
+ * The ``DatabaseOperations.fetch_returned_insert_columns()`` method is removed
+   and the ``fetch_returned_rows()`` method replacing
+   ``fetch_returned_insert_rows()`` expects both a ``cursor`` and
+-  ``returning_params`` to be provided just like
++  ``returning_params`` to be provided, just like
+   ``fetch_returned_insert_columns()`` did.
+ 
+ * If the database supports ``UPDATE … RETURNING`` statements, backends can set
+@@ -522,7 +399,7 @@ Email
+ ``DEFAULT_AUTO_FIELD`` setting now defaults to ``BigAutoField``
+ ---------------------------------------------------------------
+ 
+-Since Django 3.2 when the :setting:`DEFAULT_AUTO_FIELD` setting was added,
++Since Django 3.2, when the :setting:`DEFAULT_AUTO_FIELD` setting was added,
+ the default :djadmin:`startproject` template's ``settings.py`` contained::
+ 
+     DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+@@ -538,11 +415,9 @@ In Django 6.0, :setting:`DEFAULT_AUTO_FIELD` now defaults to
+ :class:`django.db.models.BigAutoField` and the aforementioned lines in the
+ project and app templates are removed.
+ 
+-Most projects shouldn't be affected since there has been a system check warning
+-since Django 3.2 if a project doesn't set :setting:`DEFAULT_AUTO_FIELD`:
+-
+-    **models.W042**: Auto-created primary key used when not defining a primary
+-    key type, by default ``django.db.models.AutoField``.
++Most projects shouldn't be affected, since Django 3.2 has raised the system
++check warning **models.W042** for projects that don't set
++:setting:`DEFAULT_AUTO_FIELD`.
+ 
+ If you haven't dealt with this warning by now, add
+ ``DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'`` to your project's
+@@ -615,7 +490,7 @@ used parameters. Using positional arguments for these now emits a deprecation
+ warning and will raise a :exc:`TypeError` when the deprecation period ends.
+ 
+ * All *optional* parameters (``fail_silently`` and later) must be passed as
+-  keyword arguments to :func:`get_connection`,  :func:`mail_admins`,
++  keyword arguments to :func:`get_connection`, :func:`mail_admins`,
+   :func:`mail_managers`, :func:`send_mail`, and :func:`send_mass_mail`.
+ 
+ * All parameters must be passed as keyword arguments when creating an
+@@ -701,7 +576,7 @@ to remove usage of these features.
+ 
+ * The ``FORMS_URLFIELD_ASSUME_HTTPS`` transitional setting is removed.
+ 
+-* The ``django.db.models.sql.datastructures.Join`` no longer fallback to
++* The ``django.db.models.sql.datastructures.Join`` no longer falls back to
+   ``get_joining_columns()``.
+ 
+ * The ``get_joining_columns()`` method of ``ForeignObject`` and
+@@ -719,8 +594,8 @@ to remove usage of these features.
+ * The ``get_prefetch_queryset()`` method of related managers and descriptors is
+   removed.
+ 
+-* ``get_prefetcher()`` and ``prefetch_related_objects()`` no longer fallback to
+-  ``get_prefetch_queryset()``.
++* ``get_prefetcher()`` and ``prefetch_related_objects()`` no longer fall back
++  to ``get_prefetch_queryset()``.
+ 
+ See :ref:`deprecated-features-5.1` for details on these changes, including how
+ to remove usage of these features.
+@@ -732,7 +607,7 @@ to remove usage of these features.
+   methods are removed.
+ 
+ * The undocumented ``django.utils.itercompat.is_iterable()`` function and the
+-  ``django.utils.itercompat`` module is removed.
++  ``django.utils.itercompat`` module are removed.
+ 
+ * The ``django.contrib.gis.geoip2.GeoIP2.coords()`` method is removed.
+ 

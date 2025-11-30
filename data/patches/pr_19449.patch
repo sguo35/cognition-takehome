@@ -1,0 +1,66 @@
+diff --git a/docs/releases/4.2.21.txt b/docs/releases/4.2.21.txt
+index cc39105a01..fa59deff06 100644
+--- a/docs/releases/4.2.21.txt
++++ b/docs/releases/4.2.21.txt
+@@ -2,11 +2,16 @@
+ Django 4.2.21 release notes
+ ===========================
+ 
+-*Expected May 7, 2025*
++*May 7, 2025*
+ 
+ Django 4.2.21 fixes a security issue with severity "moderate", a data loss bug,
+ and a regression in 4.2.20.
+ 
++This release was built using an upgraded :pypi:`setuptools`, producing
++filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
++warning about non-compliant distribution filenames. This change only affects
++the Django packaging process and does not impact Django's behavior.
++
+ CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+ =================================================================
+ 
+diff --git a/docs/releases/5.1.9.txt b/docs/releases/5.1.9.txt
+index f238ac1f7e..c6bec34f50 100644
+--- a/docs/releases/5.1.9.txt
++++ b/docs/releases/5.1.9.txt
+@@ -2,11 +2,16 @@
+ Django 5.1.9 release notes
+ ==========================
+ 
+-*Expected May 7, 2025*
++*May 7, 2025*
+ 
+ Django 5.1.9 fixes a security issue with severity "moderate", a data loss bug,
+ and a regression in 5.1.8.
+ 
++This release was built using an upgraded :pypi:`setuptools`, producing
++filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
++warning about non-compliant distribution filenames. This change only affects
++the Django packaging process and does not impact Django's behavior.
++
+ CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+ =================================================================
+ 
+diff --git a/docs/releases/5.2.1.txt b/docs/releases/5.2.1.txt
+index 0d7b40bf42..1723de22f3 100644
+--- a/docs/releases/5.2.1.txt
++++ b/docs/releases/5.2.1.txt
+@@ -2,11 +2,16 @@
+ Django 5.2.1 release notes
+ ==========================
+ 
+-*Expected May 7, 2025*
++*May 7, 2025*
+ 
+ Django 5.2.1 fixes a security issue with severity "moderate" and several bugs
+ in 5.2.
+ 
++This release was built using an upgraded :pypi:`setuptools`, producing
++filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
++warning about non-compliant distribution filenames. This change only affects
++the Django packaging process and does not impact Django's behavior.
++
+ CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+ =================================================================
+ 

@@ -1,0 +1,27 @@
+diff --git a/django/utils/html.py b/django/utils/html.py
+index 734d7fbfb3..b04d6bc5ee 100644
+--- a/django/utils/html.py
++++ b/django/utils/html.py
+@@ -297,6 +297,7 @@ class Urlizer:
+     simple_url_re = _lazy_re_compile(r"^https?://\[?\w", re.IGNORECASE)
+     simple_url_2_re = _lazy_re_compile(
+         rf"^www\.|^(?!http)(?:{DomainNameValidator.hostname_re})"
++        rf"(?:{DomainNameValidator.domain_re})"
+         r"\.(com|edu|gov|int|mil|net|org)($|/.*)$",
+         re.IGNORECASE,
+     )
+diff --git a/tests/utils_tests/test_html.py b/tests/utils_tests/test_html.py
+index bf00d14496..b388d3ce52 100644
+--- a/tests/utils_tests/test_html.py
++++ b/tests/utils_tests/test_html.py
+@@ -455,6 +455,10 @@ class TestUtilsHtml(SimpleTestCase):
+                 '<a href="mailto:idna-2008@%DE%89%DE%A8%DE%80%DE%A7%DE%83%DE%AA.ex'
+                 'ample.mv">idna-2008@މިހާރު.example.mv</a>',
+             ),
++            (
++                "host.djangoproject.com",
++                '<a href="https://host.djangoproject.com">host.djangoproject.com</a>',
++            ),
+         )
+         for value, output in tests:
+             with self.subTest(value=value):

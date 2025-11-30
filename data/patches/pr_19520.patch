@@ -1,0 +1,1507 @@
+diff --git a/AUTHORS b/AUTHORS
+index a3adeceae1..89626872ab 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -239,7 +239,6 @@ answer newbie questions, and generally made Django that much better:
+     Claude Paroz <claude@2xlibre.net>
+     Clifford Gama <cliffygamy@gmail.com>
+     Clint Ecker
+-    Colleen Dunlap <https://medium.com/@colleen85052>
+     colin@owlfish.com
+     Colin Wood <cwood06@gmail.com>
+     Collin Anderson <cmawebsite@gmail.com>
+diff --git a/django/contrib/admin/static/admin/img/README.md b/django/contrib/admin/static/admin/img/README.md
+index e635dc1a20..74756a4b4e 100644
+--- a/django/contrib/admin/static/admin/img/README.md
++++ b/django/contrib/admin/static/admin/img/README.md
+@@ -1,4 +1,4 @@
+-# Information about icons in this directory
++# Information about icons in this directoy
+ 
+ ## License
+ 
+@@ -29,7 +29,7 @@ All icons in this directory are provided by
+ ## Contributing SVG Icons
+ 
+ To ensure visual consistency, traceability, and proper license attribution,
+-follow these guidelines. This applies when adding or modifying icons.
++follow these guidelines when adding or modifying icons.
+ 
+ ## ⚠️ Important: Changing Font Awesome Version
+ 
+@@ -49,14 +49,12 @@ licensing URL accordingly. For example:
+ ## Adding a new icon
+ 
+ 1. Use only [Font Awesome Free Icons](https://fontawesome.com/icons).
+-2. Save the icon as an .svg file in this directory.
+-3. Include the following attribution comment at the top of the file (do not
+-   change it):
++2. Save the icon as a .svg file in this directory.
++3. Include the following attribution comment at the top of the file (do not change it):
+ ```xml
+ <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+ ```
+-4. Right before the `<path>` element, add the following metadata comment with
+-   the appropriate values:
++4. Right before the `<path>` element, add the following metadata comment, using the correct values:
+ ```xml
+ <!--
+   Icon Name: [icon-name]
+diff --git a/django/contrib/auth/middleware.py b/django/contrib/auth/middleware.py
+index 6be3552cad..880563bc5b 100644
+--- a/django/contrib/auth/middleware.py
++++ b/django/contrib/auth/middleware.py
+@@ -1,8 +1,7 @@
+-import warnings
+ from functools import partial
+ from urllib.parse import urlsplit
+ 
+-from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
++from asgiref.sync import iscoroutinefunction, markcoroutinefunction
+ 
+ from django.conf import settings
+ from django.contrib import auth
+@@ -11,7 +10,7 @@ from django.contrib.auth.backends import RemoteUserBackend
+ from django.contrib.auth.views import redirect_to_login
+ from django.core.exceptions import ImproperlyConfigured
+ from django.shortcuts import resolve_url
+-from django.utils.deprecation import MiddlewareMixin, RemovedInDjango61Warning
++from django.utils.deprecation import MiddlewareMixin
+ from django.utils.functional import SimpleLazyObject
+ 
+ 
+@@ -129,10 +128,6 @@ class RemoteUserMiddleware:
+     def __call__(self, request):
+         if self.is_async:
+             return self.__acall__(request)
+-        self.process_request(request)
+-        return self.get_response(request)
+-
+-    def process_request(self, request):
+         # AuthenticationMiddleware is required so that request.user exists.
+         if not hasattr(request, "user"):
+             raise ImproperlyConfigured(
+@@ -150,13 +145,13 @@ class RemoteUserMiddleware:
+             # AnonymousUser by the AuthenticationMiddleware).
+             if self.force_logout_if_no_header and request.user.is_authenticated:
+                 self._remove_invalid_user(request)
+-            return
++            return self.get_response(request)
+         # If the user is already authenticated and that user is the user we are
+         # getting passed in the headers, then the correct user is already
+         # persisted in the session and we don't need to continue.
+         if request.user.is_authenticated:
+             if request.user.get_username() == self.clean_username(username, request):
+-                return
++                return self.get_response(request)
+             else:
+                 # An authenticated user is associated with the request, but
+                 # it does not match the authorized user in the header.
+@@ -170,26 +165,9 @@ class RemoteUserMiddleware:
+             # by logging the user in.
+             request.user = user
+             auth.login(request, user)
++        return self.get_response(request)
+ 
+     async def __acall__(self, request):
+-        # RemovedInDjango61Warning.
+-        if (
+-            self.__class__.process_request is not RemoteUserMiddleware.process_request
+-            and self.__class__.aprocess_request is RemoteUserMiddleware.aprocess_request
+-        ):
+-            warnings.warn(
+-                "Support for subclasses of RemoteUserMiddleware that override "
+-                "process_request() without overriding aprocess_request() is "
+-                "deprecated.",
+-                category=RemovedInDjango61Warning,
+-                stacklevel=2,
+-            )
+-            await sync_to_async(self.process_request, thread_sensitive=True)(request)
+-            return await self.get_response(request)
+-        await self.aprocess_request(request)
+-        return await self.get_response(request)
+-
+-    async def aprocess_request(self, request):
+         # AuthenticationMiddleware is required so that request.user exists.
+         if not hasattr(request, "user"):
+             raise ImproperlyConfigured(
+@@ -209,14 +187,14 @@ class RemoteUserMiddleware:
+                 user = await request.auser()
+                 if user.is_authenticated:
+                     await self._aremove_invalid_user(request)
+-            return
++            return await self.get_response(request)
+         user = await request.auser()
+         # If the user is already authenticated and that user is the user we are
+         # getting passed in the headers, then the correct user is already
+         # persisted in the session and we don't need to continue.
+         if user.is_authenticated:
+             if user.get_username() == self.clean_username(username, request):
+-                return
++                return await self.get_response(request)
+             else:
+                 # An authenticated user is associated with the request, but
+                 # it does not match the authorized user in the header.
+@@ -231,6 +209,8 @@ class RemoteUserMiddleware:
+             request.user = user
+             await auth.alogin(request, user)
+ 
++        return await self.get_response(request)
++
+     def clean_username(self, username, request):
+         """
+         Allow the backend to clean the username, if the backend defines a
+diff --git a/django/contrib/staticfiles/storage.py b/django/contrib/staticfiles/storage.py
+index 95e71e45fc..dfc3137f76 100644
+--- a/django/contrib/staticfiles/storage.py
++++ b/django/contrib/staticfiles/storage.py
+@@ -80,8 +80,7 @@ class HashedFilesMixin:
+         (
+             "*.css",
+             (
+-                r"""(?P<matched>url\((?P<quote>['"]{0,1})"""
+-                r"""\s*(?P<url>.*?)(?P=quote)\))""",
++                r"""(?P<matched>url\(['"]{0,1}\s*(?P<url>.*?)["']{0,1}\))""",
+                 (
+                     r"""(?P<matched>@import\s*["']\s*(?P<url>.*?)["'])""",
+                     """@import url("%(url)s")""",
+diff --git a/django/db/backends/base/features.py b/django/db/backends/base/features.py
+index 87fc7204ee..d3b148dc3d 100644
+--- a/django/db/backends/base/features.py
++++ b/django/db/backends/base/features.py
+@@ -266,9 +266,6 @@ class BaseDatabaseFeatures:
+     # delimiter along with DISTINCT.
+     supports_aggregate_distinct_multiple_argument = True
+ 
+-    # Does the database support SQL 2023 ANY_VALUE in GROUP BY?
+-    supports_any_value = False
+-
+     # Does the backend support indexing a TextField?
+     supports_index_on_text_field = True
+ 
+diff --git a/django/db/backends/mysql/features.py b/django/db/backends/mysql/features.py
+index 6ae4c56af1..d0749eb5e6 100644
+--- a/django/db/backends/mysql/features.py
++++ b/django/db/backends/mysql/features.py
+@@ -111,6 +111,16 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+                     },
+                 }
+             )
++        if "ONLY_FULL_GROUP_BY" in self.connection.sql_mode:
++            skips.update(
++                {
++                    "GROUP BY cannot contain nonaggregated column when "
++                    "ONLY_FULL_GROUP_BY mode is enabled on MySQL, see #34262.": {
++                        "aggregation.tests.AggregateTestCase."
++                        "test_group_by_nested_expression_with_params",
++                    },
++                }
++            )
+         if self.connection.mysql_version < (8, 0, 31):
+             skips.update(
+                 {
+@@ -287,7 +297,3 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         if self.connection.mysql_is_mariadb:
+             return "ONLY_FULL_GROUP_BY" not in self.connection.sql_mode
+         return True
+-
+-    @cached_property
+-    def supports_any_value(self):
+-        return not self.connection.mysql_is_mariadb
+diff --git a/django/db/backends/oracle/features.py b/django/db/backends/oracle/features.py
+index fd327fabcc..b355e7136c 100644
+--- a/django/db/backends/oracle/features.py
++++ b/django/db/backends/oracle/features.py
+@@ -61,7 +61,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         END;
+     """
+     supports_callproc_kwargs = True
+-    supports_any_value = True
+     supports_over_clause = True
+     supports_frame_range_fixed_distance = True
+     supports_ignore_conflicts = False
+diff --git a/django/db/backends/postgresql/features.py b/django/db/backends/postgresql/features.py
+index 83e6b5cf7f..74a65fdbd9 100644
+--- a/django/db/backends/postgresql/features.py
++++ b/django/db/backends/postgresql/features.py
+@@ -162,5 +162,3 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_nulls_distinct_unique_constraints = property(
+         operator.attrgetter("is_postgresql_15")
+     )
+-
+-    supports_any_value = property(operator.attrgetter("is_postgresql_16"))
+diff --git a/django/db/backends/sqlite3/_functions.py b/django/db/backends/sqlite3/_functions.py
+index b38e06eec2..6d07d3d78b 100644
+--- a/django/db/backends/sqlite3/_functions.py
++++ b/django/db/backends/sqlite3/_functions.py
+@@ -80,7 +80,6 @@ def register(connection):
+     connection.create_aggregate("STDDEV_SAMP", 1, StdDevSamp)
+     connection.create_aggregate("VAR_POP", 1, VarPop)
+     connection.create_aggregate("VAR_SAMP", 1, VarSamp)
+-    connection.create_aggregate("ANY_VALUE", 1, AnyValue)
+     # Some math functions are enabled by default in SQLite 3.35+.
+     sql = "select sqlite_compileoption_used('ENABLE_MATH_FUNCTIONS')"
+     if not connection.execute(sql).fetchone()[0]:
+@@ -514,8 +513,3 @@ class VarPop(ListAggregate):
+ 
+ class VarSamp(ListAggregate):
+     finalize = statistics.variance
+-
+-
+-class AnyValue(ListAggregate):
+-    def finalize(self):
+-        return self[0]
+diff --git a/django/db/backends/sqlite3/features.py b/django/db/backends/sqlite3/features.py
+index 8604adf40a..1e995a87c0 100644
+--- a/django/db/backends/sqlite3/features.py
++++ b/django/db/backends/sqlite3/features.py
+@@ -36,7 +36,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_aggregate_filter_clause = True
+     supports_aggregate_order_by_clause = Database.sqlite_version_info >= (3, 44, 0)
+     supports_aggregate_distinct_multiple_argument = False
+-    supports_any_value = True
+     order_by_nulls_first = True
+     supports_json_field_contains = False
+     supports_update_conflicts = True
+diff --git a/django/db/models/aggregates.py b/django/db/models/aggregates.py
+index 444d72addb..4174904f71 100644
+--- a/django/db/models/aggregates.py
++++ b/django/db/models/aggregates.py
+@@ -22,7 +22,6 @@ from django.db.models.functions.mixins import (
+ 
+ __all__ = [
+     "Aggregate",
+-    "AnyValue",
+     "Avg",
+     "Count",
+     "Max",
+@@ -95,7 +94,7 @@ class Aggregate(Func):
+             raise TypeError(f"{self.__class__.__name__} does not allow default.")
+ 
+         self.distinct = distinct
+-        self.filter = None if filter is None else AggregateFilter(filter)
++        self.filter = filter and AggregateFilter(filter)
+         self.default = default
+         self.order_by = AggregateOrderBy.from_param(
+             f"{self.__class__.__name__}.order_by", order_by
+@@ -120,6 +119,16 @@ class Aggregate(Func):
+     ):
+         # Aggregates are not allowed in UPDATE queries, so ignore for_save
+         c = super().resolve_expression(query, allow_joins, reuse, summarize)
++        c.filter = (
++            c.filter.resolve_expression(query, allow_joins, reuse, summarize)
++            if c.filter
++            else None
++        )
++        c.order_by = (
++            c.order_by.resolve_expression(query, allow_joins, reuse, summarize)
++            if c.order_by
++            else None
++        )
+         if summarize:
+             # Summarized aggregates cannot refer to summarized aggregates.
+             for ref in c.get_refs():
+@@ -220,20 +229,6 @@ class Aggregate(Func):
+         return options
+ 
+ 
+-class AnyValue(Aggregate):
+-    function = "ANY_VALUE"
+-    name = "AnyValue"
+-    arity = 1
+-    window_compatible = False
+-
+-    def as_sql(self, compiler, connection, **extra_context):
+-        if not connection.features.supports_any_value:
+-            raise NotSupportedError(
+-                "ANY_VALUE is not supported on this database backend."
+-            )
+-        return super().as_sql(compiler, connection, **extra_context)
+-
+-
+ class Avg(FixDurationInputMixin, NumericOutputFieldMixin, Aggregate):
+     function = "AVG"
+     name = "Avg"
+diff --git a/django/db/models/functions/datetime.py b/django/db/models/functions/datetime.py
+index 361e4ce385..9937e79f6f 100644
+--- a/django/db/models/functions/datetime.py
++++ b/django/db/models/functions/datetime.py
+@@ -355,7 +355,9 @@ class TruncBase(TimezoneMixin, Transform):
+                     "zone definitions for your database installed?"
+                 )
+         elif isinstance(value, datetime):
+-            if isinstance(self.output_field, DateField):
++            if value is None:
++                pass
++            elif isinstance(self.output_field, DateField):
+                 value = value.date()
+             elif isinstance(self.output_field, TimeField):
+                 value = value.time()
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 8e753e6455..663f8bade4 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1550,8 +1550,6 @@ class QuerySet(AltersData):
+             if len(qs) == 1:
+                 return qs[0]
+             return qs[0]._combinator_query("union", *qs[1:], all=all)
+-        elif not other_qs:
+-            return self
+         return self._combinator_query("union", *other_qs, all=all)
+ 
+     def intersection(self, *other_qs):
+diff --git a/docs/internals/deprecation.txt b/docs/internals/deprecation.txt
+index e6db513dae..2e0dbb02e5 100644
+--- a/docs/internals/deprecation.txt
++++ b/docs/internals/deprecation.txt
+@@ -55,10 +55,6 @@ details on these changes.
+   ``django.contrib.postgres.aggregates.JSONBAgg``, and
+   ``django.contrib.postgres.aggregates.StringAgg`` will be removed.
+ 
+-* Support for subclasses of ``RemoteUserMiddleware`` that override
+-  ``process_request()`` without overriding ``aprocess_request()`` will be
+-  removed.
+-
+ .. _deprecation-removed-in-6.0:
+ 
+ 6.0
+diff --git a/docs/intro/reusable-apps.txt b/docs/intro/reusable-apps.txt
+index 2afc3f2ddd..100ba44c31 100644
+--- a/docs/intro/reusable-apps.txt
++++ b/docs/intro/reusable-apps.txt
+@@ -209,7 +209,7 @@ this. For a small app like polls, this process isn't too difficult.
+        :caption: ``django-polls/pyproject.toml``
+ 
+        [build-system]
+-       requires = ["setuptools>=69.3"]
++       requires = ["setuptools>=61.0"]
+        build-backend = "setuptools.build_meta"
+ 
+        [project]
+@@ -285,7 +285,7 @@ this. For a small app like polls, this process isn't too difficult.
+ #. Check that the :pypi:`build` package is installed (``python -m pip install
+    build``) and try building your package by running ``python -m build`` inside
+    ``django-polls``. This creates a directory called ``dist`` and builds your
+-   new package into source and binary formats, ``django_polls-0.1.tar.gz`` and
++   new package into source and binary formats, ``django-polls-0.1.tar.gz`` and
+    ``django_polls-0.1-py3-none-any.whl``.
+ 
+ For more information on packaging, see Python's `Tutorial on Packaging and
+@@ -315,7 +315,7 @@ working. We'll now fix this by installing our new ``django-polls`` package.
+ 
+    .. code-block:: shell
+ 
+-      python -m pip install --user django-polls/dist/django_polls-0.1.tar.gz
++      python -m pip install --user django-polls/dist/django-polls-0.1.tar.gz
+ 
+ #. Update ``mysite/settings.py`` to point to the new module name::
+ 
+diff --git a/docs/ref/forms/renderers.txt b/docs/ref/forms/renderers.txt
+index 81bdc29cb4..de9a195949 100644
+--- a/docs/ref/forms/renderers.txt
++++ b/docs/ref/forms/renderers.txt
+@@ -40,7 +40,7 @@ discussion.
+ Use one of the :ref:`built-in template form renderers
+ <built-in-template-form-renderers>` or implement your own. Custom renderers
+ must implement a ``render(template_name, context, request=None)`` method. It
+-should return a rendered template (as a string) or raise
++should return a rendered templates (as a string) or raise
+ :exc:`~django.template.TemplateDoesNotExist`.
+ 
+ .. class:: BaseRenderer
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index ef6ceb36ad..c7e8b974a7 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -3943,60 +3943,6 @@ when the queryset (or grouping) contains no entries.
+ Keyword arguments that can provide extra context for the SQL generated
+ by the aggregate.
+ 
+-``AnyValue``
+-~~~~~~~~~~~~
+-
+-.. versionadded:: 6.0
+-
+-.. class:: AnyValue(expression, output_field=None, filter=None, default=None, **extra)
+-
+-    Returns an arbitrary value from the non-null input values.
+-
+-    * Default alias: ``<field>__anyvalue``
+-    * Return type: same as input field, or ``output_field`` if supplied. If the
+-      queryset or grouping is empty, ``default`` is returned.
+-
+-    Usage example:
+-
+-    .. code-block:: pycon
+-
+-        >>> # Get average rating for each year along with a sample headline
+-        >>> # from that year.
+-        >>> from django.db.models import AnyValue, Avg, F, Q
+-        >>> sample_headline = AnyValue("headline")
+-        >>> Entry.objects.values(
+-        ...     pub_year=F("pub_date__year"),
+-        ... ).annotate(
+-        ...     avg_rating=Avg("rating"),
+-        ...     sample_headline=sample_headline,
+-        ... )
+-
+-        >>> # Get a sample headline from each year with rating greater than 4.5.
+-        >>> sample_headline = AnyValue(
+-        ...     "headline",
+-        ...     filter=Q(rating__gt=4.5),
+-        ... )
+-        >>> Entry.objects.values(
+-        ...     pub_year=F("pub_date__year"),
+-        ... ).annotate(
+-        ...     avg_rating=Avg("rating"),
+-        ...     sample_headline=sample_headline,
+-        ... )
+-
+-    Supported on SQLite, MySQL, Oracle, and PostgreSQL 16+.
+-
+-    .. admonition:: MySQL with ``ONLY_FULL_GROUP_BY`` enabled
+-
+-        When the ``ONLY_FULL_GROUP_BY`` SQL mode is enabled on MySQL it may be
+-        necessary to use ``AnyValue`` if an aggregation includes a mix of
+-        aggregate and non-aggregate functions. Using ``AnyValue`` allows the
+-        non-aggregate function to be referenced in the select list when
+-        database cannot determine that it is functionally dependent on the
+-        columns in the `group by`_ clause. See the :ref:`aggregation
+-        documentation <aggregation-mysql-only-full-group-by>` for more details.
+-
+-        .. _group by: https://dev.mysql.com/doc/refman/8.4/en/group-by-handling.html
+-
+ ``Avg``
+ ~~~~~~~
+ 
+diff --git a/docs/releases/4.2.22.txt b/docs/releases/4.2.22.txt
+deleted file mode 100644
+index 83c49b787b..0000000000
+--- a/docs/releases/4.2.22.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-===========================
+-Django 4.2.22 release notes
+-===========================
+-
+-*June 4, 2025*
+-
+-Django 4.2.22 fixes a security issue with severity "low" in 4.2.21.
+diff --git a/docs/releases/5.1.10.txt b/docs/releases/5.1.10.txt
+deleted file mode 100644
+index 7f2d4c2499..0000000000
+--- a/docs/releases/5.1.10.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-===========================
+-Django 5.1.10 release notes
+-===========================
+-
+-*June 4, 2025*
+-
+-Django 5.1.10 fixes a security issue with severity "low" in 5.1.9.
+diff --git a/docs/releases/5.2.2.txt b/docs/releases/5.2.2.txt
+index 8ed0856352..22f3009c34 100644
+--- a/docs/releases/5.2.2.txt
++++ b/docs/releases/5.2.2.txt
+@@ -2,10 +2,9 @@
+ Django 5.2.2 release notes
+ ==========================
+ 
+-*June 4, 2025*
++*Expected June 4, 2025*
+ 
+-Django 5.2.2 fixes a security issue with severity "low" and several bugs in
+-5.2.1.
++Django 5.2.2 fixes several bugs in 5.2.1.
+ 
+ Bugfixes
+ ========
+@@ -16,17 +15,3 @@ Bugfixes
+ * Fixed a bug in Django 5.2 where subqueries using ``"pk"`` to reference models
+   with a ``CompositePrimaryKey`` failed to raise ``ValueError`` when too many
+   or too few columns were selected (:ticket:`36392`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when no arguments were
+-  passed into ``QuerySet.union()`` (:ticket:`36388`).
+-
+-* Fixed a regression in Django 5.2 where subclasses of ``RemoteUserMiddleware``
+-  that had overridden ``process_request()`` were no longer supported
+-  (:ticket:`36390`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when using ``OuterRef``
+-  in the ``filter`` argument of an ``Aggregate`` expression (:ticket:`36404`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when using ``OuterRef``
+-  in PostgreSQL aggregate functions ``ArrayAgg``, ``StringAgg``, and
+-  ``JSONBAgg`` (:ticket:`36405`).
+diff --git a/docs/releases/5.2.txt b/docs/releases/5.2.txt
+index feaeb9436a..32a0b35951 100644
+--- a/docs/releases/5.2.txt
++++ b/docs/releases/5.2.txt
+@@ -488,7 +488,3 @@ Miscellaneous
+   ``django.contrib.postgres.aggregates.JSONBAgg``, and
+   ``django.contrib.postgres.aggregates.StringAgg`` is deprecated in favor
+   of the ``order_by`` argument.
+-
+-* Support for subclasses of ``RemoteUserMiddleware`` that override
+-  ``process_request()`` without overriding ``aprocess_request()`` is
+-  deprecated.
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index ade85a2173..7dd9a1dc51 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -212,10 +212,6 @@ Models
+ * :class:`~django.db.models.JSONField` now supports
+   :ref:`negative array indexing <key-index-and-path-transforms>` on SQLite.
+ 
+-* The new :class:`~django.db.models.AnyValue` aggregate returns an arbitrary
+-  value from the non-null input values. This is supported on SQLite, MySQL,
+-  Oracle, and PostgreSQL 16+.
+-
+ Pagination
+ ~~~~~~~~~~
+ 
+@@ -398,7 +394,7 @@ to remove usage of these features.
+ * The ``get_joining_columns()`` method of ``ForeignObject`` and
+   ``ForeignObjectRel`` is removed.
+ 
+-* The ``ForeignObject.get_reverse_joining_columns()`` method is removed.
++* The ``ForeignObject.get_reverse_joining_columns()`` method is be removed.
+ 
+ * Support for ``cx_Oracle`` is removed.
+ 
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 881ff7ebe0..3580cd84d1 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -41,7 +41,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.1.10
+    5.1.9
+    5.1.8
+    5.1.7
+@@ -80,7 +79,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   4.2.22
+    4.2.21
+    4.2.20
+    4.2.19
+diff --git a/docs/topics/db/aggregation.txt b/docs/topics/db/aggregation.txt
+index bd90c4b5fe..cd53f73c74 100644
+--- a/docs/topics/db/aggregation.txt
++++ b/docs/topics/db/aggregation.txt
+@@ -679,65 +679,3 @@ no books can be found:
+ Under the hood, the :ref:`default <aggregate-default>` argument is implemented
+ by wrapping the aggregate function with
+ :class:`~django.db.models.functions.Coalesce`.
+-
+-.. _aggregation-mysql-only-full-group-by:
+-
+-Aggregating with MySQL ``ONLY_FULL_GROUP_BY`` enabled
+------------------------------------------------------
+-
+-When using the ``values()`` clause to group query results for annotations in
+-MySQL with the ``ONLY_FULL_GROUP_BY`` SQL mode enabled, you may need to apply
+-:class:`~django.db.models.AnyValue` if the annotation includes a mix of
+-aggregate and non-aggregate expressions.
+-
+-Take the following example:
+-
+-.. code-block:: pycon
+-
+-    >>> from django.db.models import F, Count, Greatest
+-    >>> Book.objects.values(greatest_pages=Greatest("pages", 600)).annotate(
+-    ...     num_authors=Count("authors"),
+-    ...     pages_per_author=F("greatest_pages") / F("num_authors"),
+-    ... ).aggregate(Avg("pages_per_author"))
+-
+-This creates groups of books based on the SQL column ``GREATEST(pages, 600)``.
+-One unique group consists of books with 600 pages or less, and other unique
+-groups will consist of books with the same pages. The ``pages_per_author``
+-annotation is composed of aggregate and non-aggregate expressions,
+-``num_authors`` is an aggregate expression while ``greatest_page`` isn't.
+-
+-Since the grouping is based on the ``greatest_pages`` expression, MySQL may be
+-unable to determine that ``greatest_pages`` (used in the ``pages_per_author``
+-expression) is functionally dependent on the grouped column. As a result, it
+-may raise an error like:
+-
+-.. code-block:: pytb
+-
+-    OperationalError: (1055, "Expression #2 of SELECT list is not in GROUP BY
+-    clause and contains nonaggregated column 'book_book.pages' which is not
+-    functionally dependent on columns in GROUP BY clause; this is incompatible
+-    with sql_mode=only_full_group_by")
+-
+-To avoid this, you can wrap the non-aggregate expression with
+-:class:`~django.db.models.AnyValue`.
+-
+-.. code-block:: pycon
+-
+-    >>> from django.db.models import F, Count, Greatest
+-    >>> Book.objects.values(
+-    ...     greatest_pages=Greatest("pages", 600),
+-    ... ).annotate(
+-    ...     num_authors=Count("authors"),
+-    ...     pages_per_author=AnyValue(F("greatest_pages")) / F("num_authors"),
+-    ... ).aggregate(Avg("pages_per_author"))
+-    {'pages_per_author__avg': 532.57143333}
+-
+-Other supported databases do not encounter the ``OperationalError`` in the
+-example above because they can detect the functional dependency. In general,
+-``AnyValue`` is useful when dealing with select list columns that involve
+-non-aggregate functions or complex expressions not recognized by the database
+-as functionally dependent on the columns in the grouping clause.
+-
+-.. versionchanged:: 6.0
+-
+-    The :class:`~django.db.models.AnyValue` aggregate was added.
+diff --git a/docs/topics/migrations.txt b/docs/topics/migrations.txt
+index 799c7f19f4..21c3bf108f 100644
+--- a/docs/topics/migrations.txt
++++ b/docs/topics/migrations.txt
+@@ -580,7 +580,7 @@ which takes two arguments - the first is an :doc:`app registry
+ loaded into it to match where in your history the migration sits, and the
+ second is a :doc:`SchemaEditor </ref/schema-editor>`, which you can use to
+ manually effect database schema changes (but beware, doing this can confuse
+-the migration autodetector!)
++the migration autodetector).
+ 
+ Let's write a migration that populates our new ``name`` field with the combined
+ values of ``first_name`` and ``last_name`` (we've come to our senses and
+@@ -680,7 +680,7 @@ write it back out into a new set of migration files.
+ 
+ These files are marked to say they replace the previously-squashed migrations,
+ so they can coexist with the old migration files, and Django will intelligently
+-switch between them depending where you are in the history. If you're still
++switch between them depending on where you are in the history. If you're still
+ part-way through the set of migrations that you squashed, it will keep using
+ them until it hits the end and then switch to the squashed history, while new
+ installs will use the new squashed migration and skip all the old ones.
+@@ -775,7 +775,7 @@ for basic values, and doesn't specify import paths).
+ Django can serialize the following:
+ 
+ - ``int``, ``float``, ``bool``, ``str``, ``bytes``, ``None``, ``NoneType``
+-- ``list``, ``set``, ``tuple``, ``dict``, ``range``.
++- ``list``, ``set``, ``tuple``, ``dict``, ``range``
+ - ``datetime.date``, ``datetime.time``, and ``datetime.datetime`` instances
+   (include those that are timezone-aware)
+ - :class:`zoneinfo.ZoneInfo` instances
+@@ -783,14 +783,14 @@ Django can serialize the following:
+ - ``enum.Enum``  and ``enum.Flag`` instances
+ - ``uuid.UUID`` instances
+ - :func:`functools.partial` and :class:`functools.partialmethod` instances
+-  which have serializable ``func``, ``args``, and ``keywords`` values.
++  which have serializable ``func``, ``args``, and ``keywords`` values
+ - Pure and concrete path objects from :mod:`pathlib`. Concrete paths are
+   converted to their pure path equivalent, e.g. :class:`pathlib.PosixPath` to
+-  :class:`pathlib.PurePosixPath`.
++  :class:`pathlib.PurePosixPath`
+ - :class:`os.PathLike` instances, e.g. :class:`os.DirEntry`, which are
+-  converted to ``str`` or ``bytes`` using :func:`os.fspath`.
+-- ``LazyObject`` instances which wrap a serializable value.
+-- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances.
++  converted to ``str`` or ``bytes`` using :func:`os.fspath`
++- ``LazyObject`` instances which wrap a serializable value
++- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances
+ - Any Django field
+ - Any function or method reference (e.g. ``datetime.datetime.today``) (must be
+   in module's top-level scope)
+diff --git a/tests/aggregation/test_filter_argument.py b/tests/aggregation/test_filter_argument.py
+index 1a17703a86..75835edb0b 100644
+--- a/tests/aggregation/test_filter_argument.py
++++ b/tests/aggregation/test_filter_argument.py
+@@ -84,10 +84,6 @@ class FilteredAggregateTests(TestCase):
+                     Author.objects.aggregate(age=agg)["age"], expected_result
+                 )
+ 
+-    def test_empty_filtered_aggregates(self):
+-        agg = Count("pk", filter=Q())
+-        self.assertEqual(Author.objects.aggregate(count=agg)["count"], 3)
+-
+     def test_double_filtered_aggregates(self):
+         agg = Sum("age", filter=Q(Q(name="test2") & ~Q(name="test")))
+         self.assertEqual(Author.objects.aggregate(age=agg)["age"], 60)
+@@ -186,23 +182,6 @@ class FilteredAggregateTests(TestCase):
+         )
+         self.assertEqual(aggregate, {"max_rating": 4.5})
+ 
+-    def test_filtered_aggregrate_ref_in_subquery_annotation(self):
+-        aggs = (
+-            Author.objects.annotate(
+-                count=Subquery(
+-                    Book.objects.annotate(
+-                        weird_count=Count(
+-                            "pk",
+-                            filter=Q(pages=OuterRef("age")),
+-                        )
+-                    ).values("weird_count")[:1]
+-                ),
+-            )
+-            .order_by("pk")
+-            .aggregate(sum=Sum("count"))
+-        )
+-        self.assertEqual(aggs["sum"], 0)
+-
+     def test_filtered_aggregate_on_exists(self):
+         aggregate = Book.objects.values("publisher").aggregate(
+             max_rating=Max(
+diff --git a/tests/aggregation/tests.py b/tests/aggregation/tests.py
+index 1cf3a8f66e..a8ce6ed1d8 100644
+--- a/tests/aggregation/tests.py
++++ b/tests/aggregation/tests.py
+@@ -6,7 +6,6 @@ from decimal import Decimal
+ from django.core.exceptions import FieldError
+ from django.db import NotSupportedError, connection
+ from django.db.models import (
+-    AnyValue,
+     Avg,
+     Case,
+     CharField,
+@@ -576,7 +575,7 @@ class AggregateTestCase(TestCase):
+         books = Book.objects.aggregate(
+             ratings=StringAgg(Cast(F("rating"), CharField()), Value(","), distinct=True)
+         )
+-        self.assertCountEqual(books["ratings"].split(","), ["3", "4", "4.5", "5"])
++        self.assertEqual(books["ratings"], "3,4,4.5,5")
+ 
+     @skipIfDBFeature("supports_aggregate_distinct_multiple_argument")
+     def test_raises_error_on_multiple_argument_distinct(self):
+@@ -1663,10 +1662,6 @@ class AggregateTestCase(TestCase):
+         self.assertEqual(dict(has_long_books_breakdown), {True: 2, False: 3})
+ 
+     def test_group_by_nested_expression_with_params(self):
+-        greatest_pages_param = "greatest_pages"
+-        if connection.vendor == "mysql" and connection.features.supports_any_value:
+-            greatest_pages_param = AnyValue("greatest_pages")
+-
+         books_qs = (
+             Book.objects.annotate(greatest_pages=Greatest("pages", Value(600)))
+             .values(
+@@ -1674,66 +1669,12 @@ class AggregateTestCase(TestCase):
+             )
+             .annotate(
+                 min_pages=Min("pages"),
+-                least=Least("min_pages", greatest_pages_param),
++                least=Least("min_pages", "greatest_pages"),
+             )
+             .values_list("least", flat=True)
+         )
+         self.assertCountEqual(books_qs, [300, 946, 1132])
+ 
+-    @skipUnlessDBFeature("supports_any_value")
+-    def test_any_value(self):
+-        books_qs = (
+-            Book.objects.values(greatest_pages=Greatest("pages", 600))
+-            .annotate(
+-                pubdate_year=AnyValue("pubdate__year"),
+-            )
+-            .values_list("pubdate_year", flat=True)
+-            .order_by("pubdate_year")
+-        )
+-        self.assertCountEqual(books_qs[0:2], [1991, 1995])
+-        self.assertIn(books_qs[2], [2007, 2008])
+-
+-    @skipUnlessDBFeature("supports_any_value")
+-    def test_any_value_filter(self):
+-        books_qs = (
+-            Book.objects.values(greatest_pages=Greatest("pages", 600))
+-            .annotate(
+-                pubdate_year=AnyValue("pubdate__year", filter=Q(rating__lte=4.5)),
+-            )
+-            .values_list("pubdate_year", flat=True)
+-        )
+-        self.assertCountEqual(books_qs, [2007, 1995, None])
+-
+-    @skipUnlessDBFeature("supports_any_value")
+-    def test_any_value_aggregate_clause(self):
+-        books_qs = (
+-            Book.objects.values(greatest_pages=Greatest("pages", 600))
+-            .annotate(
+-                num_authors=Count("authors"),
+-                pages_per_author=(
+-                    AnyValue("greatest_pages") / (Cast("num_authors", FloatField()))
+-                ),
+-            )
+-            .values_list("pages_per_author", flat=True)
+-            .order_by("pages_per_author")
+-        )
+-        self.assertAlmostEqual(books_qs[0], 600 / 7, places=4)
+-        self.assertAlmostEqual(books_qs[1], 1132 / 2, places=4)
+-        self.assertAlmostEqual(books_qs[2], 946 / 1, places=4)
+-
+-        aggregate_qs = books_qs.aggregate(Avg("pages_per_author"))
+-        self.assertAlmostEqual(
+-            aggregate_qs["pages_per_author__avg"],
+-            ((600 / 7) + (1132 / 2) + (946 / 1)) / 3,
+-            places=4,
+-        )
+-
+-    @skipIfDBFeature("supports_any_value")
+-    def test_any_value_not_supported(self):
+-        message = "ANY_VALUE is not supported on this database backend."
+-        with self.assertRaisesMessage(NotSupportedError, message):
+-            Book.objects.aggregate(AnyValue("rating"))
+-
+     @skipUnlessDBFeature("supports_subqueries_in_group_by")
+     def test_aggregation_subquery_annotation_related_field(self):
+         publisher = Publisher.objects.create(name=self.a9.name, num_awards=2)
+@@ -2413,35 +2354,6 @@ class AggregateTestCase(TestCase):
+         }
+         self.assertEqual(values, expected_values)
+ 
+-    @skipUnlessDBFeature("supports_aggregate_order_by_clause")
+-    def test_string_agg_filter_outerref(self):
+-        values = (
+-            Publisher.objects.annotate(
+-                stringagg=Subquery(
+-                    Book.objects.annotate(
+-                        stringagg=StringAgg(
+-                            "name",
+-                            delimiter=Value(";"),
+-                            order_by=OuterRef("num_awards"),
+-                        )
+-                    ).values("stringagg")[:1]
+-                )
+-            )
+-            .values("stringagg")
+-            .order_by("id")
+-        )
+-
+-        self.assertQuerySetEqual(
+-            values,
+-            [
+-                {
+-                    "stringagg": "The Definitive Guide to Django: "
+-                    "Web Development Done Right"
+-                }
+-            ]
+-            * 5,
+-        )
+-
+     @skipUnlessDBFeature("supports_json_field", "supports_aggregate_order_by_clause")
+     def test_string_agg_jsonfield_order_by(self):
+         Employee.objects.bulk_create(
+diff --git a/tests/auth_tests/test_remote_user.py b/tests/auth_tests/test_remote_user.py
+index 4b5902b586..67748d6c23 100644
+--- a/tests/auth_tests/test_remote_user.py
++++ b/tests/auth_tests/test_remote_user.py
+@@ -13,7 +13,6 @@ from django.test import (
+     modify_settings,
+     override_settings,
+ )
+-from django.utils.deprecation import RemovedInDjango61Warning
+ 
+ 
+ @override_settings(ROOT_URLCONF="auth_tests.urls")
+@@ -488,51 +487,3 @@ class PersistentRemoteUserTest(RemoteUserTest):
+         response = await self.async_client.get("/remote_user/")
+         self.assertFalse(response.context["user"].is_anonymous)
+         self.assertEqual(response.context["user"].username, "knownuser")
+-
+-
+-# RemovedInDjango61Warning.
+-class CustomProcessRequestMiddlewareSyncOnly(RemoteUserMiddleware):
+-    def process_request(self, request):
+-        raise NotImplementedError("process_request has not been implemented.")
+-
+-
+-# RemovedInDjango61Warning.
+-class CustomProcessRequestMiddleware(RemoteUserMiddleware):
+-    def process_request(self, request):
+-        raise NotImplementedError("process_request has not been implemented.")
+-
+-    async def aprocess_request(self, request):
+-        raise NotImplementedError("aprocess_request has not been implemented.")
+-
+-
+-# RemovedInDjango61Warning.
+-@override_settings(ROOT_URLCONF="auth_tests.urls")
+-class CustomProcessRequestMiddlewareTest(TestCase):
+-    @modify_settings(
+-        MIDDLEWARE={
+-            "append": "auth_tests.test_remote_user."
+-            "CustomProcessRequestMiddlewareSyncOnly"
+-        }
+-    )
+-    async def test_async_warns_sync_only_middleware(self):
+-        deprecation_msg = (
+-            "Support for subclasses of RemoteUserMiddleware that override "
+-            "process_request() without overriding aprocess_request() is "
+-            "deprecated."
+-        )
+-        error_msg = "process_request has not been implemented."
+-        with (
+-            self.assertWarnsMessage(RemovedInDjango61Warning, deprecation_msg),
+-            self.assertRaisesMessage(NotImplementedError, error_msg),
+-        ):
+-            await self.async_client.get("/remote_user/")
+-
+-    @modify_settings(
+-        MIDDLEWARE={
+-            "append": "auth_tests.test_remote_user.CustomProcessRequestMiddleware"
+-        }
+-    )
+-    async def test_async_no_warning_sync_and_async_middleware(self):
+-        error_msg = "aprocess_request has not been implemented."
+-        with self.assertRaisesMessage(NotImplementedError, error_msg):
+-            await self.async_client.get("/remote_user/")
+diff --git a/tests/csrf_tests/tests.py b/tests/csrf_tests/tests.py
+index 899e0f6ddd..956cff11d9 100644
+--- a/tests/csrf_tests/tests.py
++++ b/tests/csrf_tests/tests.py
+@@ -1,4 +1,3 @@
+-import logging
+ import re
+ 
+ from django.conf import settings
+@@ -56,21 +55,6 @@ class CsrfFunctionTestMixin:
+         actual = _unmask_cipher_token(masked_secret)
+         self.assertEqual(actual, secret)
+ 
+-    def assertForbiddenReason(
+-        self, response, logger_cm, reason, levelno=logging.WARNING
+-    ):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), "Forbidden (%s): " % reason)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, 403)
+-        self.assertEqual(response.status_code, 403)
+-
+ 
+ class CsrfFunctionTests(CsrfFunctionTestMixin, SimpleTestCase):
+     def test_unmask_cipher_token(self):
+@@ -361,7 +345,8 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, expected)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % expected)
+ 
+     def test_no_csrf_cookie(self):
+         """
+@@ -386,8 +371,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(403, resp.status_code)
+         self.assertEqual(resp["Content-Type"], "text/html; charset=utf-8")
+-        self.assertForbiddenReason(resp, cm, expected)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % expected)
+ 
+     def test_csrf_cookie_bad_or_missing_token(self):
+         """
+@@ -492,12 +478,18 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw = CsrfViewMiddleware(post_form_view)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_NO_CSRF_COOKIE)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(
++            cm.records[0].getMessage(), "Forbidden (%s): " % REASON_NO_CSRF_COOKIE
++        )
+ 
+         req = self._get_request(method="DELETE")
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_NO_CSRF_COOKIE)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(
++            cm.records[0].getMessage(), "Forbidden (%s): " % REASON_NO_CSRF_COOKIE
++        )
+ 
+     def test_put_and_delete_allowed(self):
+         """
+@@ -881,7 +873,11 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_CSRF_TOKEN_MISSING)
++        self.assertEqual(resp.status_code, 403)
++        self.assertEqual(
++            cm.records[0].getMessage(),
++            "Forbidden (%s): " % REASON_CSRF_TOKEN_MISSING,
++        )
+ 
+     def test_reading_post_data_raises_os_error(self):
+         """
+@@ -906,8 +902,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_bad_origin_null_origin(self):
+@@ -920,8 +917,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_bad_origin_bad_protocol(self):
+@@ -935,8 +933,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(
+         ALLOWED_HOSTS=["www.example.com"],
+@@ -961,8 +960,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+         self.assertEqual(mw.allowed_origins_exact, {"http://no-match.com"})
+         self.assertEqual(
+             mw.allowed_origin_subdomains,
+@@ -986,8 +986,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_good_origin_insecure(self):
+diff --git a/tests/file_storage/tests.py b/tests/file_storage/tests.py
+index fde07a955c..ff09f603d8 100644
+--- a/tests/file_storage/tests.py
++++ b/tests/file_storage/tests.py
+@@ -186,19 +186,17 @@ class FileStorageTests(SimpleTestCase):
+         f = ContentFile("custom contents")
+         f_name = self.storage.save("test.file", f)
+         self.addCleanup(self.storage.delete, f_name)
+-
+-        path = self.storage.path(f_name)
+         atime = self.storage.get_accessed_time(f_name)
+ 
+-        self.assertAlmostEqual(
++        self.assertEqual(
+             atime,
+-            datetime.datetime.fromtimestamp(os.path.getatime(path)),
+-            delta=datetime.timedelta(seconds=1),
++            datetime.datetime.fromtimestamp(
++                os.path.getatime(self.storage.path(f_name))
++            ),
+         )
+-        self.assertAlmostEqual(
+-            atime,
+-            timezone.now(),
+-            delta=datetime.timedelta(seconds=1),
++        self.assertLess(
++            timezone.now() - self.storage.get_accessed_time(f_name),
++            datetime.timedelta(seconds=2),
+         )
+ 
+     @requires_tz_support
+@@ -214,19 +212,17 @@ class FileStorageTests(SimpleTestCase):
+         f = ContentFile("custom contents")
+         f_name = self.storage.save("test.file", f)
+         self.addCleanup(self.storage.delete, f_name)
+-
+-        path = self.storage.path(f_name)
+         ctime = self.storage.get_created_time(f_name)
+ 
+-        self.assertAlmostEqual(
++        self.assertEqual(
+             ctime,
+-            datetime.datetime.fromtimestamp(os.path.getctime(path)),
+-            delta=datetime.timedelta(seconds=1),
++            datetime.datetime.fromtimestamp(
++                os.path.getctime(self.storage.path(f_name))
++            ),
+         )
+-        self.assertAlmostEqual(
+-            ctime,
+-            timezone.now(),
+-            delta=datetime.timedelta(seconds=1),
++        self.assertLess(
++            timezone.now() - self.storage.get_created_time(f_name),
++            datetime.timedelta(seconds=2),
+         )
+ 
+     @requires_tz_support
+@@ -242,19 +238,17 @@ class FileStorageTests(SimpleTestCase):
+         f = ContentFile("custom contents")
+         f_name = self.storage.save("test.file", f)
+         self.addCleanup(self.storage.delete, f_name)
+-
+-        path = self.storage.path(f_name)
+         mtime = self.storage.get_modified_time(f_name)
+ 
+-        self.assertAlmostEqual(
++        self.assertEqual(
+             mtime,
+-            datetime.datetime.fromtimestamp(os.path.getmtime(path)),
+-            delta=datetime.timedelta(seconds=1),
++            datetime.datetime.fromtimestamp(
++                os.path.getmtime(self.storage.path(f_name))
++            ),
+         )
+-        self.assertAlmostEqual(
+-            mtime,
+-            timezone.now(),
+-            delta=datetime.timedelta(seconds=1),
++        self.assertLess(
++            timezone.now() - self.storage.get_modified_time(f_name),
++            datetime.timedelta(seconds=2),
+         )
+ 
+     @requires_tz_support
+diff --git a/tests/logging_tests/tests.py b/tests/logging_tests/tests.py
+index 870a31948c..c8de1e415e 100644
+--- a/tests/logging_tests/tests.py
++++ b/tests/logging_tests/tests.py
+@@ -1,7 +1,7 @@
+ import logging
+ from contextlib import contextmanager
+ from io import StringIO
+-from unittest import TestCase, mock
++from unittest import mock
+ 
+ from admin_scripts.tests import AdminScriptTestCase
+ 
+@@ -10,7 +10,6 @@ from django.core import mail
+ from django.core.exceptions import DisallowedHost, PermissionDenied, SuspiciousOperation
+ from django.core.files.temp import NamedTemporaryFile
+ from django.core.management import color
+-from django.http import HttpResponse
+ from django.http.multipartparser import MultiPartParserError
+ from django.test import RequestFactory, SimpleTestCase, override_settings
+ from django.test.utils import LoggingCaptureMixin
+@@ -21,7 +20,6 @@ from django.utils.log import (
+     RequireDebugFalse,
+     RequireDebugTrue,
+     ServerFormatter,
+-    log_response,
+ )
+ from django.views.debug import ExceptionReporter
+ 
+@@ -94,28 +92,6 @@ class DefaultLoggingTests(
+ 
+ 
+ class LoggingAssertionMixin:
+-
+-    def assertLogRecord(
+-        self,
+-        logger_cm,
+-        level,
+-        msg,
+-        status_code,
+-        exc_class=None,
+-    ):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Wrong number of calls for {logger_cm=} in {level=} (expected 1, got "
+-            f"{records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.status_code, status_code)
+-        if exc_class:
+-            self.assertIsNotNone(record.exc_info)
+-            self.assertEqual(record.exc_info[0], exc_class)
+-
+     def assertLogsRequest(
+         self, url, level, msg, status_code, logger="django.request", exc_class=None
+     ):
+@@ -124,7 +100,17 @@ class LoggingAssertionMixin:
+                 self.client.get(url)
+             except views.UncaughtException:
+                 pass
+-            self.assertLogRecord(cm, level, msg, status_code, exc_class)
++            self.assertEqual(
++                len(cm.records),
++                1,
++                "Wrong number of calls for logger %r in %r level." % (logger, level),
++            )
++            record = cm.records[0]
++            self.assertEqual(record.getMessage(), msg)
++            self.assertEqual(record.status_code, status_code)
++            if exc_class:
++                self.assertIsNotNone(record.exc_info)
++                self.assertEqual(record.exc_info[0], exc_class)
+ 
+ 
+ @override_settings(DEBUG=True, ROOT_URLCONF="logging_tests.urls")
+@@ -147,14 +133,6 @@ class HandlerLoggingTests(
+             msg="Not Found: /does_not_exist/",
+         )
+ 
+-    async def test_async_page_not_found_warning(self):
+-        logger = "django.request"
+-        level = "WARNING"
+-        with self.assertLogs(logger, level) as cm:
+-            await self.async_client.get("/does_not_exist/")
+-
+-        self.assertLogRecord(cm, level, "Not Found: /does_not_exist/", 404)
+-
+     def test_page_not_found_raised(self):
+         self.assertLogsRequest(
+             url="/does_not_exist_raised/",
+@@ -687,122 +665,3 @@ class LogFormattersTests(SimpleTestCase):
+             self.assertRegex(
+                 logger_output.getvalue(), r"^\[[/:,\w\s\d]+\] %s\n" % log_msg
+             )
+-
+-
+-class LogResponseRealLoggerTests(TestCase):
+-
+-    request = RequestFactory().get("/test-path/")
+-
+-    def assertResponseLogged(self, logger_cm, msg, levelno, status_code, request):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, status_code)
+-        self.assertEqual(record.request, request)
+-
+-    def test_missing_response_raises_attribute_error(self):
+-        with self.assertRaises(AttributeError):
+-            log_response("No response provided", response=None, request=self.request)
+-
+-    def test_missing_request_logs_with_none(self):
+-        response = HttpResponse(status=403)
+-        with self.assertLogs("django.request", level="INFO") as cm:
+-            log_response(msg := "Missing request", response=response, request=None)
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 403, request=None)
+-
+-    def test_logs_5xx_as_error(self):
+-        response = HttpResponse(status=508)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response(
+-                msg := "Server error occurred", response=response, request=self.request
+-            )
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 508, self.request)
+-
+-    def test_logs_4xx_as_warning(self):
+-        response = HttpResponse(status=418)
+-        with self.assertLogs("django.request", level="WARNING") as cm:
+-            log_response(
+-                msg := "This is a teapot!", response=response, request=self.request
+-            )
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 418, self.request)
+-
+-    def test_logs_2xx_as_info(self):
+-        response = HttpResponse(status=201)
+-        with self.assertLogs("django.request", level="INFO") as cm:
+-            log_response(msg := "OK response", response=response, request=self.request)
+-        self.assertResponseLogged(cm, msg, logging.INFO, 201, self.request)
+-
+-    def test_custom_log_level(self):
+-        response = HttpResponse(status=403)
+-        with self.assertLogs("django.request", level="DEBUG") as cm:
+-            log_response(
+-                msg := "Debug level log",
+-                response=response,
+-                request=self.request,
+-                level="debug",
+-            )
+-        self.assertResponseLogged(cm, msg, logging.DEBUG, 403, self.request)
+-
+-    def test_logs_only_once_per_response(self):
+-        response = HttpResponse(status=500)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response("First log", response=response, request=self.request)
+-            log_response("Second log", response=response, request=self.request)
+-        self.assertResponseLogged(cm, "First log", logging.ERROR, 500, self.request)
+-
+-    def test_exc_info_output(self):
+-        response = HttpResponse(status=500)
+-        try:
+-            raise ValueError("Simulated failure")
+-        except ValueError as exc:
+-            with self.assertLogs("django.request", level="ERROR") as cm:
+-                log_response(
+-                    "With exception",
+-                    response=response,
+-                    request=self.request,
+-                    exception=exc,
+-                )
+-        self.assertResponseLogged(
+-            cm, "With exception", logging.ERROR, 500, self.request
+-        )
+-        self.assertIn("ValueError", "\n".join(cm.output))  # Stack trace included
+-
+-    def test_format_args_are_applied(self):
+-        response = HttpResponse(status=500)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response(
+-                "Something went wrong: %s (%d)",
+-                "DB error",
+-                42,
+-                response=response,
+-                request=self.request,
+-            )
+-        msg = "Something went wrong: DB error (42)"
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 500, self.request)
+-
+-    def test_logs_with_custom_logger(self):
+-        handler = logging.StreamHandler(log_stream := StringIO())
+-        handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
+-
+-        custom_logger = logging.getLogger("my.custom.logger")
+-        custom_logger.setLevel(logging.DEBUG)
+-        custom_logger.addHandler(handler)
+-        self.addCleanup(custom_logger.removeHandler, handler)
+-
+-        response = HttpResponse(status=404)
+-        log_response(
+-            msg := "Handled by custom logger",
+-            response=response,
+-            request=self.request,
+-            logger=custom_logger,
+-        )
+-
+-        self.assertEqual(
+-            f"WARNING:my.custom.logger:{msg}", log_stream.getvalue().strip()
+-        )
+diff --git a/tests/postgres_tests/test_aggregates.py b/tests/postgres_tests/test_aggregates.py
+index 621fa43d91..ae386b6659 100644
+--- a/tests/postgres_tests/test_aggregates.py
++++ b/tests/postgres_tests/test_aggregates.py
+@@ -364,18 +364,6 @@ class TestGeneralAggregate(PostgreSQLTestCase):
+                         [[], [], [], []],
+                     )
+ 
+-    def test_array_agg_with_order_by_outer_ref(self):
+-        StatTestModel.objects.annotate(
+-            atm_ids=Subquery(
+-                AggregateTestModel.objects.annotate(
+-                    ids=ArrayAgg(
+-                        "id",
+-                        order_by=[OuterRef("int1")],
+-                    )
+-                ).values("ids")[:1]
+-            )
+-        )
+-
+     def test_bit_and_general(self):
+         values = AggregateTestModel.objects.filter(integer_field__in=[0, 1]).aggregate(
+             bitand=BitAnd("integer_field")
+diff --git a/tests/queries/test_qs_combinators.py b/tests/queries/test_qs_combinators.py
+index e329d0c4f0..ba44b5ed87 100644
+--- a/tests/queries/test_qs_combinators.py
++++ b/tests/queries/test_qs_combinators.py
+@@ -88,13 +88,6 @@ class QuerySetSetOperationTests(TestCase):
+         qs3 = qs1.union(qs2)
+         self.assertNumbersEqual(qs3[:1], [0])
+ 
+-    def test_union_empty_slice(self):
+-        qs = Number.objects.union()
+-        self.assertNumbersEqual(qs[:1], [0])
+-        qs = Number.objects.union(all=True)
+-        self.assertNumbersEqual(qs[:1], [0])
+-        self.assertNumbersEqual(qs.order_by("num")[0:], list(range(0, 10)))
+-
+     def test_union_all_none_slice(self):
+         qs = Number.objects.filter(id__in=[])
+         with self.assertNumQueries(0):
+diff --git a/tests/staticfiles_tests/project/documents/cached/data_uri_with_nested_url.css b/tests/staticfiles_tests/project/documents/cached/data_uri_with_nested_url.css
+deleted file mode 100644
+index 86e64e9498..0000000000
+--- a/tests/staticfiles_tests/project/documents/cached/data_uri_with_nested_url.css
++++ /dev/null
+@@ -1,3 +0,0 @@
+-#example {
+-    background-image: url("data:image/svg+xml,url(%23b) url(%23c)");
+-}
+diff --git a/tests/staticfiles_tests/test_storage.py b/tests/staticfiles_tests/test_storage.py
+index 35799f0ff7..9ca4d62553 100644
+--- a/tests/staticfiles_tests/test_storage.py
++++ b/tests/staticfiles_tests/test_storage.py
+@@ -235,13 +235,6 @@ class TestHashedFiles:
+             self.assertIn(b"other.d41d8cd98f00.css", content)
+         self.assertPostCondition()
+ 
+-    def test_css_data_uri_with_nested_url(self):
+-        relpath = self.hashed_file_path("cached/data_uri_with_nested_url.css")
+-        with storage.staticfiles_storage.open(relpath) as relfile:
+-            content = relfile.read()
+-            self.assertIn(b'url("data:image/svg+xml,url(%23b) url(%23c)")', content)
+-        self.assertPostCondition()
+-
+     def test_css_source_map(self):
+         relpath = self.hashed_file_path("cached/source_map.css")
+         self.assertEqual(relpath, "cached/source_map.b2fceaf426aa.css")
+diff --git a/tests/test_utils/tests.py b/tests/test_utils/tests.py
+index fd0c47a42c..16692500e3 100644
+--- a/tests/test_utils/tests.py
++++ b/tests/test_utils/tests.py
+@@ -517,7 +517,7 @@ class AssertTemplateUsedContextManagerTests(SimpleTestCase):
+         with self.assertTemplateNotUsed("template_used/alternative.html"):
+             pass
+ 
+-    def test_error_message_no_template_used(self):
++    def test_error_message(self):
+         msg = "No templates used to render the response"
+         with self.assertRaisesMessage(AssertionError, msg):
+             with self.assertTemplateUsed("template_used/base.html"):
+@@ -527,6 +527,15 @@ class AssertTemplateUsedContextManagerTests(SimpleTestCase):
+             with self.assertTemplateUsed(template_name="template_used/base.html"):
+                 pass
+ 
++        msg2 = (
++            "Template 'template_used/base.html' was not a template used to render "
++            "the response. Actual template(s) used: template_used/alternative.html"
++        )
++        with self.assertRaisesMessage(AssertionError, msg2):
++            with self.assertTemplateUsed("template_used/base.html"):
++                render_to_string("template_used/alternative.html")
++
++        msg = "No templates used to render the response"
+         with self.assertRaisesMessage(AssertionError, msg):
+             response = self.client.get("/test_utils/no_template_used/")
+             self.assertTemplateUsed(response, "template_used/base.html")
+@@ -540,15 +549,6 @@ class AssertTemplateUsedContextManagerTests(SimpleTestCase):
+                 template = Template("template_used/alternative.html", name=None)
+                 template.render(Context())
+ 
+-    def test_error_message_unexpected_template_used(self):
+-        msg = (
+-            "Template 'template_used/base.html' was not a template used to render "
+-            "the response. Actual template(s) used: template_used/alternative.html"
+-        )
+-        with self.assertRaisesMessage(AssertionError, msg):
+-            with self.assertTemplateUsed("template_used/base.html"):
+-                render_to_string("template_used/alternative.html")
+-
+     def test_msg_prefix(self):
+         msg_prefix = "Prefix"
+         msg = f"{msg_prefix}: No templates used to render the response"

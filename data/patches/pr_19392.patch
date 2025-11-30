@@ -1,0 +1,2877 @@
+diff --git a/.github/workflows/labels.yml b/.github/workflows/labels.yml
+index 09a5249478..637dd726a8 100644
+--- a/.github/workflows/labels.yml
++++ b/.github/workflows/labels.yml
+@@ -13,8 +13,6 @@ permissions:
+ 
+ jobs:
+   no_ticket:
+-    # Only trigger on the main Django repository
+-    if: github.repository == 'django/django'
+     name: "Flag if no Trac ticket is found in the title"
+     runs-on: ubuntu-latest
+     steps:
+diff --git a/AUTHORS b/AUTHORS
+index 89626872ab..b22af9bccb 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -34,7 +34,6 @@ answer newbie questions, and generally made Django that much better:
+     Ahmad Alhashemi <trans@ahmadh.com>
+     Ahmad Al-Ibrahim
+     Ahmed Eltawela <https://github.com/ahmedabt>
+-    Ahmed Nassar <https://ahmednassar7.github.io/>
+     ajs <adi@sieker.info>
+     Akash Agrawal <akashrocksha@gmail.com>
+     Akash Kumar Sen <akashkumarsen4@gmail.com>
+@@ -997,7 +996,6 @@ answer newbie questions, and generally made Django that much better:
+     Taavi Teska <taaviteska@gmail.com>
+     Tai Lee <real.human@mrmachine.net>
+     Takashi Matsuo <matsuo.takashi@gmail.com>
+-    Tan Yawei <tanyawei1991@gmail.com>
+     Tareque Hossain <http://www.codexn.com>
+     Taylor Mitchell <taylor.mitchell@gmail.com>
+     tell-k <ffk2005@gmail.com>
+diff --git a/django/contrib/admin/checks.py b/django/contrib/admin/checks.py
+index 4bfbe25f22..a4d7066d10 100644
+--- a/django/contrib/admin/checks.py
++++ b/django/contrib/admin/checks.py
+@@ -331,15 +331,11 @@ class BaseModelAdminChecks:
+                     id="admin.E005",
+                 )
+             ]
+-        field_counts = collections.Counter(flatten(obj.fields))
+-        if duplicate_fields := [
+-            field for field, count in field_counts.items() if count > 1
+-        ]:
++        fields = flatten(obj.fields)
++        if len(fields) != len(set(fields)):
+             return [
+                 checks.Error(
+                     "The value of 'fields' contains duplicate field(s).",
+-                    hint="Remove duplicates of %s."
+-                    % ", ".join(map(repr, duplicate_fields)),
+                     obj=obj.__class__,
+                     id="admin.E006",
+                 )
+@@ -401,20 +397,11 @@ class BaseModelAdminChecks:
+                 id="admin.E008",
+             )
+ 
+-        fieldset_fields = flatten(fieldset[1]["fields"])
+-        seen_fields.extend(fieldset_fields)
+-        field_counts = collections.Counter(seen_fields)
+-        fieldset_fields_set = set(fieldset_fields)
+-        if duplicate_fields := [
+-            field
+-            for field, count in field_counts.items()
+-            if count > 1 and field in fieldset_fields_set
+-        ]:
++        seen_fields.extend(flatten(fieldset[1]["fields"]))
++        if len(seen_fields) != len(set(seen_fields)):
+             return [
+                 checks.Error(
+                     "There are duplicate field(s) in '%s[1]'." % label,
+-                    hint="Remove duplicates of %s."
+-                    % ", ".join(map(repr, duplicate_fields)),
+                     obj=obj.__class__,
+                     id="admin.E012",
+                 )
+@@ -482,15 +469,10 @@ class BaseModelAdminChecks:
+             return must_be(
+                 "a list or tuple", option="exclude", obj=obj, id="admin.E014"
+             )
+-        field_counts = collections.Counter(obj.exclude)
+-        if duplicate_fields := [
+-            field for field, count in field_counts.items() if count > 1
+-        ]:
++        elif len(obj.exclude) > len(set(obj.exclude)):
+             return [
+                 checks.Error(
+                     "The value of 'exclude' contains duplicate field(s).",
+-                    hint="Remove duplicates of %s."
+-                    % ", ".join(map(repr, duplicate_fields)),
+                     obj=obj.__class__,
+                     id="admin.E015",
+                 )
+diff --git a/django/contrib/admin/static/admin/css/base.css b/django/contrib/admin/static/admin/css/base.css
+index ae0a55c496..bdeefbc6e9 100644
+--- a/django/contrib/admin/static/admin/css/base.css
++++ b/django/contrib/admin/static/admin/css/base.css
+@@ -782,7 +782,6 @@ a.deletelink:focus, a.deletelink:hover {
+     padding-left: 0;
+     float: right;
+     position: relative;
+-    margin-top: -48px;
+ }
+ 
+ .object-tools li {
+@@ -830,6 +829,10 @@ a.deletelink:focus, a.deletelink:hover {
+     background-image: url(../img/tooltag-add.svg);
+ }
+ 
++.object-tools:has(a.addlink) {
++    margin-top: -48px;
++}
++
+ /* OBJECT HISTORY */
+ 
+ #change-history table {
+diff --git a/django/contrib/admin/static/admin/css/responsive.css b/django/contrib/admin/static/admin/css/responsive.css
+index f0fcade41c..0ca125df68 100644
+--- a/django/contrib/admin/static/admin/css/responsive.css
++++ b/django/contrib/admin/static/admin/css/responsive.css
+@@ -465,6 +465,10 @@ input[type="submit"], button {
+         margin-left: 15px;
+     }
+ 
++    .object-tools:has(a.addlink) {
++        margin-top: 0px;
++    }
++
+     /* Forms */
+ 
+     .form-row {
+diff --git a/django/contrib/admin/static/admin/js/unusable_password_field.js b/django/contrib/admin/static/admin/js/unusable_password_field.js
+new file mode 100644
+index 0000000000..ec26238c29
+--- /dev/null
++++ b/django/contrib/admin/static/admin/js/unusable_password_field.js
+@@ -0,0 +1,29 @@
++"use strict";
++// Fallback JS for browsers which do not support :has selector used in
++// admin/css/unusable_password_fields.css
++// Remove file once all supported browsers support :has selector
++try {
++    // If browser does not support :has selector this will raise an error
++    document.querySelector("form:has(input)");
++} catch (error) {
++    console.log("Defaulting to javascript for usable password form management: " + error);
++    // JS replacement for unsupported :has selector
++    document.querySelectorAll('input[name="usable_password"]').forEach(option => {
++        option.addEventListener('change', function() {
++            const usablePassword = (this.value === "true" ? this.checked : !this.checked);
++            const submit1 = document.querySelector('input[type="submit"].set-password');
++            const submit2 = document.querySelector('input[type="submit"].unset-password');
++            const messages = document.querySelector('#id_unusable_warning');
++            document.getElementById('id_password1').closest('.form-row').hidden = !usablePassword;
++            document.getElementById('id_password2').closest('.form-row').hidden = !usablePassword;
++            if (messages) {
++                messages.hidden = usablePassword;
++            }
++            if (submit1 && submit2) {
++                submit1.hidden = !usablePassword;
++                submit2.hidden = usablePassword;
++            }
++        });
++        option.dispatchEvent(new Event('change'));
++    });
++}
+diff --git a/django/contrib/admin/templates/admin/auth/user/add_form.html b/django/contrib/admin/templates/admin/auth/user/add_form.html
+index f5a17dde7d..7c7ca1d1ad 100644
+--- a/django/contrib/admin/templates/admin/auth/user/add_form.html
++++ b/django/contrib/admin/templates/admin/auth/user/add_form.html
+@@ -10,3 +10,7 @@
+   {{ block.super }}
+   <link rel="stylesheet" href="{% static 'admin/css/unusable_password_field.css' %}">
+ {% endblock %}
++{% block admin_change_form_document_ready %}
++  {{ block.super }}
++  <script src="{% static 'admin/js/unusable_password_field.js' %}" defer></script>
++{% endblock %}
+diff --git a/django/contrib/admin/templates/admin/auth/user/change_password.html b/django/contrib/admin/templates/admin/auth/user/change_password.html
+index ce20c8ac44..2f96a71436 100644
+--- a/django/contrib/admin/templates/admin/auth/user/change_password.html
++++ b/django/contrib/admin/templates/admin/auth/user/change_password.html
+@@ -77,4 +77,5 @@
+ 
+ </div>
+ </form></div>
++<script src="{% static 'admin/js/unusable_password_field.js' %}" defer></script>
+ {% endblock %}
+diff --git a/django/contrib/admin/templates/admin/base.html b/django/contrib/admin/templates/admin/base.html
+index ac72935f29..7e95550cf2 100644
+--- a/django/contrib/admin/templates/admin/base.html
++++ b/django/contrib/admin/templates/admin/base.html
+@@ -99,9 +99,9 @@
+         <div id="content" class="{% block coltype %}colM{% endblock %}">
+           {% block pretitle %}{% endblock %}
+           {% block content_title %}{% if title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
++          {% block object-tools %}{% endblock %}
+           {% block content_subtitle %}{% if subtitle %}<h2>{{ subtitle }}</h2>{% endif %}{% endblock %}
+           {% block content %}
+-            {% block object-tools %}{% endblock %}
+             {{ content }}
+           {% endblock %}
+           {% block sidebar %}{% endblock %}
+@@ -116,9 +116,9 @@
+ 
+ <!-- SVGs -->
+ <svg xmlns="http://www.w3.org/2000/svg" class="base-svgs">
+-  <symbol viewBox="0 0 24 24" id="icon-auto"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"/></symbol>
+-  <symbol viewBox="0 0 24 24" id="icon-moon"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></symbol>
+-  <symbol viewBox="0 0 24 24" id="icon-sun"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></symbol>
++  <symbol viewBox="0 0 24 24" width="1.5rem" height="1.5rem" id="icon-auto"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"/></symbol>
++  <symbol viewBox="0 0 24 24" width="1.5rem" height="1.5rem" id="icon-moon"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></symbol>
++  <symbol viewBox="0 0 24 24" width="1.5rem" height="1.5rem" id="icon-sun"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></symbol>
+ </svg>
+ <!-- END SVGs -->
+ {% block extrabody %}{% endblock extrabody %}
+diff --git a/django/contrib/admin/templates/admin/change_form.html b/django/contrib/admin/templates/admin/change_form.html
+index 8e7ced9a48..11536b0965 100644
+--- a/django/contrib/admin/templates/admin/change_form.html
++++ b/django/contrib/admin/templates/admin/change_form.html
+@@ -24,7 +24,6 @@
+ {% endblock %}
+ {% endif %}
+ 
+-{% block content %}<div id="content-main">
+ {% block object-tools %}
+ {% if change and not is_popup %}
+   <ul class="object-tools">
+@@ -34,6 +33,8 @@
+   </ul>
+ {% endif %}
+ {% endblock %}
++
++{% block content %}<div id="content-main">
+ <form {% if has_file_field %}enctype="multipart/form-data" {% endif %}{% if form_url %}action="{{ form_url }}" {% endif %}method="post" id="{{ opts.model_name }}_form" novalidate>{% csrf_token %}{% block form_top %}{% endblock %}
+ <div>
+ {% if is_popup %}<input type="hidden" name="{{ is_popup_var }}" value="1">{% endif %}
+diff --git a/django/contrib/admin/templates/admin/change_list.html b/django/contrib/admin/templates/admin/change_list.html
+index b0b4c31619..cf96df9fe2 100644
+--- a/django/contrib/admin/templates/admin/change_list.html
++++ b/django/contrib/admin/templates/admin/change_list.html
+@@ -39,15 +39,16 @@
+ 
+ {% block coltype %}{% endblock %}
+ 
++{% block object-tools %}
++<ul class="object-tools">
++  {% block object-tools-items %}
++    {% change_list_object_tools %}
++  {% endblock %}
++</ul>
++{% endblock %}
++
+ {% block content %}
+   <div id="content-main">
+-    {% block object-tools %}
+-        <ul class="object-tools">
+-          {% block object-tools-items %}
+-            {% change_list_object_tools %}
+-          {% endblock %}
+-        </ul>
+-    {% endblock %}
+     {% if cl.formset and cl.formset.errors %}
+         <p class="errornote">
+         {% blocktranslate count counter=cl.formset.total_error_count %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}
+diff --git a/django/contrib/auth/models.py b/django/contrib/auth/models.py
+index 7c5890a00f..7be06e3d96 100644
+--- a/django/contrib/auth/models.py
++++ b/django/contrib/auth/models.py
+@@ -215,9 +215,9 @@ class UserManager(BaseUserManager):
+         self, perm, is_active=True, include_superusers=True, backend=None, obj=None
+     ):
+         if backend is None:
+-            backends = auth.get_backends()
++            backends = auth._get_backends(return_tuples=True)
+             if len(backends) == 1:
+-                backend = backends[0]
++                backend, _ = backends[0]
+             else:
+                 raise ValueError(
+                     "You have multiple authentication backends configured and "
+diff --git a/django/core/handlers/asgi.py b/django/core/handlers/asgi.py
+index 0d305c9a87..b57bec90d0 100644
+--- a/django/core/handlers/asgi.py
++++ b/django/core/handlers/asgi.py
+@@ -263,16 +263,7 @@ class ASGIHandler(base.BaseHandler):
+                 raise RequestAborted()
+             # Add a body chunk from the message, if provided.
+             if "body" in message:
+-                on_disk = getattr(body_file, "_rolled", False)
+-                if on_disk:
+-                    async_write = sync_to_async(
+-                        body_file.write,
+-                        thread_sensitive=False,
+-                    )
+-                    await async_write(message["body"])
+-                else:
+-                    body_file.write(message["body"])
+-
++                body_file.write(message["body"])
+             # Quit out if that's the end.
+             if not message.get("more_body", False):
+                 break
+diff --git a/django/core/mail/message.py b/django/core/mail/message.py
+index 421e353bfa..adcd9fc504 100644
+--- a/django/core/mail/message.py
++++ b/django/core/mail/message.py
+@@ -191,8 +191,8 @@ class SafeMIMEMultipart(MIMEMixin, MIMEMultipart):
+         MIMEMultipart.__setitem__(self, name, val)
+ 
+ 
+-EmailAlternative = namedtuple("EmailAlternative", ["content", "mimetype"])
+-EmailAttachment = namedtuple("EmailAttachment", ["filename", "content", "mimetype"])
++EmailAlternative = namedtuple("Alternative", ["content", "mimetype"])
++EmailAttachment = namedtuple("Attachment", ["filename", "content", "mimetype"])
+ 
+ 
+ class EmailMessage:
+diff --git a/django/core/management/commands/inspectdb.py b/django/core/management/commands/inspectdb.py
+index 81f0cbefea..58594fb66f 100644
+--- a/django/core/management/commands/inspectdb.py
++++ b/django/core/management/commands/inspectdb.py
+@@ -391,7 +391,7 @@ class Command(BaseCommand):
+                 columns = [
+                     x for x in columns if x is not None and x in column_to_field_name
+                 ]
+-                if len(columns) > 1 and not params["primary_key"]:
++                if len(columns) > 1:
+                     unique_together.append(
+                         str(tuple(column_to_field_name[c] for c in columns))
+                     )
+diff --git a/django/core/management/templates.py b/django/core/management/templates.py
+index ea2c4a294f..dbaea11200 100644
+--- a/django/core/management/templates.py
++++ b/django/core/management/templates.py
+@@ -46,9 +46,7 @@ class TemplateCommand(BaseCommand):
+     def add_arguments(self, parser):
+         parser.add_argument("name", help="Name of the application or project.")
+         parser.add_argument(
+-            "directory",
+-            nargs="?",
+-            help="Optional destination directory, this will be created if needed.",
++            "directory", nargs="?", help="Optional destination directory"
+         )
+         parser.add_argument(
+             "--template", help="The path or URL to load the template from."
+@@ -107,10 +105,10 @@ class TemplateCommand(BaseCommand):
+             if app_or_project == "app":
+                 self.validate_name(os.path.basename(top_dir), "directory")
+             if not os.path.exists(top_dir):
+-                try:
+-                    os.makedirs(top_dir)
+-                except OSError as e:
+-                    raise CommandError(e)
++                raise CommandError(
++                    "Destination directory '%s' does not "
++                    "exist, please create it first." % top_dir
++                )
+ 
+         # Find formatters, which are external executables, before input
+         # from the templates can sneak into the path.
+diff --git a/django/db/backends/base/features.py b/django/db/backends/base/features.py
+index 4ad248108a..6617894afa 100644
+--- a/django/db/backends/base/features.py
++++ b/django/db/backends/base/features.py
+@@ -287,6 +287,10 @@ class BaseDatabaseFeatures:
+     create_test_procedure_without_params_sql = None
+     create_test_procedure_with_int_param_sql = None
+ 
++    # SQL to create a table with a composite primary key for use by the Django
++    # test suite.
++    create_test_table_with_composite_primary_key = None
++
+     # Does the backend support keyword parameters for cursor.callproc()?
+     supports_callproc_kwargs = False
+ 
+diff --git a/django/db/backends/mysql/features.py b/django/db/backends/mysql/features.py
+index 535a7174b7..5570ede203 100644
+--- a/django/db/backends/mysql/features.py
++++ b/django/db/backends/mysql/features.py
+@@ -44,6 +44,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+             SET V_I = P_I;
+         END;
+     """
++    create_test_table_with_composite_primary_key = """
++        CREATE TABLE test_table_composite_pk (
++            column_1 INTEGER NOT NULL,
++            column_2 INTEGER NOT NULL,
++            PRIMARY KEY(column_1, column_2)
++        )
++    """
+     # Neither MySQL nor MariaDB support partial indexes.
+     supports_partial_indexes = False
+     # COLLATE must be wrapped in parentheses because MySQL treats COLLATE as an
+diff --git a/django/db/backends/oracle/features.py b/django/db/backends/oracle/features.py
+index a21b8490c8..c9bcc84b32 100644
+--- a/django/db/backends/oracle/features.py
++++ b/django/db/backends/oracle/features.py
+@@ -60,6 +60,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+             V_I := P_I;
+         END;
+     """
++    create_test_table_with_composite_primary_key = """
++        CREATE TABLE test_table_composite_pk (
++            column_1 NUMBER(11) NOT NULL,
++            column_2 NUMBER(11) NOT NULL,
++            PRIMARY KEY (column_1, column_2)
++        )
++    """
+     supports_callproc_kwargs = True
+     supports_over_clause = True
+     supports_frame_range_fixed_distance = True
+diff --git a/django/db/backends/postgresql/features.py b/django/db/backends/postgresql/features.py
+index 74a65fdbd9..d410e56e69 100644
+--- a/django/db/backends/postgresql/features.py
++++ b/django/db/backends/postgresql/features.py
+@@ -52,6 +52,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+             V_I := P_I;
+         END;
+     $$ LANGUAGE plpgsql;"""
++    create_test_table_with_composite_primary_key = """
++        CREATE TABLE test_table_composite_pk (
++            column_1 INTEGER NOT NULL,
++            column_2 INTEGER NOT NULL,
++            PRIMARY KEY(column_1, column_2)
++        )
++    """
+     requires_casted_case_in_updates = True
+     supports_over_clause = True
+     supports_frame_exclusion = True
+diff --git a/django/db/backends/sqlite3/features.py b/django/db/backends/sqlite3/features.py
+index 1e995a87c0..88ec6767a0 100644
+--- a/django/db/backends/sqlite3/features.py
++++ b/django/db/backends/sqlite3/features.py
+@@ -1,5 +1,4 @@
+ import operator
+-import sqlite3
+ 
+ from django.db import transaction
+ from django.db.backends.base.features import BaseDatabaseFeatures
+@@ -14,6 +13,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     test_db_allows_multiple_connections = False
+     supports_unspecified_pk = True
+     supports_timezones = False
++    max_query_params = 999
+     supports_transactions = True
+     atomic_transactions = False
+     can_rollback_ddl = True
+@@ -53,6 +53,13 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         # Date/DateTime fields and timedeltas.
+         "expressions.tests.FTimeDeltaTests.test_mixed_comparisons1",
+     }
++    create_test_table_with_composite_primary_key = """
++        CREATE TABLE test_table_composite_pk (
++            column_1 INTEGER NOT NULL,
++            column_2 INTEGER NOT NULL,
++            PRIMARY KEY(column_1, column_2)
++        )
++    """
+     insert_test_table_with_defaults = 'INSERT INTO {} ("null") VALUES (1)'
+     supports_default_keyword_in_insert = False
+     supports_unlimited_charfield = True
+@@ -140,16 +147,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+             "SmallAutoField": "AutoField",
+         }
+ 
+-    @property
+-    def max_query_params(self):
+-        """
+-        SQLite has a variable limit per query. The limit can be changed using
+-        the SQLITE_MAX_VARIABLE_NUMBER compile-time option (which defaults to
+-        999 in versions < 3.32.0 or 32766 in newer versions) or lowered per
+-        connection at run-time with setlimit(SQLITE_LIMIT_VARIABLE_NUMBER, N).
+-        """
+-        return self.connection.connection.getlimit(sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER)
+-
+     @cached_property
+     def supports_json_field(self):
+         with self.connection.cursor() as cursor:
+diff --git a/django/db/backends/sqlite3/introspection.py b/django/db/backends/sqlite3/introspection.py
+index 0bbd6f4c59..e9252a6cb6 100644
+--- a/django/db/backends/sqlite3/introspection.py
++++ b/django/db/backends/sqlite3/introspection.py
+@@ -115,7 +115,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+                 ).fetchone()
+                 if has_json_constraint:
+                     json_columns.add(column)
+-        table_description = [
++        return [
+             FieldInfo(
+                 name,
+                 data_type,
+@@ -126,7 +126,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+                 not notnull,
+                 default,
+                 collations.get(name),
+-                bool(pk),
++                pk == 1,
+                 name in json_columns,
+             )
+             for cid, name, data_type, notnull, default, pk, hidden in table_info
+@@ -137,15 +137,6 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+                 3,  # Stored generated column.
+             ]
+         ]
+-        # If the primary key is composed of multiple columns they should not
+-        # be individually marked as pk.
+-        primary_key = [
+-            index for index, field_info in enumerate(table_description) if field_info.pk
+-        ]
+-        if len(primary_key) > 1:
+-            for index in primary_key:
+-                table_description[index] = table_description[index]._replace(pk=False)
+-        return table_description
+ 
+     def get_sequences(self, cursor, table_name, table_fields=()):
+         pk_col = self.get_primary_key_column(cursor, table_name)
+diff --git a/django/db/backends/sqlite3/operations.py b/django/db/backends/sqlite3/operations.py
+index 340bd28ef8..0ab853f766 100644
+--- a/django/db/backends/sqlite3/operations.py
++++ b/django/db/backends/sqlite3/operations.py
+@@ -30,8 +30,8 @@ class DatabaseOperations(BaseDatabaseOperations):
+ 
+     def bulk_batch_size(self, fields, objs):
+         """
+-        SQLite has a variable limit defined by SQLITE_LIMIT_VARIABLE_NUMBER
+-        (reflected in max_query_params).
++        SQLite has a compile-time default (SQLITE_LIMIT_VARIABLE_NUMBER) of
++        999 variables per query.
+ 
+         If there's only a single field to insert, the limit is 500
+         (SQLITE_MAX_COMPOUND_SELECT).
+diff --git a/django/db/migrations/state.py b/django/db/migrations/state.py
+index fb0b3093c1..92716aa5d6 100644
+--- a/django/db/migrations/state.py
++++ b/django/db/migrations/state.py
+@@ -1,5 +1,4 @@
+ import copy
+-import typing
+ from collections import defaultdict
+ from contextlib import contextmanager
+ from functools import partial
+@@ -970,7 +969,6 @@ class ModelState:
+             bases = tuple(
+                 (apps.get_model(base) if isinstance(base, str) else base)
+                 for base in self.bases
+-                if base != typing.Generic
+             )
+         except LookupError:
+             raise InvalidBasesError(
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index eaedd48748..51aadd935b 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -348,7 +348,7 @@ class ModelBase(type):
+                 new_class._meta.parents.update(base_parents)
+ 
+             # Inherit private fields (like GenericForeignKey) from the parent
+-            # class if they are not overridden.
++            # class
+             for field in base._meta.private_fields:
+                 if field.name in field_names:
+                     if not base._meta.abstract:
+@@ -361,10 +361,7 @@ class ModelBase(type):
+                                 base.__name__,
+                             )
+                         )
+-                elif (
+-                    field.name not in new_class.__dict__
+-                    and field.name not in inherited_attributes
+-                ):
++                else:
+                     field = copy.deepcopy(field)
+                     if not base._meta.abstract:
+                         field.mti_inherited = True
+@@ -756,12 +753,11 @@ class Model(AltersData, metaclass=ModelBase):
+ 
+         db_instance = db_instance_qs.get()
+         non_loaded_fields = db_instance.get_deferred_fields()
+-        for field in self._meta.fields:
++        for field in self._meta.concrete_fields:
+             if field.attname in non_loaded_fields:
+                 # This field wasn't refreshed - skip ahead.
+                 continue
+-            if field.concrete:
+-                setattr(self, field.attname, getattr(db_instance, field.attname))
++            setattr(self, field.attname, getattr(db_instance, field.attname))
+             # Clear or copy cached foreign keys.
+             if field.is_relation:
+                 if field.is_cached(db_instance):
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 663f8bade4..915acb629a 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1250,9 +1250,8 @@ class QuerySet(AltersData):
+                 new_order_by.append(col)
+         query.order_by = tuple(new_order_by)
+ 
+-        # Clear SELECT clause as all annotation references were inlined by
+-        # add_update_values() already.
+-        query.clear_select_clause()
++        # Clear any annotations so that they won't be present in subqueries.
++        query.annotations = {}
+         with transaction.mark_for_rollback_on_error(using=self.db):
+             rows = query.get_compiler(self.db).execute_sql(ROW_COUNT)
+         self._result_cache = None
+@@ -2078,9 +2077,7 @@ class RawQuerySet:
+         """Resolve the init field names and value positions."""
+         converter = connections[self.db].introspection.identifier_converter
+         model_init_fields = [
+-            field
+-            for column_name, field in self.model_fields.items()
+-            if column_name in self.columns
++            f for f in self.model._meta.fields if converter(f.column) in self.columns
+         ]
+         annotation_fields = [
+             (column, pos)
+@@ -2195,13 +2192,10 @@ class RawQuerySet:
+     def model_fields(self):
+         """A dict mapping column names to model field names."""
+         converter = connections[self.db].introspection.identifier_converter
+-        return {
+-            converter(field.column): field
+-            for field in self.model._meta.fields
+-            # Fields with None "column" should be ignored
+-            # (e.g. CompositePrimaryKey).
+-            if field.column
+-        }
++        model_fields = {}
++        for field in self.model._meta.fields:
++            model_fields[converter(field.column)] = field
++        return model_fields
+ 
+ 
+ class Prefetch:
+@@ -2678,11 +2672,7 @@ class RelatedPopulator:
+             )
+ 
+         self.model_cls = klass_info["model"]
+-        # A primary key must have all of its constituents not-NULL as
+-        # NULL != NULL and thus NULL cannot be referenced through a foreign
+-        # relationship. Therefore checking for a single member of the primary
+-        # key is enough to determine if the referenced object exists or not.
+-        self.pk_idx = self.init_list.index(self.model_cls._meta.pk_fields[0].attname)
++        self.pk_idx = self.init_list.index(self.model_cls._meta.pk.attname)
+         self.related_populators = get_related_populators(klass_info, select, self.db)
+         self.local_setter = klass_info["local_setter"]
+         self.remote_setter = klass_info["remote_setter"]
+diff --git a/django/dispatch/dispatcher.py b/django/dispatch/dispatcher.py
+index 4b962ce524..fe0e1fa599 100644
+--- a/django/dispatch/dispatcher.py
++++ b/django/dispatch/dispatcher.py
+@@ -28,10 +28,8 @@ class Signal:
+ 
+     Internal attributes:
+ 
+-        receivers:
+-            [((id(receiver), id(sender)), ref(receiver), ref(sender), is_async)]
+-        sender_receivers_cache:
+-            WeakKeyDictionary[sender, list[receiver]]
++        receivers
++            { receiverkey (id) : weakref(receiver) }
+     """
+ 
+     def __init__(self, use_caching=False):
+@@ -110,23 +108,12 @@ class Signal:
+                 ref = weakref.WeakMethod
+                 receiver_object = receiver.__self__
+             receiver = ref(receiver)
+-            weakref.finalize(receiver_object, self._flag_dead_receivers)
+-
+-        # Keep a weakref to sender if possible to ensure associated receivers
+-        # are cleared if it gets garbage collected. This ensures there is no
+-        # id(sender) collisions for distinct senders with non-overlapping
+-        # lifetimes.
+-        sender_ref = None
+-        if sender is not None:
+-            try:
+-                sender_ref = weakref.ref(sender, self._flag_dead_receivers)
+-            except TypeError:
+-                pass
++            weakref.finalize(receiver_object, self._remove_receiver)
+ 
+         with self.lock:
+             self._clear_dead_receivers()
+-            if not any(r_key == lookup_key for r_key, _, _, _ in self.receivers):
+-                self.receivers.append((lookup_key, receiver, sender_ref, is_async))
++            if not any(r_key == lookup_key for r_key, _, _ in self.receivers):
++                self.receivers.append((lookup_key, receiver, is_async))
+             self.sender_receivers_cache.clear()
+ 
+     def disconnect(self, receiver=None, sender=None, dispatch_uid=None):
+@@ -423,10 +410,7 @@ class Signal:
+             self.receivers = [
+                 r
+                 for r in self.receivers
+-                if (
+-                    not (isinstance(r[1], weakref.ReferenceType) and r[1]() is None)
+-                    and not (r[2] is not None and r[2]() is None)
+-                )
++                if not (isinstance(r[1], weakref.ReferenceType) and r[1]() is None)
+             ]
+ 
+     def _live_receivers(self, sender):
+@@ -448,14 +432,9 @@ class Signal:
+                 self._clear_dead_receivers()
+                 senderkey = _make_id(sender)
+                 receivers = []
+-                for (
+-                    (_receiverkey, r_senderkey),
+-                    receiver,
+-                    sender_ref,
+-                    is_async,
+-                ) in self.receivers:
++                for (_receiverkey, r_senderkey), receiver, is_async in self.receivers:
+                     if r_senderkey == NONE_ID or r_senderkey == senderkey:
+-                        receivers.append((receiver, sender_ref, is_async))
++                        receivers.append((receiver, is_async))
+                 if self.use_caching:
+                     if not receivers:
+                         self.sender_receivers_cache[sender] = NO_RECEIVERS
+@@ -464,25 +443,27 @@ class Signal:
+                         self.sender_receivers_cache[sender] = receivers
+         non_weak_sync_receivers = []
+         non_weak_async_receivers = []
+-        for receiver, sender_ref, is_async in receivers:
+-            # Skip if the receiver/sender is a dead weakref
++        for receiver, is_async in receivers:
+             if isinstance(receiver, weakref.ReferenceType):
++                # Dereference the weak reference.
+                 receiver = receiver()
+-                if receiver is None:
+-                    continue
+-            if sender_ref is not None and sender_ref() is None:
+-                continue
+-            if is_async:
+-                non_weak_async_receivers.append(receiver)
++                if receiver is not None:
++                    if is_async:
++                        non_weak_async_receivers.append(receiver)
++                    else:
++                        non_weak_sync_receivers.append(receiver)
+             else:
+-                non_weak_sync_receivers.append(receiver)
++                if is_async:
++                    non_weak_async_receivers.append(receiver)
++                else:
++                    non_weak_sync_receivers.append(receiver)
+         return non_weak_sync_receivers, non_weak_async_receivers
+ 
+-    def _flag_dead_receivers(self, reference=None):
++    def _remove_receiver(self, receiver=None):
+         # Mark that the self.receivers list has dead weakrefs. If so, we will
+         # clean those up in connect, disconnect and _live_receivers while
+         # holding self.lock. Note that doing the cleanup here isn't a good
+-        # idea, _flag_dead_receivers() will be called as side effect of garbage
++        # idea, _remove_receiver() will be called as side effect of garbage
+         # collection, and so the call can happen while we are already holding
+         # self.lock.
+         self._dead_receivers = True
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 13043835dd..3d3bbfd38a 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -322,25 +322,17 @@ class RoutePattern(CheckURLMixin):
+         self.name = name
+ 
+     def match(self, path):
+-        # Only use regex overhead if there are converters.
+-        if self.converters:
+-            if match := self.regex.search(path):
+-                # RoutePattern doesn't allow non-named groups so args are ignored.
+-                kwargs = match.groupdict()
+-                for key, value in kwargs.items():
+-                    converter = self.converters[key]
+-                    try:
+-                        kwargs[key] = converter.to_python(value)
+-                    except ValueError:
+-                        return None
+-                return path[match.end() :], (), kwargs
+-        # If this is an endpoint, the path should be exactly the same as the route.
+-        elif self._is_endpoint:
+-            if self._route == path:
+-                return "", (), {}
+-        # If this isn't an endpoint, the path should start with the route.
+-        elif path.startswith(self._route):
+-            return path.removeprefix(self._route), (), {}
++        match = self.regex.search(path)
++        if match:
++            # RoutePattern doesn't allow non-named groups so args are ignored.
++            kwargs = match.groupdict()
++            for key, value in kwargs.items():
++                converter = self.converters[key]
++                try:
++                    kwargs[key] = converter.to_python(value)
++                except ValueError:
++                    return None
++            return path[match.end() :], (), kwargs
+         return None
+ 
+     def check(self):
+diff --git a/django/utils/html.py b/django/utils/html.py
+index 56435eb7e2..8676ae3092 100644
+--- a/django/utils/html.py
++++ b/django/utils/html.py
+@@ -43,9 +43,6 @@ VOID_ELEMENTS = frozenset(
+ 
+ MAX_STRIP_TAGS_DEPTH = 50
+ 
+-# HTML tag that opens but has no closing ">" after 1k+ chars.
+-long_open_tag_without_closing_re = _lazy_re_compile(r"<[a-zA-Z][^>]{1000,}")
+-
+ 
+ @keep_lazy(SafeString)
+ def escape(text):
+@@ -211,9 +208,6 @@ def _strip_once(value):
+ def strip_tags(value):
+     """Return the given HTML with all tags stripped."""
+     value = str(value)
+-    for long_open_tag in long_open_tag_without_closing_re.finditer(value):
+-        if long_open_tag.group().count("<") >= MAX_STRIP_TAGS_DEPTH:
+-            raise SuspiciousOperation
+     # Note: in typical case this loop executes _strip_once twice (the second
+     # execution does not remove any more tags).
+     strip_tags_depth = 0
+diff --git a/django/utils/text.py b/django/utils/text.py
+index 26edde99e3..05b781b011 100644
+--- a/django/utils/text.py
++++ b/django/utils/text.py
+@@ -54,19 +54,10 @@ def wrap(text, width):
+         width=width,
+         break_long_words=False,
+         break_on_hyphens=False,
+-        replace_whitespace=False,
+     )
+     result = []
+-    for line in text.splitlines():
+-        wrapped = wrapper.wrap(line)
+-        if not wrapped:
+-            # If `line` contains only whitespaces that are dropped, restore it.
+-            result.append(line)
+-        else:
+-            result.extend(wrapped)
+-    if text.endswith("\n"):
+-        # If `text` ends with a newline, preserve it.
+-        result.append("")
++    for line in text.splitlines(True):
++        result.extend(wrapper.wrap(line))
+     return "\n".join(result)
+ 
+ 
+diff --git a/docs/internals/howto-release-django.txt b/docs/internals/howto-release-django.txt
+index 7b7fbc8517..88456bda08 100644
+--- a/docs/internals/howto-release-django.txt
++++ b/docs/internals/howto-release-django.txt
+@@ -83,7 +83,7 @@ permissions.
+     ``you@example.com`` is the email address associated with the key you want
+     to use.
+ 
+-* A clean Python virtual environment (Python 3.9+) to build artifacts, with
++* A clean Python virtual environment per Django version being released, with
+   these required Python packages installed:
+ 
+   .. code-block:: shell
+@@ -473,8 +473,10 @@ Building the artifacts
+ 
+     You can streamline some of the steps below using helper scripts from the Wiki:
+ 
+-    * `Release script
++    * `Release script for versions 5.1 and newer
+       <https://code.djangoproject.com/wiki/ReleaseScript>`_
++    * `Release script for versions 5.0 and older
++      <https://code.djangoproject.com/wiki/ReleaseScript5.0AndOlder>`_
+     * `Test new version script
+       <https://code.djangoproject.com/wiki/ReleaseTestNewVersion>`_
+ 
+diff --git a/docs/intro/tutorial01.txt b/docs/intro/tutorial01.txt
+index 1318c5aa08..0a766f9099 100644
+--- a/docs/intro/tutorial01.txt
++++ b/docs/intro/tutorial01.txt
+@@ -45,16 +45,21 @@ including database configuration, Django-specific options and
+ application-specific settings.
+ 
+ From the command line, ``cd`` into a directory where you'd like to store your
+-code and run the following command to bootstrap a new Django project:
++code and create a new directory named ``djangotutorial``. (This directory name
++doesn't matter to Django; you can rename it to anything you like.)
++
++.. console::
++
++   $ mkdir djangotutorial
++
++Then, run the following command to bootstrap a new Django project:
+ 
+ .. console::
+ 
+    $ django-admin startproject mysite djangotutorial
+ 
+-This will create a directory ``djangotutorial`` with a project called
+-``mysite`` inside. The directory name doesn't matter to Django; you can rename
+-it to anything you like. If it didn't work, see
+-:ref:`troubleshooting-django-admin`.
++This will create a project called ``mysite`` inside the ``djangotutorial``
++directory. If it didn't work, see :ref:`troubleshooting-django-admin`.
+ 
+ .. note::
+ 
+diff --git a/docs/ref/contrib/flatpages.txt b/docs/ref/contrib/flatpages.txt
+index 6329920de2..3d0aca9156 100644
+--- a/docs/ref/contrib/flatpages.txt
++++ b/docs/ref/contrib/flatpages.txt
+@@ -221,9 +221,14 @@ registering a custom ``ModelAdmin`` for ``FlatPage``::
+ Via the Python API
+ ------------------
+ 
+-Flatpages are represented by a standard
+-:doc:`Django model </topics/db/models>`, :class:`.FlatPage`. You can access
+-flatpage objects via the :doc:`Django database API </topics/db/queries>`.
++.. class:: FlatPage
++
++    Flatpages are represented by a standard
++    :doc:`Django model </topics/db/models>`,
++    which lives in :source:`django/contrib/flatpages/models.py`. You can access
++    flatpage objects via the :doc:`Django database API </topics/db/queries>`.
++
++.. currentmodule:: django.contrib.flatpages
+ 
+ .. admonition:: Check for duplicate flatpage URLs.
+ 
+@@ -233,71 +238,6 @@ flatpage objects via the :doc:`Django database API </topics/db/queries>`.
+     ``django.contrib.flatpages.forms.FlatpageForm`` and used in your own
+     views.
+ 
+-.. currentmodule:: django.contrib.flatpages
+-
+-``FlatPage`` model
+-==================
+-
+-.. class:: models.FlatPage
+-
+-Fields
+-------
+-
+-:class:`~django.contrib.flatpages.models.FlatPage` objects have the following
+-fields:
+-
+-.. class:: models.FlatPage
+-    :noindex:
+-
+-    .. attribute:: url
+-
+-        Required. 100 characters or fewer. Indexed for faster lookups.
+-
+-    .. attribute:: title
+-
+-        Required. 200 characters or fewer.
+-
+-    .. attribute:: content
+-
+-        Optional (:attr:`blank=True <django.db.models.Field.blank>`).
+-        :class:`~django.db.models.TextField` that typically, contains the HTML
+-        content of the page.
+-
+-    .. attribute:: enable_comments
+-
+-        Boolean. This field is not used by :mod:`~django.contrib.flatpages` by
+-        default and does not appear in the admin interface. Please see
+-        :ref:`flatpages admin interface section <flatpages-admin>` for a
+-        detailed explanation.
+-
+-    .. attribute:: template_name
+-
+-        Optional (:attr:`blank=True <django.db.models.Field.blank>`). 70
+-        characters or fewer. Specifies the template used to render the page.
+-        Defaults to :file:`flatpages/default.html` if not provided.
+-
+-    .. attribute: registration_required
+-
+-        Boolean. When ``True``, restricts the page access to logged-in users
+-        only.
+-
+-    .. attribute:: sites
+-
+-        Many-to-many relationship to
+-        :class:`~django.contrib.sites.models.Site`, which determines the
+-        :doc:`sites </ref/contrib/sites>` the flatpage is available on.
+-
+-Methods
+--------
+-
+-.. class:: models.FlatPage
+-    :noindex:
+-
+-    .. method:: get_absolute_url()
+-
+-        Returns the relative URL path of the page based on the
+-        :attr:`~django.contrib.flatpages.models.FlatPage.url` attribute.
+-
+ Flatpage templates
+ ==================
+ 
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index b5479a9f33..e5ab0067fe 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -1139,6 +1139,19 @@ alternatively set ``"pool"`` to be a dict::
+ 
+ .. _`create_pool()`: https://python-oracledb.readthedocs.io/en/latest/user_guide/connection_handling.html#connection-pooling
+ 
++Threaded option
++---------------
++
++If you plan to run Django in a multithreaded environment (e.g. Apache using the
++default MPM module on any modern operating system), then you **must** set
++the ``threaded`` option of your Oracle database configuration to ``True``::
++
++    "OPTIONS": {
++        "threaded": True,
++    }
++
++Failure to do this may result in crashes and other odd behavior.
++
+ INSERT ... RETURNING INTO
+ -------------------------
+ 
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index a1603c9e84..74413b78f9 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -1266,13 +1266,9 @@ By default, :source:`the new directory <django/conf/app_template>` contains a
+ ``models.py`` file and other app template files. If only the app name is given,
+ the app directory will be created in the current working directory.
+ 
+-If the optional destination is provided, Django will use that name instead. If
+-the directory with the given name doesn't exist, it will be created. You can
+-use '.' to denote the current working directory.
+-
+-.. versionchanged:: 6.0
+-
+-    Automatic creation of the destination directory was added.
++If the optional destination is provided, Django will use that existing
++directory rather than creating a new one. You can use '.' to denote the current
++working directory.
+ 
+ For example:
+ 
+@@ -1382,14 +1378,9 @@ If only the project name is given, both the project directory and project
+ package will be named ``<projectname>`` and the project directory
+ will be created in the current working directory.
+ 
+-If the optional destination is provided, Django will use that name as the
+-project directory, and create ``manage.py`` and the project package within it.
+-If the directory with the given name doesn't exist, it will be created. Use '.'
+-to denote the current working directory.
+-
+-.. versionchanged:: 6.0
+-
+-    Automatic creation of the destination directory was added.
++If the optional destination is provided, Django will use that existing
++directory as the project directory, and create ``manage.py`` and the project
++package within it. Use '.' to denote the current working directory.
+ 
+ For example:
+ 
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 845a2fb515..169d791c3d 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -2041,42 +2041,6 @@ that control how the relationship functions.
+         prefer Django not to create a backwards relation, set ``related_name``
+         to ``'+'``.
+ 
+-    .. admonition:: Foreign key order in intermediary models
+-
+-        When defining an asymmetric many-to-many relationship from a model to
+-        itself using an intermediary model without defining
+-        :attr:`through_fields`, the first foreign key in the intermediary model
+-        will be treated as representing the source side of the
+-        ``ManyToManyField``, and the second as the target side. For example::
+-
+-            from django.db import models
+-
+-
+-            class Manufacturer(models.Model):
+-                name = models.CharField(max_length=255)
+-                clients = models.ManyToManyField(
+-                    "self", symmetrical=False, related_name="suppliers", through="Supply"
+-                )
+-
+-
+-            class Supply(models.Model):
+-                supplier = models.ForeignKey(
+-                    Manufacturer, models.CASCADE, related_name="supplies_given"
+-                )
+-                client = models.ForeignKey(
+-                    Manufacturer, models.CASCADE, related_name="supplies_received"
+-                )
+-                product = models.CharField(max_length=255)
+-
+-        Here, the ``Manufacturer`` model defines the many-to-many relationship
+-        with ``clients`` in its role as a supplier. Therefore, the ``supplier``
+-        foreign key (the source) must come before the ``client`` foreign key
+-        (the target) in the intermediary ``Supply`` model.
+-
+-        Specifying :attr:`through_fields=("supplier", "client")
+-        <.ManyToManyField.through_fields>` on the ``ManyToManyField`` makes the
+-        order of foreign keys on the ``through`` model irrelevant.
+-
+     If you don't specify an explicit ``through`` model, there is still an
+     implicit ``through`` model class you can use to directly access the table
+     created to hold the association. It has three fields to link the models, a
+diff --git a/docs/ref/request-response.txt b/docs/ref/request-response.txt
+index 632e222998..9846a3a4b5 100644
+--- a/docs/ref/request-response.txt
++++ b/docs/ref/request-response.txt
+@@ -351,14 +351,14 @@ Methods
+ 
+     Returns the ``path``, plus an appended query string, if applicable.
+ 
+-    Example: ``"/music/bands/the_beatles/?print=true"``
++    Example: ``"/minfo/music/bands/the_beatles/?print=true"``
+ 
+ .. method:: HttpRequest.get_full_path_info()
+ 
+     Like :meth:`get_full_path`, but uses :attr:`path_info` instead of
+     :attr:`path`.
+ 
+-    Example: ``"/minfo/music/bands/the_beatles/?print=true"``
++    Example: ``"/music/bands/the_beatles/?print=true"``
+ 
+ .. method:: HttpRequest.build_absolute_uri(location=None)
+ 
+diff --git a/docs/releases/4.2.21.txt b/docs/releases/4.2.21.txt
+index fa59deff06..36e24df12f 100644
+--- a/docs/releases/4.2.21.txt
++++ b/docs/releases/4.2.21.txt
+@@ -2,26 +2,9 @@
+ Django 4.2.21 release notes
+ ===========================
+ 
+-*May 7, 2025*
++*Expected May 7, 2025*
+ 
+-Django 4.2.21 fixes a security issue with severity "moderate", a data loss bug,
+-and a regression in 4.2.20.
+-
+-This release was built using an upgraded :pypi:`setuptools`, producing
+-filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
+-warning about non-compliant distribution filenames. This change only affects
+-the Django packaging process and does not impact Django's behavior.
+-
+-CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+-=================================================================
+-
+-:func:`~django.utils.html.strip_tags` would be slow to evaluate certain inputs
+-containing large sequences of incomplete HTML tags. This function is used to
+-implement the :tfilter:`striptags` template filter, which was thus also
+-vulnerable.
+-
+-:func:`~django.utils.html.strip_tags` now raises a :exc:`.SuspiciousOperation`
+-exception if it encounters an unusually large number of unclosed opening tags.
++Django 4.2.21 fixes a data loss bug in 4.2.20.
+ 
+ Bugfixes
+ ========
+@@ -30,8 +13,3 @@ Bugfixes
+   ``allow_overwrite=True``, where leftover content from a previously larger
+   file could remain after overwriting with a smaller one due to lack of
+   truncation (:ticket:`36298`).
+-
+-* Fixed a regression in Django 4.2.20, introduced when fixing
+-  :cve:`2025-26699`, where the :tfilter:`wordwrap` template filter did not
+-  preserve empty lines between paragraphs after wrapping text
+-  (:ticket:`36341`).
+diff --git a/docs/releases/5.1.9.txt b/docs/releases/5.1.9.txt
+index c6bec34f50..6847aa9a2c 100644
+--- a/docs/releases/5.1.9.txt
++++ b/docs/releases/5.1.9.txt
+@@ -2,26 +2,9 @@
+ Django 5.1.9 release notes
+ ==========================
+ 
+-*May 7, 2025*
++*Expected May 7, 2025*
+ 
+-Django 5.1.9 fixes a security issue with severity "moderate", a data loss bug,
+-and a regression in 5.1.8.
+-
+-This release was built using an upgraded :pypi:`setuptools`, producing
+-filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
+-warning about non-compliant distribution filenames. This change only affects
+-the Django packaging process and does not impact Django's behavior.
+-
+-CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+-=================================================================
+-
+-:func:`~django.utils.html.strip_tags` would be slow to evaluate certain inputs
+-containing large sequences of incomplete HTML tags. This function is used to
+-implement the :tfilter:`striptags` template filter, which was thus also
+-vulnerable.
+-
+-:func:`~django.utils.html.strip_tags` now raises a :exc:`.SuspiciousOperation`
+-exception if it encounters an unusually large number of unclosed opening tags.
++Django 5.1.9 fixes a data loss bug in 5.1.8.
+ 
+ Bugfixes
+ ========
+@@ -30,7 +13,3 @@ Bugfixes
+   ``allow_overwrite=True``, where leftover content from a previously larger
+   file could remain after overwriting with a smaller one due to lack of
+   truncation (:ticket:`36298`).
+-
+-* Fixed a regression in Django 5.1.8, introduced when fixing :cve:`2025-26699`,
+-  where the :tfilter:`wordwrap` template filter did not preserve empty lines
+-  between paragraphs after wrapping text (:ticket:`36341`).
+diff --git a/docs/releases/5.2.1.txt b/docs/releases/5.2.1.txt
+index 1723de22f3..81fb750847 100644
+--- a/docs/releases/5.2.1.txt
++++ b/docs/releases/5.2.1.txt
+@@ -2,26 +2,9 @@
+ Django 5.2.1 release notes
+ ==========================
+ 
+-*May 7, 2025*
++*Expected May 7, 2025*
+ 
+-Django 5.2.1 fixes a security issue with severity "moderate" and several bugs
+-in 5.2.
+-
+-This release was built using an upgraded :pypi:`setuptools`, producing
+-filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
+-warning about non-compliant distribution filenames. This change only affects
+-the Django packaging process and does not impact Django's behavior.
+-
+-CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+-=================================================================
+-
+-:func:`~django.utils.html.strip_tags` would be slow to evaluate certain inputs
+-containing large sequences of incomplete HTML tags. This function is used to
+-implement the :tfilter:`striptags` template filter, which was thus also
+-vulnerable.
+-
+-:func:`~django.utils.html.strip_tags` now raises a :exc:`.SuspiciousOperation`
+-exception if it encounters an unusually large number of unclosed opening tags.
++Django 5.2.1 fixes several bugs in 5.2.
+ 
+ Bugfixes
+ ========
+@@ -57,26 +40,3 @@ Bugfixes
+ * Fixed a regression in Django 5.2 where the password validation error message
+   from ``MinimumLengthValidator`` was not translated when using non-English
+   locales (:ticket:`36314`).
+-
+-* Fixed a regression in Django 5.2 that caused the ``object-tools`` block to be
+-  rendered twice when using custom admin templates with overridden blocks due
+-  to changes in the base admin page block structure (:ticket:`36331`).
+-
+-* Fixed a regression in Django 5.2, introduced when fixing :cve:`2025-26699`,
+-  where the :tfilter:`wordwrap` template filter did not preserve empty lines
+-  between paragraphs after wrapping text (:ticket:`36341`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when serializing email
+-  alternatives or attachments due to named tuple mismatches (:ticket:`36309`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when using ``update()``
+-  on a ``QuerySet`` filtered against a related model and including references
+-  to annotations through ``values()`` (:ticket:`36360`).
+-
+-* Fixed a bug in Django 5.2 that caused composite primary key introspection to
+-  wrongly identify ``IntegerField`` as ``AutoField`` on SQLite
+-  (:ticket:`36358`).
+-
+-* Fixed a bug in Django 5.2 that caused a redundant ``unique_together``
+-  constraint to be generated for composite primary keys when using
+-  :djadmin:`inspectdb` (:ticket:`36357`).
+diff --git a/docs/releases/5.2.2.txt b/docs/releases/5.2.2.txt
+deleted file mode 100644
+index 1af581e60c..0000000000
+--- a/docs/releases/5.2.2.txt
++++ /dev/null
+@@ -1,13 +0,0 @@
+-==========================
+-Django 5.2.2 release notes
+-==========================
+-
+-*Expected June 4, 2025*
+-
+-Django 5.2.2 fixes several bugs in 5.2.1.
+-
+-Bugfixes
+-========
+-
+-* Fixed a crash when using ``select_related`` against a ``ForeignObject``
+-  originating from a model with a ``CompositePrimaryKey`` (:ticket:`36373`).
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 341da6fd68..4b9ad92e92 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -170,8 +170,7 @@ Logging
+ Management Commands
+ ~~~~~~~~~~~~~~~~~~~
+ 
+-* The :djadmin:`startproject` and :djadmin:`startapp` commands now create the
+-  custom target directory if it doesn't exist.
++* ...
+ 
+ Migrations
+ ~~~~~~~~~~
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 3580cd84d1..7b88a42d2b 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.2.2
+    5.2.1
+    5.2
+ 
+diff --git a/docs/releases/security.txt b/docs/releases/security.txt
+index 05444b929c..1f7d2542ff 100644
+--- a/docs/releases/security.txt
++++ b/docs/releases/security.txt
+@@ -36,17 +36,6 @@ Issues under Django's security process
+ All security issues have been handled under versions of Django's security
+ process. These are listed below.
+ 
+-May 7, 2025 - :cve:`2025-32873`
+--------------------------------
+-
+-Denial-of-service possibility in ``strip_tags()``.
+-`Full description
+-<https://www.djangoproject.com/weblog/2025/may/07/security-releases/>`__
+-
+-* Django 5.2 :commit:`(patch) <c9731dc656e533187b021b4d81f8293d6c943a43>`
+-* Django 5.1 :commit:`(patch) <0b42f6a528df966729b24ecaaed67f85e5edc3dc>`
+-* Django 4.2 :commit:`(patch) <9cd8028f3e38dca8e51c1388f474eecbe7d6ca3c>`
+-
+ April 2, 2025 - :cve:`2025-27556`
+ ---------------------------------
+ 
+diff --git a/docs/topics/db/managers.txt b/docs/topics/db/managers.txt
+index 1cd3ba962f..3a7a635e49 100644
+--- a/docs/topics/db/managers.txt
++++ b/docs/topics/db/managers.txt
+@@ -197,7 +197,7 @@ Using managers for related object access
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+ By default, Django uses an instance of the ``Model._base_manager`` manager
+-class when accessing related objects (e.g. ``choice.question``), not the
++class when accessing related objects (i.e. ``choice.question``), not the
+ ``_default_manager`` on the related object. This is because Django needs to be
+ able to retrieve the related object, even if it would otherwise be filtered out
+ (and hence be inaccessible) by the default manager.
+diff --git a/docs/topics/db/models.txt b/docs/topics/db/models.txt
+index 14233cbefd..98fb149b98 100644
+--- a/docs/topics/db/models.txt
++++ b/docs/topics/db/models.txt
+@@ -533,12 +533,9 @@ There are a few restrictions on the intermediate model:
+ * For a model which has a many-to-many relationship to itself through an
+   intermediary model, two foreign keys to the same model are permitted, but
+   they will be treated as the two (different) sides of the many-to-many
+-  relationship. If :attr:`~.ManyToManyField.through_fields` is not specified,
+-  the first foreign key will be taken to represent the source side of the
+-  ``ManyToManyField``, while the second will be taken to represent the target
+-  side. If there are *more* than two foreign keys though, you must specify
+-  :attr:`~.ManyToManyField.through_fields` to explicitly indicate which foreign
+-  keys to use, otherwise a validation error will be raised.
++  relationship. If there are *more* than two foreign keys though, you
++  must also specify ``through_fields`` as above, or a validation error
++  will be raised.
+ 
+ Now that you have set up your :class:`~django.db.models.ManyToManyField` to use
+ your intermediary model (``Membership``, in this case), you're ready to start
+diff --git a/tests/admin_checks/tests.py b/tests/admin_checks/tests.py
+index fc87260c9c..6ca5d6d925 100644
+--- a/tests/admin_checks/tests.py
++++ b/tests/admin_checks/tests.py
+@@ -479,7 +479,6 @@ class SystemChecksTestCase(SimpleTestCase):
+         expected = [
+             checks.Error(
+                 "The value of 'exclude' contains duplicate field(s).",
+-                hint="Remove duplicates of 'name'.",
+                 obj=ExcludedFields2,
+                 id="admin.E015",
+             )
+@@ -971,7 +970,6 @@ class SystemChecksTestCase(SimpleTestCase):
+         expected = [
+             checks.Error(
+                 "The value of 'fields' contains duplicate field(s).",
+-                hint="Remove duplicates of 'state'.",
+                 obj=MyModelAdmin,
+                 id="admin.E006",
+             )
+@@ -988,38 +986,12 @@ class SystemChecksTestCase(SimpleTestCase):
+         expected = [
+             checks.Error(
+                 "There are duplicate field(s) in 'fieldsets[0][1]'.",
+-                hint="Remove duplicates of 'title', 'album'.",
+                 obj=MyModelAdmin,
+                 id="admin.E012",
+             )
+         ]
+         self.assertEqual(errors, expected)
+ 
+-    def test_check_multiple_duplicates_across_fieldsets(self):
+-        class MyModelAdmin(admin.ModelAdmin):
+-            fieldsets = [
+-                ("Header 1", {"fields": ["title", "album"]}),
+-                ("Header 2", {"fields": ["album", "name"]}),
+-                ("Header 3", {"fields": ["name", "other", "title"]}),
+-            ]
+-
+-        errors = MyModelAdmin(Song, AdminSite()).check()
+-        expected = [
+-            checks.Error(
+-                "There are duplicate field(s) in 'fieldsets[1][1]'.",
+-                hint="Remove duplicates of 'album'.",
+-                obj=MyModelAdmin,
+-                id="admin.E012",
+-            ),
+-            checks.Error(
+-                "There are duplicate field(s) in 'fieldsets[2][1]'.",
+-                hint="Remove duplicates of 'title', 'name'.",
+-                obj=MyModelAdmin,
+-                id="admin.E012",
+-            ),
+-        ]
+-        self.assertEqual(errors, expected)
+-
+     def test_list_filter_works_on_through_field_even_when_apps_not_ready(self):
+         """
+         Ensure list_filter can access reverse fields even when the app registry
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index aad05220ed..e4900eefd5 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -1594,7 +1594,6 @@ class ManageRunserver(SimpleTestCase):
+         call_command(self.cmd, addrport="7000")
+         self.assertServerSettings("127.0.0.1", "7000")
+ 
+-    @mock.patch.dict(os.environ, {"DJANGO_RUNSERVER_HIDE_WARNING": "anything-but-true"})
+     def test_zero_ip_addr(self):
+         self.cmd.addr = "0"
+         self.cmd._raw_ipv6 = False
+@@ -1613,7 +1612,6 @@ class ManageRunserver(SimpleTestCase):
+             self.output.getvalue(),
+         )
+ 
+-    @mock.patch.dict(os.environ, {"DJANGO_RUNSERVER_HIDE_WARNING": "anything-but-true"})
+     def test_on_bind(self):
+         self.cmd.addr = "127.0.0.1"
+         self.cmd._raw_ipv6 = False
+@@ -2845,7 +2843,8 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+ 
+     def test_custom_project_destination_missing(self):
+         """
+-        Create the directory when the provided destination directory doesn't exist.
++        Make sure an exception is raised when the provided
++        destination directory doesn't exist
+         """
+         template_path = os.path.join(custom_templates_dir, "project_template")
+         args = [
+@@ -2858,8 +2857,12 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         testproject_dir = os.path.join(self.test_dir, "project_dir2")
+         out, err = self.run_django_admin(args)
+         self.assertNoOutput(out)
+-        self.assertNoOutput(err)
+-        self.assertTrue(os.path.exists(testproject_dir))
++        self.assertOutput(
++            err,
++            "Destination directory '%s' does not exist, please create it first."
++            % testproject_dir,
++        )
++        self.assertFalse(os.path.exists(testproject_dir))
+ 
+     def test_custom_project_template_with_non_ascii_templates(self):
+         """
+@@ -3096,66 +3099,6 @@ class StartApp(AdminScriptTestCase):
+                 content,
+             )
+ 
+-    def test_creates_directory_when_custom_app_destination_missing(self):
+-        args = [
+-            "startapp",
+-            "my_app",
+-            "my_app",
+-        ]
+-        testapp_dir = os.path.join(self.test_dir, "my_app")
+-        out, err = self.run_django_admin(args)
+-        self.assertNoOutput(out)
+-        self.assertNoOutput(err)
+-        self.assertTrue(os.path.exists(testapp_dir))
+-
+-    def test_custom_app_destination_missing_with_nested_subdirectory(self):
+-        args = [
+-            "startapp",
+-            "my_app",
+-            "apps/my_app",
+-        ]
+-        testapp_dir = os.path.join(self.test_dir, "apps", "my_app")
+-        out, err = self.run_django_admin(args)
+-        self.assertNoOutput(out)
+-        self.assertNoOutput(err)
+-        self.assertTrue(os.path.exists(testapp_dir))
+-
+-    def test_custom_name_with_app_within_other_app(self):
+-        parent_app_dir = os.path.join(self.test_dir, "parent")
+-        self.run_django_admin(["startapp", "parent"])
+-        self.assertTrue(os.path.exists(parent_app_dir))
+-
+-        nested_args = ["startapp", "child", "parent/child"]
+-        child_app_dir = os.path.join(self.test_dir, "parent", "child")
+-        out, err = self.run_django_admin(nested_args)
+-        self.assertNoOutput(out)
+-        self.assertNoOutput(err)
+-        self.assertTrue(os.path.exists(child_app_dir))
+-
+-    @unittest.skipIf(
+-        sys.platform == "win32",
+-        "Windows only partially supports umasks and chmod.",
+-    )
+-    def test_custom_app_directory_creation_error_handling(self):
+-        """The error is displayed to the user in case of OSError."""
+-        args = [
+-            "startapp",
+-            "my_app",
+-            "project_dir/my_app",
+-        ]
+-        # Create a read-only parent directory.
+-        os.makedirs(
+-            os.path.join(self.test_dir, "project_dir"), exist_ok=True, mode=0o200
+-        )
+-        testapp_dir = os.path.join(self.test_dir, "project_dir", "my_app")
+-        out, err = self.run_django_admin(args)
+-        self.assertNoOutput(out)
+-        self.assertOutput(
+-            err,
+-            "Permission denied",
+-        )
+-        self.assertFalse(os.path.exists(testapp_dir))
+-
+ 
+ class DiffSettings(AdminScriptTestCase):
+     """Tests for diffsettings management command."""
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index 13af96c004..637f258ec0 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -69,7 +69,6 @@ from .models import (
+     Collector,
+     Color,
+     ComplexSortedPerson,
+-    Country,
+     CoverLetter,
+     CustomArticle,
+     CyclicOne,
+@@ -126,6 +125,7 @@ from .models import (
+     Song,
+     State,
+     Story,
++    Subscriber,
+     SuperSecretHideout,
+     SuperVillain,
+     Telegram,
+@@ -6699,12 +6699,11 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.wait_until(lambda d: len(d.window_handles) == 1, 1)
+         self.selenium.switch_to.window(self.selenium.window_handles[0])
+ 
+-        argentina = Country.objects.get(name="Argentina")
+         self.assertHTMLEqual(
+             _get_HTML_inside_element_by_id(born_country_select_id),
+-            f"""
++            """
+             <option value="" selected="">---------</option>
+-            <option value="{argentina.pk}" selected="">Argentina</option>
++            <option value="1" selected="">Argentina</option>
+             """,
+         )
+         # Argentina isn't added to the living_country select nor selected by
+@@ -6738,13 +6737,12 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.wait_until(lambda d: len(d.window_handles) == 1, 1)
+         self.selenium.switch_to.window(self.selenium.window_handles[0])
+ 
+-        spain = Country.objects.get(name="Spain")
+         self.assertHTMLEqual(
+             _get_HTML_inside_element_by_id(born_country_select_id),
+-            f"""
++            """
+             <option value="" selected="">---------</option>
+-            <option value="{argentina.pk}" selected="">Argentina</option>
+-            <option value="{spain.pk}">Spain</option>
++            <option value="1" selected="">Argentina</option>
++            <option value="2">Spain</option>
+             """,
+         )
+ 
+@@ -6781,13 +6779,12 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.wait_until(lambda d: len(d.window_handles) == 1, 1)
+         self.selenium.switch_to.window(self.selenium.window_handles[0])
+ 
+-        italy = spain
+         self.assertHTMLEqual(
+             _get_HTML_inside_element_by_id(born_country_select_id),
+-            f"""
++            """
+             <option value="" selected="">---------</option>
+-            <option value="{argentina.pk}" selected="">Argentina</option>
+-            <option value="{italy.pk}">Italy</option>
++            <option value="1" selected="">Argentina</option>
++            <option value="2">Italy</option>
+             """,
+         )
+         # Italy is added to the living_country select and it's also selected by
+@@ -6873,6 +6870,24 @@ class SeleniumTests(AdminSeleniumTestCase):
+         name_input_value = name_input.get_attribute("value")
+         self.assertEqual(name_input_value, "Test section 1")
+ 
++    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++    def test_long_object_str_on_change_view(self):
++        from selenium.webdriver.common.by import By
++
++        self.admin_login(
++            username="super", password="secret", login_url=reverse("admin:index")
++        )
++        s = Subscriber.objects.create(name="a " * 40, email="b " * 80)
++        self.selenium.get(
++            self.live_server_url
++            + reverse("admin:admin_views_subscriber_change", args=(s.pk,))
++        )
++        object_tools = self.selenium.find_elements(
++            By.CSS_SELECTOR, "div#content ul.object-tools li"
++        )
++        self.assertGreater(len(object_tools), 0)
++        self.take_screenshot("not-overwrap")
++
+ 
+ @override_settings(ROOT_URLCONF="admin_views.urls")
+ class ReadonlyTest(AdminFieldExtractionMixin, TestCase):
+diff --git a/tests/admin_widgets/tests.py b/tests/admin_widgets/tests.py
+index bd2dd10cc4..efff4e47d7 100644
+--- a/tests/admin_widgets/tests.py
++++ b/tests/admin_widgets/tests.py
+@@ -1740,8 +1740,8 @@ class HorizontalVerticalFilterSeleniumTests(AdminWidgetSeleniumTestCase):
+ class AdminRawIdWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+     def setUp(self):
+         super().setUp()
+-        self.blues = Band.objects.create(name="Bogey Blues")
+-        self.potatoes = Band.objects.create(name="Green Potatoes")
++        Band.objects.create(id=42, name="Bogey Blues")
++        Band.objects.create(id=98, name="Green Potatoes")
+ 
+     @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
+     def test_ForeignKey(self):
+@@ -1763,23 +1763,23 @@ class AdminRawIdWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+         self.selenium.find_element(By.ID, "lookup_id_main_band").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Bogey Blues")
+-        self.assertIn(f"/band/{self.blues.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/42/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the selected band's id
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value("#id_main_band", str(self.blues.pk))
++        self.wait_for_value("#id_main_band", "42")
+ 
+         # Reopen the popup window and click on another band
+         self.selenium.find_element(By.ID, "lookup_id_main_band").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Green Potatoes")
+-        self.assertIn(f"/band/{self.potatoes.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/98/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the other selected band's id
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value("#id_main_band", str(self.potatoes.pk))
++        self.wait_for_value("#id_main_band", "98")
+ 
+     def test_many_to_many(self):
+         from selenium.webdriver.common.by import By
+@@ -1810,25 +1810,23 @@ class AdminRawIdWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+         self.selenium.find_element(By.ID, "lookup_id_supporting_bands").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Bogey Blues")
+-        self.assertIn(f"/band/{self.blues.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/42/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the selected band's id
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value("#id_supporting_bands", str(self.blues.pk))
++        self.wait_for_value("#id_supporting_bands", "42")
+ 
+         # Reopen the popup window and click on another band
+         self.selenium.find_element(By.ID, "lookup_id_supporting_bands").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Green Potatoes")
+-        self.assertIn(f"/band/{self.potatoes.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/98/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the two selected bands' ids
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value(
+-            "#id_supporting_bands", f"{self.blues.pk},{self.potatoes.pk}"
+-        )
++        self.wait_for_value("#id_supporting_bands", "42,98")
+ 
+ 
+ class RelatedFieldWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+diff --git a/tests/aggregation/models.py b/tests/aggregation/models.py
+index 6eed9b22fb..9f0997b014 100644
+--- a/tests/aggregation/models.py
++++ b/tests/aggregation/models.py
+@@ -47,6 +47,3 @@ class Store(models.Model):
+ 
+ class Employee(models.Model):
+     work_day_preferences = models.JSONField()
+-
+-    class Meta:
+-        required_db_features = {"supports_json_field"}
+diff --git a/tests/asgi/tests.py b/tests/asgi/tests.py
+index 94ec5dc560..0b1d3cd608 100644
+--- a/tests/asgi/tests.py
++++ b/tests/asgi/tests.py
+@@ -1,10 +1,8 @@
+ import asyncio
+ import sys
+-import tempfile
+ import threading
+ import time
+ from pathlib import Path
+-from unittest.mock import patch
+ 
+ from asgiref.sync import sync_to_async
+ from asgiref.testing import ApplicationCommunicator
+@@ -661,64 +659,3 @@ class ASGITest(SimpleTestCase):
+         # 'last\n' isn't sent.
+         with self.assertRaises(asyncio.TimeoutError):
+             await communicator.receive_output(timeout=0.2)
+-
+-    async def test_read_body_thread(self):
+-        """Write runs on correct thread depending on rollover."""
+-        handler = ASGIHandler()
+-        loop_thread = threading.current_thread()
+-
+-        called_threads = []
+-
+-        def write_wrapper(data):
+-            called_threads.append(threading.current_thread())
+-            return original_write(data)
+-
+-        # In-memory write (no rollover expected).
+-        in_memory_chunks = [
+-            {"type": "http.request", "body": b"small", "more_body": False}
+-        ]
+-
+-        async def receive():
+-            return in_memory_chunks.pop(0)
+-
+-        with tempfile.SpooledTemporaryFile(max_size=1024, mode="w+b") as temp_file:
+-            original_write = temp_file.write
+-            with (
+-                patch(
+-                    "django.core.handlers.asgi.tempfile.SpooledTemporaryFile",
+-                    return_value=temp_file,
+-                ),
+-                patch.object(temp_file, "write", side_effect=write_wrapper),
+-            ):
+-                await handler.read_body(receive)
+-        # Write was called in the event loop thread.
+-        self.assertIn(loop_thread, called_threads)
+-
+-        # Clear thread log before next test.
+-        called_threads.clear()
+-
+-        # Rollover to disk (write should occur in a threadpool thread).
+-        rolled_chunks = [
+-            {"type": "http.request", "body": b"A" * 16, "more_body": True},
+-            {"type": "http.request", "body": b"B" * 16, "more_body": False},
+-        ]
+-
+-        async def receive_rolled():
+-            return rolled_chunks.pop(0)
+-
+-        with (
+-            override_settings(FILE_UPLOAD_MAX_MEMORY_SIZE=10),
+-            tempfile.SpooledTemporaryFile(max_size=10, mode="w+b") as temp_file,
+-        ):
+-            original_write = temp_file.write
+-            # roll_over force in handlers.
+-            with (
+-                patch(
+-                    "django.core.handlers.asgi.tempfile.SpooledTemporaryFile",
+-                    return_value=temp_file,
+-                ),
+-                patch.object(temp_file, "write", side_effect=write_wrapper),
+-            ):
+-                await handler.read_body(receive_rolled)
+-        # The second write should have rolled over to disk.
+-        self.assertTrue(any(t != loop_thread for t in called_threads))
+diff --git a/tests/backends/sqlite/test_features.py b/tests/backends/sqlite/test_features.py
+index 95e060fbcc..5bc891f5ee 100644
+--- a/tests/backends/sqlite/test_features.py
++++ b/tests/backends/sqlite/test_features.py
+@@ -1,4 +1,3 @@
+-import sqlite3
+ from unittest import mock, skipUnless
+ 
+ from django.db import OperationalError, connection
+@@ -18,14 +17,3 @@ class FeaturesTests(TestCase):
+         ):
+             with self.assertRaisesMessage(OperationalError, msg):
+                 connection.features.supports_json_field
+-
+-    def test_max_query_params_respects_variable_limit(self):
+-        limit_name = sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER
+-        current_limit = connection.features.max_query_params
+-        new_limit = min(42, current_limit)
+-        try:
+-            connection.connection.setlimit(limit_name, new_limit)
+-            self.assertEqual(connection.features.max_query_params, new_limit)
+-        finally:
+-            connection.connection.setlimit(limit_name, current_limit)
+-        self.assertEqual(connection.features.max_query_params, current_limit)
+diff --git a/tests/backends/sqlite/test_operations.py b/tests/backends/sqlite/test_operations.py
+index ab6efaa771..10cbffdf80 100644
+--- a/tests/backends/sqlite/test_operations.py
++++ b/tests/backends/sqlite/test_operations.py
+@@ -1,4 +1,3 @@
+-import sqlite3
+ import unittest
+ 
+ from django.core.management.color import no_style
+@@ -109,32 +108,3 @@ class SQLiteOperationsTests(TestCase):
+             ),
+             connection.features.max_query_params // 3,
+         )
+-
+-    def test_bulk_batch_size_respects_variable_limit(self):
+-        first_name_field = Person._meta.get_field("first_name")
+-        last_name_field = Person._meta.get_field("last_name")
+-        limit_name = sqlite3.SQLITE_LIMIT_VARIABLE_NUMBER
+-        current_limit = connection.features.max_query_params
+-        self.assertEqual(
+-            connection.ops.bulk_batch_size(
+-                [first_name_field, last_name_field], [Person()]
+-            ),
+-            current_limit // 2,
+-        )
+-        new_limit = min(42, current_limit)
+-        try:
+-            connection.connection.setlimit(limit_name, new_limit)
+-            self.assertEqual(
+-                connection.ops.bulk_batch_size(
+-                    [first_name_field, last_name_field], [Person()]
+-                ),
+-                new_limit // 2,
+-            )
+-        finally:
+-            connection.connection.setlimit(limit_name, current_limit)
+-        self.assertEqual(
+-            connection.ops.bulk_batch_size(
+-                [first_name_field, last_name_field], [Person()]
+-            ),
+-            current_limit // 2,
+-        )
+diff --git a/tests/bulk_create/tests.py b/tests/bulk_create/tests.py
+index d590a292de..e1b7e42d14 100644
+--- a/tests/bulk_create/tests.py
++++ b/tests/bulk_create/tests.py
+@@ -293,14 +293,6 @@ class BulkCreateTests(TestCase):
+         with self.assertNumQueries(ceil(len(objs) / max_batch_size)):
+             Country.objects.bulk_create(objs, batch_size=max_batch_size + 1)
+ 
+-    @skipUnlessDBFeature("has_bulk_insert")
+-    def test_max_batch_size(self):
+-        objs = [Country(name=f"Country {i}") for i in range(1000)]
+-        fields = ["name", "iso_two_letter", "description"]
+-        max_batch_size = connection.ops.bulk_batch_size(fields, objs)
+-        with self.assertNumQueries(ceil(len(objs) / max_batch_size)):
+-            Country.objects.bulk_create(objs)
+-
+     @skipUnlessDBFeature("has_bulk_insert")
+     def test_bulk_insert_expressions(self):
+         Restaurant.objects.bulk_create(
+diff --git a/tests/composite_pk/models/tenant.py b/tests/composite_pk/models/tenant.py
+index 65eb0feae8..c85869afa7 100644
+--- a/tests/composite_pk/models/tenant.py
++++ b/tests/composite_pk/models/tenant.py
+@@ -14,18 +14,17 @@ class Token(models.Model):
+     secret = models.CharField(max_length=10, default="", blank=True)
+ 
+ 
+-class AbstractUser(models.Model):
++class BaseModel(models.Model):
+     pk = models.CompositePrimaryKey("tenant_id", "id")
+     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+-    email = models.EmailField(unique=True)
+     id = models.SmallIntegerField(unique=True)
+ 
+     class Meta:
+         abstract = True
+ 
+ 
+-class User(AbstractUser):
+-    pass
++class User(BaseModel):
++    email = models.EmailField(unique=True)
+ 
+ 
+ class Comment(models.Model):
+@@ -36,14 +35,13 @@ class Comment(models.Model):
+         related_name="comments",
+     )
+     id = models.SmallIntegerField(unique=True, db_column="comment_id")
+-    user_id = models.SmallIntegerField(null=True)
++    user_id = models.SmallIntegerField()
+     user = models.ForeignObject(
+         User,
+         on_delete=models.CASCADE,
+         from_fields=("tenant_id", "user_id"),
+         to_fields=("tenant_id", "id"),
+         related_name="comments",
+-        null=True,
+     )
+     text = models.TextField(default="", blank=True)
+     integer = models.IntegerField(default=0)
+diff --git a/tests/composite_pk/tests.py b/tests/composite_pk/tests.py
+index 91cbee0635..5dea23c9f2 100644
+--- a/tests/composite_pk/tests.py
++++ b/tests/composite_pk/tests.py
+@@ -184,14 +184,6 @@ class CompositePKTests(TestCase):
+         with self.assertNumQueries(1):
+             self.assertEqual(user.email, self.user.email)
+ 
+-    def test_select_related(self):
+-        Comment.objects.create(tenant=self.tenant, id=2)
+-        with self.assertNumQueries(1):
+-            comments = list(Comment.objects.select_related("user").order_by("pk"))
+-            self.assertEqual(len(comments), 2)
+-            self.assertEqual(comments[0].user, self.user)
+-            self.assertIsNone(comments[1].user)
+-
+     def test_model_forms(self):
+         fields = ["tenant", "id", "user_id", "text", "integer"]
+         self.assertEqual(list(CommentForm.base_fields), fields)
+diff --git a/tests/dispatch/tests.py b/tests/dispatch/tests.py
+index e91d29abdd..18426d8dd1 100644
+--- a/tests/dispatch/tests.py
++++ b/tests/dispatch/tests.py
+@@ -1,9 +1,7 @@
+ import weakref
+ from types import TracebackType
+-from unittest import mock
+ 
+ from django.dispatch import Signal, receiver
+-from django.dispatch.dispatcher import _make_id
+ from django.test import SimpleTestCase
+ from django.test.utils import garbage_collect, override_settings
+ 
+@@ -77,15 +75,7 @@ class DispatcherTests(SimpleTestCase):
+         a_signal.disconnect(receiver_1_arg, sender=object)
+         self.assertTestIsClean(a_signal)
+ 
+-    def test_unweakrefable_sender(self):
+-        sender = object()
+-        a_signal.connect(receiver_1_arg, sender=sender)
+-        result = a_signal.send(sender=sender, val="test")
+-        self.assertEqual(result, [(receiver_1_arg, "test")])
+-        a_signal.disconnect(receiver_1_arg, sender=sender)
+-        self.assertTestIsClean(a_signal)
+-
+-    def test_garbage_collected_receiver(self):
++    def test_garbage_collected(self):
+         a = Callable()
+         a_signal.connect(a.a, sender=self)
+         del a
+@@ -94,41 +84,6 @@ class DispatcherTests(SimpleTestCase):
+         self.assertEqual(result, [])
+         self.assertTestIsClean(a_signal)
+ 
+-    def test_garbage_collected_sender(self):
+-        signal = Signal()
+-
+-        class Sender:
+-            pass
+-
+-        def make_id(target):
+-            """
+-            Simulate id() reuse for distinct senders with non-overlapping
+-            lifetimes that would require memory contention to reproduce.
+-            """
+-            if isinstance(target, Sender):
+-                return 0
+-            return _make_id(target)
+-
+-        def first_receiver(attempt, **kwargs):
+-            return attempt
+-
+-        def second_receiver(attempt, **kwargs):
+-            return attempt
+-
+-        with mock.patch("django.dispatch.dispatcher._make_id", make_id):
+-            sender = Sender()
+-            signal.connect(first_receiver, sender)
+-            result = signal.send(sender, attempt="first")
+-            self.assertEqual(result, [(first_receiver, "first")])
+-
+-            del sender
+-            garbage_collect()
+-
+-            sender = Sender()
+-            signal.connect(second_receiver, sender)
+-            result = signal.send(sender, attempt="second")
+-            self.assertEqual(result, [(second_receiver, "second")])
+-
+     def test_cached_garbaged_collected(self):
+         """
+         Make sure signal caching sender receivers don't prevent garbage
+diff --git a/tests/foreign_object/tests.py b/tests/foreign_object/tests.py
+index 696dfcd5fd..7670330995 100644
+--- a/tests/foreign_object/tests.py
++++ b/tests/foreign_object/tests.py
+@@ -450,15 +450,6 @@ class MultiColumnFKTests(TestCase):
+         normal_groups_lists = [list(p.groups.all()) for p in Person.objects.all()]
+         self.assertEqual(groups_lists, normal_groups_lists)
+ 
+-    def test_refresh_foreign_object(self):
+-        member = Membership.objects.create(
+-            membership_country=self.usa, person=self.bob, group=self.cia
+-        )
+-        member.person = self.jim
+-        with self.assertNumQueries(1):
+-            member.refresh_from_db()
+-        self.assertEqual(member.person, self.bob)
+-
+     @translation.override("fi")
+     def test_translations(self):
+         a1 = Article.objects.create(pub_date=datetime.date.today())
+diff --git a/tests/inspectdb/models.py b/tests/inspectdb/models.py
+index 515a6cd207..ad42871644 100644
+--- a/tests/inspectdb/models.py
++++ b/tests/inspectdb/models.py
+@@ -155,9 +155,3 @@ class DbComment(models.Model):
+     class Meta:
+         db_table_comment = "Custom table comment"
+         required_db_features = {"supports_comments"}
+-
+-
+-class CompositePKModel(models.Model):
+-    pk = models.CompositePrimaryKey("column_1", "column_2")
+-    column_1 = models.IntegerField()
+-    column_2 = models.IntegerField()
+diff --git a/tests/inspectdb/tests.py b/tests/inspectdb/tests.py
+index 35cabd346f..131bd45ce8 100644
+--- a/tests/inspectdb/tests.py
++++ b/tests/inspectdb/tests.py
+@@ -29,17 +29,6 @@ def special_table_only(table_name):
+     return table_name.startswith("inspectdb_special")
+ 
+ 
+-def cursor_execute(*queries):
+-    """
+-    Execute SQL queries using a new cursor on the default database connection.
+-    """
+-    results = []
+-    with connection.cursor() as cursor:
+-        for q in queries:
+-            results.append(cursor.execute(q))
+-    return results
+-
+-
+ class InspectDBTestCase(TestCase):
+     unique_re = re.compile(r".*unique_together = \((.+),\).*")
+ 
+@@ -426,21 +415,29 @@ class InspectDBTestCase(TestCase):
+     @skipUnless(connection.vendor == "postgresql", "PostgreSQL specific SQL")
+     def test_unsupported_unique_together(self):
+         """Unsupported index types (COALESCE here) are skipped."""
+-        cursor_execute(
+-            "CREATE UNIQUE INDEX Findex ON %s "
+-            "(id, people_unique_id, COALESCE(message_id, -1))"
+-            % PeopleMoreData._meta.db_table
+-        )
+-        self.addCleanup(cursor_execute, "DROP INDEX Findex")
+-        out = StringIO()
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=lambda tn: tn.startswith(PeopleMoreData._meta.db_table),
+-            stdout=out,
+-        )
+-        output = out.getvalue()
+-        self.assertIn("# A unique constraint could not be introspected.", output)
+-        self.assertEqual(self.unique_re.findall(output), ["('id', 'people_unique')"])
++        with connection.cursor() as c:
++            c.execute(
++                "CREATE UNIQUE INDEX Findex ON %s "
++                "(id, people_unique_id, COALESCE(message_id, -1))"
++                % PeopleMoreData._meta.db_table
++            )
++        try:
++            out = StringIO()
++            call_command(
++                "inspectdb",
++                table_name_filter=lambda tn: tn.startswith(
++                    PeopleMoreData._meta.db_table
++                ),
++                stdout=out,
++            )
++            output = out.getvalue()
++            self.assertIn("# A unique constraint could not be introspected.", output)
++            self.assertEqual(
++                self.unique_re.findall(output), ["('id', 'people_unique')"]
++            )
++        finally:
++            with connection.cursor() as c:
++                c.execute("DROP INDEX Findex")
+ 
+     @skipUnless(
+         connection.vendor == "sqlite",
+@@ -495,150 +492,178 @@ class InspectDBTransactionalTests(TransactionTestCase):
+ 
+     def test_include_views(self):
+         """inspectdb --include-views creates models for database views."""
+-        cursor_execute(
+-            "CREATE VIEW inspectdb_people_view AS "
+-            "SELECT id, name FROM inspectdb_people"
+-        )
+-        self.addCleanup(cursor_execute, "DROP VIEW inspectdb_people_view")
++        with connection.cursor() as cursor:
++            cursor.execute(
++                "CREATE VIEW inspectdb_people_view AS "
++                "SELECT id, name FROM inspectdb_people"
++            )
+         out = StringIO()
+         view_model = "class InspectdbPeopleView(models.Model):"
+         view_managed = "managed = False  # Created from a view."
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=inspectdb_views_only,
+-            stdout=out,
+-        )
+-        no_views_output = out.getvalue()
+-        self.assertNotIn(view_model, no_views_output)
+-        self.assertNotIn(view_managed, no_views_output)
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=inspectdb_views_only,
+-            include_views=True,
+-            stdout=out,
+-        )
+-        with_views_output = out.getvalue()
+-        self.assertIn(view_model, with_views_output)
+-        self.assertIn(view_managed, with_views_output)
++        try:
++            call_command(
++                "inspectdb",
++                table_name_filter=inspectdb_views_only,
++                stdout=out,
++            )
++            no_views_output = out.getvalue()
++            self.assertNotIn(view_model, no_views_output)
++            self.assertNotIn(view_managed, no_views_output)
++            call_command(
++                "inspectdb",
++                table_name_filter=inspectdb_views_only,
++                include_views=True,
++                stdout=out,
++            )
++            with_views_output = out.getvalue()
++            self.assertIn(view_model, with_views_output)
++            self.assertIn(view_managed, with_views_output)
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute("DROP VIEW inspectdb_people_view")
+ 
+     @skipUnlessDBFeature("can_introspect_materialized_views")
+     def test_include_materialized_views(self):
+         """inspectdb --include-views creates models for materialized views."""
+-        cursor_execute(
+-            "CREATE MATERIALIZED VIEW inspectdb_people_materialized AS "
+-            "SELECT id, name FROM inspectdb_people"
+-        )
+-        self.addCleanup(
+-            cursor_execute, "DROP MATERIALIZED VIEW inspectdb_people_materialized"
+-        )
++        with connection.cursor() as cursor:
++            cursor.execute(
++                "CREATE MATERIALIZED VIEW inspectdb_people_materialized AS "
++                "SELECT id, name FROM inspectdb_people"
++            )
+         out = StringIO()
+         view_model = "class InspectdbPeopleMaterialized(models.Model):"
+         view_managed = "managed = False  # Created from a view."
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=inspectdb_views_only,
+-            stdout=out,
+-        )
+-        no_views_output = out.getvalue()
+-        self.assertNotIn(view_model, no_views_output)
+-        self.assertNotIn(view_managed, no_views_output)
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=inspectdb_views_only,
+-            include_views=True,
+-            stdout=out,
+-        )
+-        with_views_output = out.getvalue()
+-        self.assertIn(view_model, with_views_output)
+-        self.assertIn(view_managed, with_views_output)
++        try:
++            call_command(
++                "inspectdb",
++                table_name_filter=inspectdb_views_only,
++                stdout=out,
++            )
++            no_views_output = out.getvalue()
++            self.assertNotIn(view_model, no_views_output)
++            self.assertNotIn(view_managed, no_views_output)
++            call_command(
++                "inspectdb",
++                table_name_filter=inspectdb_views_only,
++                include_views=True,
++                stdout=out,
++            )
++            with_views_output = out.getvalue()
++            self.assertIn(view_model, with_views_output)
++            self.assertIn(view_managed, with_views_output)
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute("DROP MATERIALIZED VIEW inspectdb_people_materialized")
+ 
+     @skipUnless(connection.vendor == "postgresql", "PostgreSQL specific SQL")
+     def test_include_partitions(self):
+         """inspectdb --include-partitions creates models for partitions."""
+-        cursor_execute(
++        with connection.cursor() as cursor:
++            cursor.execute(
++                """\
++                CREATE TABLE inspectdb_partition_parent (name text not null)
++                PARTITION BY LIST (left(upper(name), 1))
+             """
+-            CREATE TABLE inspectdb_partition_parent (name text not null)
+-            PARTITION BY LIST (left(upper(name), 1))
+-            """,
++            )
++            cursor.execute(
++                """\
++                CREATE TABLE inspectdb_partition_child
++                PARTITION OF inspectdb_partition_parent
++                FOR VALUES IN ('A', 'B', 'C')
+             """
+-            CREATE TABLE inspectdb_partition_child
+-            PARTITION OF inspectdb_partition_parent
+-            FOR VALUES IN ('A', 'B', 'C')
+-            """,
+-        )
+-        self.addCleanup(
+-            cursor_execute,
+-            "DROP TABLE IF EXISTS inspectdb_partition_child",
+-            "DROP TABLE IF EXISTS inspectdb_partition_parent",
+-        )
++            )
+         out = StringIO()
+         partition_model_parent = "class InspectdbPartitionParent(models.Model):"
+         partition_model_child = "class InspectdbPartitionChild(models.Model):"
+         partition_managed = "managed = False  # Created from a partition."
+-        call_command("inspectdb", table_name_filter=inspectdb_tables_only, stdout=out)
+-        no_partitions_output = out.getvalue()
+-        self.assertIn(partition_model_parent, no_partitions_output)
+-        self.assertNotIn(partition_model_child, no_partitions_output)
+-        self.assertNotIn(partition_managed, no_partitions_output)
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=inspectdb_tables_only,
+-            include_partitions=True,
+-            stdout=out,
+-        )
+-        with_partitions_output = out.getvalue()
+-        self.assertIn(partition_model_parent, with_partitions_output)
+-        self.assertIn(partition_model_child, with_partitions_output)
+-        self.assertIn(partition_managed, with_partitions_output)
++        try:
++            call_command(
++                "inspectdb", table_name_filter=inspectdb_tables_only, stdout=out
++            )
++            no_partitions_output = out.getvalue()
++            self.assertIn(partition_model_parent, no_partitions_output)
++            self.assertNotIn(partition_model_child, no_partitions_output)
++            self.assertNotIn(partition_managed, no_partitions_output)
++            call_command(
++                "inspectdb",
++                table_name_filter=inspectdb_tables_only,
++                include_partitions=True,
++                stdout=out,
++            )
++            with_partitions_output = out.getvalue()
++            self.assertIn(partition_model_parent, with_partitions_output)
++            self.assertIn(partition_model_child, with_partitions_output)
++            self.assertIn(partition_managed, with_partitions_output)
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute("DROP TABLE IF EXISTS inspectdb_partition_child")
++                cursor.execute("DROP TABLE IF EXISTS inspectdb_partition_parent")
+ 
+     @skipUnless(connection.vendor == "postgresql", "PostgreSQL specific SQL")
+     def test_foreign_data_wrapper(self):
+-        cursor_execute(
+-            "CREATE EXTENSION IF NOT EXISTS file_fdw",
+-            "CREATE SERVER inspectdb_server FOREIGN DATA WRAPPER file_fdw",
+-            """
+-            CREATE FOREIGN TABLE inspectdb_iris_foreign_table (
+-                petal_length real,
+-                petal_width real,
+-                sepal_length real,
+-                sepal_width real
+-            ) SERVER inspectdb_server OPTIONS (
+-                program 'echo 1,2,3,4',
+-                format 'csv'
++        with connection.cursor() as cursor:
++            cursor.execute("CREATE EXTENSION IF NOT EXISTS file_fdw")
++            cursor.execute(
++                "CREATE SERVER inspectdb_server FOREIGN DATA WRAPPER file_fdw"
++            )
++            cursor.execute(
++                """
++                CREATE FOREIGN TABLE inspectdb_iris_foreign_table (
++                    petal_length real,
++                    petal_width real,
++                    sepal_length real,
++                    sepal_width real
++                ) SERVER inspectdb_server OPTIONS (
++                    program 'echo 1,2,3,4',
++                    format 'csv'
++                )
++                """
+             )
+-            """,
+-        )
+-        self.addCleanup(
+-            cursor_execute,
+-            "DROP FOREIGN TABLE IF EXISTS inspectdb_iris_foreign_table",
+-            "DROP SERVER IF EXISTS inspectdb_server",
+-            "DROP EXTENSION IF EXISTS file_fdw",
+-        )
+         out = StringIO()
+         foreign_table_model = "class InspectdbIrisForeignTable(models.Model):"
+         foreign_table_managed = "managed = False"
+-        call_command(
+-            "inspectdb",
+-            table_name_filter=inspectdb_tables_only,
+-            stdout=out,
+-        )
+-        output = out.getvalue()
+-        self.assertIn(foreign_table_model, output)
+-        self.assertIn(foreign_table_managed, output)
+-
++        try:
++            call_command(
++                "inspectdb",
++                table_name_filter=inspectdb_tables_only,
++                stdout=out,
++            )
++            output = out.getvalue()
++            self.assertIn(foreign_table_model, output)
++            self.assertIn(foreign_table_managed, output)
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute(
++                    "DROP FOREIGN TABLE IF EXISTS inspectdb_iris_foreign_table"
++                )
++                cursor.execute("DROP SERVER IF EXISTS inspectdb_server")
++                cursor.execute("DROP EXTENSION IF EXISTS file_fdw")
++
++    @skipUnlessDBFeature("create_test_table_with_composite_primary_key")
+     def test_composite_primary_key(self):
++        table_name = "test_table_composite_pk"
++        with connection.cursor() as cursor:
++            cursor.execute(
++                connection.features.create_test_table_with_composite_primary_key
++            )
+         out = StringIO()
+-        field_type = connection.features.introspected_field_types["IntegerField"]
+-        call_command("inspectdb", "inspectdb_compositepkmodel", stdout=out)
+-        output = out.getvalue()
+-        self.assertIn(
+-            "pk = models.CompositePrimaryKey('column_1', 'column_2')",
+-            output,
+-        )
+-        self.assertIn(f"column_1 = models.{field_type}()", output)
+-        self.assertIn(f"column_2 = models.{field_type}()", output)
+-
+-    def test_composite_primary_key_not_unique_together(self):
+-        out = StringIO()
+-        call_command("inspectdb", "inspectdb_compositepkmodel", stdout=out)
+-        self.assertNotIn("unique_together", out.getvalue())
++        if connection.vendor == "sqlite":
++            field_type = connection.features.introspected_field_types["AutoField"]
++        else:
++            field_type = connection.features.introspected_field_types["IntegerField"]
++        try:
++            call_command("inspectdb", table_name, stdout=out)
++            output = out.getvalue()
++            self.assertIn(
++                "pk = models.CompositePrimaryKey('column_1', 'column_2')",
++                output,
++            )
++            self.assertIn(f"column_1 = models.{field_type}()", output)
++            self.assertIn(
++                "column_2 = models.%s()"
++                % connection.features.introspected_field_types["IntegerField"],
++                output,
++            )
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute("DROP TABLE %s" % table_name)
+diff --git a/tests/mail/tests.py b/tests/mail/tests.py
+index 301e589409..3fb1a47bc7 100644
+--- a/tests/mail/tests.py
++++ b/tests/mail/tests.py
+@@ -1,6 +1,5 @@
+ import mimetypes
+ import os
+-import pickle
+ import shutil
+ import socket
+ import sys
+@@ -655,23 +654,6 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+ 
+         self.assertIn(html_content, msg.message().as_string())
+ 
+-    def test_alternatives_and_attachment_serializable(self):
+-        html_content = "<p>This is <strong>html</strong></p>"
+-        mime_type = "text/html"
+-
+-        msg = EmailMultiAlternatives(alternatives=[(html_content, mime_type)])
+-        msg.attach("test.txt", "This is plain text.", "plain/text")
+-
+-        # Alternatives and attachments can be serialized.
+-        restored = pickle.loads(pickle.dumps(msg))
+-
+-        self.assertEqual(restored.subject, msg.subject)
+-        self.assertEqual(restored.body, msg.body)
+-        self.assertEqual(restored.from_email, msg.from_email)
+-        self.assertEqual(restored.to, msg.to)
+-        self.assertEqual(restored.alternatives, msg.alternatives)
+-        self.assertEqual(restored.attachments, msg.attachments)
+-
+     def test_none_body(self):
+         msg = EmailMessage("subject", None, "from@example.com", ["to@example.com"])
+         self.assertEqual(msg.body, "")
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/__init__.py b/tests/migrations/migrations_test_apps/with_generic_model/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py
+deleted file mode 100644
+index efb998918a..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py
++++ /dev/null
+@@ -1,40 +0,0 @@
+-import typing
+-
+-from django.db import migrations, models
+-
+-
+-class Migration(migrations.Migration):
+-    initial = True
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="GenericModel",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(typing.Generic, models.Model),
+-        ),
+-        migrations.CreateModel(
+-            name="GenericModelPEP695",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(models.Model, typing.Generic),
+-        ),
+-    ]
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py
+deleted file mode 100644
+index 7d40eec5bf..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py
++++ /dev/null
+@@ -1,31 +0,0 @@
+-from django.db import migrations, models
+-
+-from ..models import Child
+-
+-
+-class Migration(migrations.Migration):
+-
+-    dependencies = [
+-        ("with_generic_model", "0001_initial"),
+-    ]
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="CustomGenericModel",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(
+-                Child,
+-                models.Model,
+-            ),
+-        ),
+-    ]
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/__init__.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/models.py b/tests/migrations/migrations_test_apps/with_generic_model/models.py
+deleted file mode 100644
+index 2cedbe2f5b..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/models.py
++++ /dev/null
+@@ -1,36 +0,0 @@
+-import typing
+-
+-from django.db import models
+-
+-T = typing.TypeVar("T")
+-
+-
+-class GenericModel(typing.Generic[T], models.Model):
+-    """A model inheriting from typing.Generic."""
+-
+-
+-class GenericModelPEP695[T](models.Model):
+-    """A model inheriting from typing.Generic via the PEP 695 syntax."""
+-
+-
+-# Example from Python docs:
+-# https://typing.python.org/en/latest/spec/generics.html#arbitrary-generic-types-as-base-classes
+-T1 = typing.TypeVar("T1")
+-T2 = typing.TypeVar("T2")
+-T3 = typing.TypeVar("T3")
+-
+-
+-class Parent1(typing.Generic[T1, T2]):
+-    pass
+-
+-
+-class Parent2(typing.Generic[T1, T2]):
+-    pass
+-
+-
+-class Child(Parent1[T1, T3], Parent2[T2, T3]):
+-    pass
+-
+-
+-class CustomGenericModel(Child[T1, T3, T2], models.Model):
+-    """A model inheriting from a custom subclass of typing.Generic."""
+diff --git a/tests/migrations/test_commands.py b/tests/migrations/test_commands.py
+index f1373eca1e..00f97c5f3a 100644
+--- a/tests/migrations/test_commands.py
++++ b/tests/migrations/test_commands.py
+@@ -1551,14 +1551,6 @@ class MigrateTests(MigrationTestBase):
+             recorder.record_unapplied("migrations2", "0002_second")
+             recorder.record_unapplied("migrations2", "0001_squashed_0002")
+ 
+-    @override_settings(
+-        INSTALLED_APPS=[
+-            "migrations.migrations_test_apps.with_generic_model",
+-        ]
+-    )
+-    def test_migrate_model_inherit_generic(self):
+-        call_command("migrate", verbosity=0)
+-
+ 
+ class MakeMigrationsTests(MigrationTestBase):
+     """
+diff --git a/tests/model_inheritance/test_abstract_inheritance.py b/tests/model_inheritance/test_abstract_inheritance.py
+index 9b9da437da..24362292a1 100644
+--- a/tests/model_inheritance/test_abstract_inheritance.py
++++ b/tests/model_inheritance/test_abstract_inheritance.py
+@@ -184,32 +184,6 @@ class AbstractInheritanceTests(SimpleTestCase):
+             ExtendModelAbstract._meta.get_field("field"), GenericRelation
+         )
+ 
+-    def test_override_private_field_with_attr(self):
+-        class AbstractBase(models.Model):
+-            content_type = models.ForeignKey(
+-                ContentType, on_delete=models.SET_NULL, null=True, blank=True
+-            )
+-            object_id = models.PositiveIntegerField(null=True, blank=True)
+-            related_object = GenericForeignKey("content_type", "object_id")
+-
+-            class Meta:
+-                abstract = True
+-
+-        class Descendant(AbstractBase):
+-            related_object = None
+-
+-        class Mixin:
+-            related_object = None
+-
+-        class MultiDescendant(Mixin, AbstractBase):
+-            pass
+-
+-        with self.assertRaises(FieldDoesNotExist):
+-            Descendant._meta.get_field("related_object")
+-
+-        with self.assertRaises(FieldDoesNotExist):
+-            MultiDescendant._meta.get_field("related_object")
+-
+     def test_cannot_override_indirect_abstract_field(self):
+         class AbstractBase(models.Model):
+             name = models.CharField(max_length=30)
+diff --git a/tests/modeladmin/test_checks.py b/tests/modeladmin/test_checks.py
+index 0592be7b4f..94a80ca006 100644
+--- a/tests/modeladmin/test_checks.py
++++ b/tests/modeladmin/test_checks.py
+@@ -222,7 +222,6 @@ class FieldsetsCheckTests(CheckTestCase):
+             ValidationTestModel,
+             "There are duplicate field(s) in 'fieldsets[0][1]'.",
+             "admin.E012",
+-            "Remove duplicates of 'name'.",
+         )
+ 
+     def test_duplicate_fields_in_fieldsets(self):
+@@ -237,7 +236,6 @@ class FieldsetsCheckTests(CheckTestCase):
+             ValidationTestModel,
+             "There are duplicate field(s) in 'fieldsets[1][1]'.",
+             "admin.E012",
+-            "Remove duplicates of 'name'.",
+         )
+ 
+     def test_fieldsets_with_custom_form_validation(self):
+@@ -257,7 +255,6 @@ class FieldsCheckTests(CheckTestCase):
+             ValidationTestModel,
+             "The value of 'fields' contains duplicate field(s).",
+             "admin.E006",
+-            "Remove duplicates of 'name'.",
+         )
+ 
+     def test_inline(self):
+diff --git a/tests/queries/test_bulk_update.py b/tests/queries/test_bulk_update.py
+index 765fa934ca..9fa9c3b9b8 100644
+--- a/tests/queries/test_bulk_update.py
++++ b/tests/queries/test_bulk_update.py
+@@ -1,8 +1,6 @@
+ import datetime
+-from math import ceil
+ 
+ from django.core.exceptions import FieldDoesNotExist
+-from django.db import connection
+ from django.db.models import F
+ from django.db.models.functions import Lower
+ from django.db.utils import IntegrityError
+@@ -71,15 +69,6 @@ class BulkUpdateNoteTests(TestCase):
+         with self.assertNumQueries(len(self.notes)):
+             Note.objects.bulk_update(self.notes, fields=["note"], batch_size=1)
+ 
+-    def test_max_batch_size(self):
+-        max_batch_size = connection.ops.bulk_batch_size(
+-            # PK is used twice, see comment in bulk_update().
+-            [Note._meta.pk, Note._meta.pk, Note._meta.get_field("note")],
+-            self.notes,
+-        )
+-        with self.assertNumQueries(ceil(len(self.notes) / max_batch_size)):
+-            Note.objects.bulk_update(self.notes, fields=["note"])
+-
+     def test_unsaved_models(self):
+         objs = self.notes + [Note(note="test", misc="test")]
+         msg = "All bulk_update() objects must have a primary key set."
+diff --git a/tests/requests_tests/tests.py b/tests/requests_tests/tests.py
+index eb158bc862..e4540de6ee 100644
+--- a/tests/requests_tests/tests.py
++++ b/tests/requests_tests/tests.py
+@@ -53,20 +53,20 @@ class RequestsTests(SimpleTestCase):
+ 
+     def test_httprequest_full_path(self):
+         request = HttpRequest()
+-        request.path = "/;some/?awful/=path/foo:bar/"
+-        request.path_info = "/prefix" + request.path
++        request.path_info = "/;some/?awful/=path/foo:bar/"
++        request.path = "/prefix" + request.path_info
+         request.META["QUERY_STRING"] = ";some=query&+query=string"
+         expected = "/%3Bsome/%3Fawful/%3Dpath/foo:bar/?;some=query&+query=string"
+-        self.assertEqual(request.get_full_path(), expected)
+-        self.assertEqual(request.get_full_path_info(), "/prefix" + expected)
++        self.assertEqual(request.get_full_path_info(), expected)
++        self.assertEqual(request.get_full_path(), "/prefix" + expected)
+ 
+     def test_httprequest_full_path_with_query_string_and_fragment(self):
+         request = HttpRequest()
+-        request.path = "/foo#bar"
+-        request.path_info = "/prefix" + request.path
++        request.path_info = "/foo#bar"
++        request.path = "/prefix" + request.path_info
+         request.META["QUERY_STRING"] = "baz#quux"
+-        self.assertEqual(request.get_full_path(), "/foo%23bar?baz#quux")
+-        self.assertEqual(request.get_full_path_info(), "/prefix/foo%23bar?baz#quux")
++        self.assertEqual(request.get_full_path_info(), "/foo%23bar?baz#quux")
++        self.assertEqual(request.get_full_path(), "/prefix/foo%23bar?baz#quux")
+ 
+     def test_httprequest_repr(self):
+         request = HttpRequest()
+diff --git a/tests/template_tests/filter_tests/test_wordwrap.py b/tests/template_tests/filter_tests/test_wordwrap.py
+index 1692332e1e..4afa1dd234 100644
+--- a/tests/template_tests/filter_tests/test_wordwrap.py
++++ b/tests/template_tests/filter_tests/test_wordwrap.py
+@@ -89,44 +89,3 @@ class FunctionTests(SimpleTestCase):
+             "I'm afraid",
+             wordwrap(long_text, 10),
+         )
+-
+-    def test_wrap_preserve_newlines(self):
+-        cases = [
+-            (
+-                "this is a long paragraph of text that really needs to be wrapped\n\n"
+-                "that is followed by another paragraph separated by an empty line\n",
+-                "this is a long paragraph of\ntext that really needs to be\nwrapped\n\n"
+-                "that is followed by another\nparagraph separated by an\nempty line\n",
+-                30,
+-            ),
+-            ("\n\n\n", "\n\n\n", 5),
+-            ("\n\n\n\n\n\n", "\n\n\n\n\n\n", 5),
+-        ]
+-        for text, expected, width in cases:
+-            with self.subTest(text=text):
+-                self.assertEqual(wordwrap(text, width), expected)
+-
+-    def test_wrap_preserve_whitespace(self):
+-        width = 5
+-        width_spaces = " " * width
+-        cases = [
+-            (
+-                f"first line\n{width_spaces}\nsecond line",
+-                f"first\nline\n{width_spaces}\nsecond\nline",
+-            ),
+-            (
+-                "first line\n \t\t\t \nsecond line",
+-                "first\nline\n \t\t\t \nsecond\nline",
+-            ),
+-            (
+-                f"first line\n{width_spaces}\nsecond line\n\nthird{width_spaces}\n",
+-                f"first\nline\n{width_spaces}\nsecond\nline\n\nthird\n",
+-            ),
+-            (
+-                f"first line\n{width_spaces}{width_spaces}\nsecond line",
+-                f"first\nline\n{width_spaces}{width_spaces}\nsecond\nline",
+-            ),
+-        ]
+-        for text, expected in cases:
+-            with self.subTest(text=text):
+-                self.assertEqual(wordwrap(text, width), expected)
+diff --git a/tests/update/tests.py b/tests/update/tests.py
+index bb83440008..079e00818a 100644
+--- a/tests/update/tests.py
++++ b/tests/update/tests.py
+@@ -25,8 +25,8 @@ class SimpleTest(TestCase):
+     def setUpTestData(cls):
+         cls.a1 = A.objects.create()
+         cls.a2 = A.objects.create()
+-        B.objects.bulk_create(B(a=cls.a1) for _ in range(20))
+         for x in range(20):
++            B.objects.create(a=cls.a1)
+             D.objects.create(a=cls.a1)
+ 
+     def test_nonempty_update(self):
+@@ -256,13 +256,6 @@ class AdvancedTests(TestCase):
+         Bar.objects.annotate(abs_id=Abs("m2m_foo")).order_by("-abs_id").update(x=4)
+         self.assertEqual(Bar.objects.get().x, 4)
+ 
+-    def test_update_values_annotation(self):
+-        RelatedPoint.objects.annotate(abs_id=Abs("id")).filter(
+-            data__is_active=False
+-        ).values("id", "abs_id").update(data=self.d0)
+-        self.r1.refresh_from_db(fields=["data"])
+-        self.assertEqual(self.r1.data, self.d0)
+-
+     def test_update_negated_f(self):
+         DataPoint.objects.update(is_active=~F("is_active"))
+         self.assertCountEqual(
+@@ -299,9 +292,8 @@ class MySQLUpdateOrderByTest(TestCase):
+ 
+     @classmethod
+     def setUpTestData(cls):
+-        UniqueNumber.objects.bulk_create(
+-            [UniqueNumber(number=1), UniqueNumber(number=2)]
+-        )
++        UniqueNumber.objects.create(number=1)
++        UniqueNumber.objects.create(number=2)
+ 
+     def test_order_by_update_on_unique_constraint(self):
+         tests = [
+diff --git a/tests/urlpatterns/test_resolvers.py b/tests/urlpatterns/test_resolvers.py
+index 99b2f9154c..cb831bbe1c 100644
+--- a/tests/urlpatterns/test_resolvers.py
++++ b/tests/urlpatterns/test_resolvers.py
+@@ -13,12 +13,6 @@ class RoutePatternTests(SimpleTestCase):
+     def test_str(self):
+         self.assertEqual(str(RoutePattern(_("translated/"))), "translated/")
+ 
+-    def test_has_converters(self):
+-        self.assertEqual(len(RoutePattern("translated/").converters), 0)
+-        self.assertEqual(len(RoutePattern(_("translated/")).converters), 0)
+-        self.assertEqual(len(RoutePattern("translated/<int:foo>").converters), 1)
+-        self.assertEqual(len(RoutePattern(_("translated/<int:foo>")).converters), 1)
+-
+ 
+ class ResolverCacheTests(SimpleTestCase):
+     @override_settings(ROOT_URLCONF="urlpatterns.path_urls")
+diff --git a/tests/utils_tests/test_html.py b/tests/utils_tests/test_html.py
+index 4ce552e79a..88e77a3c82 100644
+--- a/tests/utils_tests/test_html.py
++++ b/tests/utils_tests/test_html.py
+@@ -145,30 +145,17 @@ class TestUtilsHtml(SimpleTestCase):
+             ("><!" + ("&" * 16000) + "D", "><!" + ("&" * 16000) + "D"),
+             ("X<<<<br>br>br>br>X", "XX"),
+             ("<" * 50 + "a>" * 50, ""),
+-            (">" + "<a" * 500 + "a", ">" + "<a" * 500 + "a"),
+-            ("<a" * 49 + "a" * 951, "<a" * 49 + "a" * 951),
+-            ("<" + "a" * 1_002, "<" + "a" * 1_002),
+         )
+         for value, output in items:
+             with self.subTest(value=value, output=output):
+                 self.check_output(strip_tags, value, output)
+                 self.check_output(strip_tags, lazystr(value), output)
+ 
+-    def test_strip_tags_suspicious_operation_max_depth(self):
++    def test_strip_tags_suspicious_operation(self):
+         value = "<" * 51 + "a>" * 51, "<a>"
+         with self.assertRaises(SuspiciousOperation):
+             strip_tags(value)
+ 
+-    def test_strip_tags_suspicious_operation_large_open_tags(self):
+-        items = [
+-            ">" + "<a" * 501,
+-            "<a" * 50 + "a" * 950,
+-        ]
+-        for value in items:
+-            with self.subTest(value=value):
+-                with self.assertRaises(SuspiciousOperation):
+-                    strip_tags(value)
+-
+     def test_strip_tags_files(self):
+         # Test with more lengthy content (also catching performance regressions)
+         for filename in ("strip_tags1.html", "strip_tags2.txt"):

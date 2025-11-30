@@ -1,0 +1,12 @@
+diff --git a/docs/index.txt b/docs/index.txt
+index b25a345a96..9ff54c389f 100644
+--- a/docs/index.txt
++++ b/docs/index.txt
+@@ -295,6 +295,7 @@ applications:
+   :doc:`API Reference </ref/contrib/auth>`
+ * :doc:`Caching </topics/cache>`
+ * :doc:`Logging </topics/logging>`
++* :doc:`Tasks framework </topics/tasks>`
+ * :doc:`Sending emails </topics/email>`
+ * :doc:`Syndication feeds (RSS/Atom) </ref/contrib/syndication>`
+ * :doc:`Pagination </topics/pagination>`

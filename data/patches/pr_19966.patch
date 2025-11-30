@@ -1,0 +1,106 @@
+diff --git a/.github/workflows/new_contributor_pr.yml b/.github/workflows/new_contributor_pr.yml
+index 958ebc64d4..fd09c27f5f 100644
+--- a/.github/workflows/new_contributor_pr.yml
++++ b/.github/workflows/new_contributor_pr.yml
+@@ -15,12 +15,12 @@ jobs:
+       # Pin to v1: https://github.com/actions/first-interaction/issues/369
+       - uses: actions/first-interaction@v1
+         with:
+-          repo-token: ${{ secrets.GITHUB_TOKEN }}
+-          issue-message: |
++          repo_token: ${{ secrets.GITHUB_TOKEN }}
++          issue_message: |
+             Hello! Thank you for your interest in Django 💪
+ 
+             Django issues are tracked in [Trac](https://code.djangoproject.com/) and not in this repo.
+-          pr-message: |
++          pr_message: |
+             Hello! Thank you for your contribution 💪
+ 
+             As it's your first contribution be sure to check out the [patch review checklist](https://docs.djangoproject.com/en/dev/internals/contributing/writing-code/submitting-patches/#patch-review-checklist).
+diff --git a/django/db/models/fields/files.py b/django/db/models/fields/files.py
+index dbf227ae92..5216ff565f 100644
+--- a/django/db/models/fields/files.py
++++ b/django/db/models/fields/files.py
+@@ -248,7 +248,7 @@ class FileField(Field):
+     ):
+         self._primary_key_set_explicitly = "primary_key" in kwargs
+ 
+-        self.storage = storage if storage is not None else default_storage
++        self.storage = storage or default_storage
+         if callable(self.storage):
+             # Hold a reference to the callable for deconstruct().
+             self._storage_callable = self.storage
+diff --git a/tests/composite_pk/test_aggregate.py b/tests/composite_pk/test_aggregate.py
+index 8a2067cb90..43f9e7a7cd 100644
+--- a/tests/composite_pk/test_aggregate.py
++++ b/tests/composite_pk/test_aggregate.py
+@@ -145,13 +145,13 @@ class CompositePKAggregateTests(TestCase):
+     def test_first_from_unordered_queryset_aggregation_pk_selected(self):
+         self.assertEqual(
+             Comment.objects.values("pk").annotate(max=Max("id")).first(),
+-            {"pk": (1, 1), "max": 1},
++            {"pk": (self.comment_1.tenant_id, 1), "max": 1},
+         )
+ 
+     def test_first_from_unordered_queryset_aggregation_pk_selected_separately(self):
+         self.assertEqual(
+             Comment.objects.values("tenant", "id").annotate(max=Max("id")).first(),
+-            {"tenant": 1, "id": 1, "max": 1},
++            {"tenant": self.comment_1.tenant_id, "id": 1, "max": 1},
+         )
+ 
+     def test_first_from_unordered_queryset_aggregation_pk_incomplete(self):
+diff --git a/tests/file_storage/models.py b/tests/file_storage/models.py
+index d1761c8510..12a54edda5 100644
+--- a/tests/file_storage/models.py
++++ b/tests/file_storage/models.py
+@@ -11,7 +11,6 @@ from pathlib import Path
+ 
+ from django.core.files.storage import FileSystemStorage, default_storage
+ from django.db import models
+-from django.utils.functional import LazyObject
+ 
+ 
+ class CustomValidNameStorage(FileSystemStorage):
+@@ -38,11 +37,6 @@ class CallableStorage(FileSystemStorage):
+         return self
+ 
+ 
+-class LazyTempStorage(LazyObject):
+-    def _setup(self):
+-        self._wrapped = temp_storage
+-
+-
+ class Storage(models.Model):
+     def custom_upload_to(self, filename):
+         return "foo"
+@@ -88,4 +82,3 @@ class Storage(models.Model):
+     extended_length = models.FileField(
+         storage=temp_storage, upload_to="tests", max_length=1024
+     )
+-    lazy_storage = models.FileField(storage=LazyTempStorage(), upload_to="tests")
+diff --git a/tests/file_storage/tests.py b/tests/file_storage/tests.py
+index 92962bd9a0..a0234b2f9d 100644
+--- a/tests/file_storage/tests.py
++++ b/tests/file_storage/tests.py
+@@ -29,7 +29,6 @@ from django.test.utils import requires_tz_support
+ from django.urls import NoReverseMatch, reverse_lazy
+ from django.utils import timezone
+ from django.utils._os import symlinks_supported
+-from django.utils.functional import empty
+ 
+ from .models import (
+     Storage,
+@@ -1268,11 +1267,3 @@ class StorageHandlerTests(SimpleTestCase):
+         )
+         with self.assertRaisesMessage(InvalidStorageError, msg):
+             test_storages["invalid_backend"]
+-
+-
+-class StorageLazyObjectTests(SimpleTestCase):
+-    def test_lazy_object_is_not_evaluated_before_manual_access(self):
+-        obj = Storage()
+-        self.assertIs(obj.lazy_storage.storage._wrapped, empty)
+-        # assertEqual triggers resolution.
+-        self.assertEqual(obj.lazy_storage.storage, temp_storage)

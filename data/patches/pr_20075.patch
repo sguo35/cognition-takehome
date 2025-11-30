@@ -1,0 +1,85 @@
+diff --git a/django/contrib/admin/static/admin/js/SelectFilter2.js b/django/contrib/admin/static/admin/js/SelectFilter2.js
+index 2100280220..fde59d3029 100644
+--- a/django/contrib/admin/static/admin/js/SelectFilter2.js
++++ b/django/contrib/admin/static/admin/js/SelectFilter2.js
+@@ -32,9 +32,8 @@ Requires core.js and SelectBox.js.
+ 
+             // <div class="selector"> or <div class="selector stacked">
+             const selector_div = quickElement('div', from_box.parentNode);
+-            // Make sure the selector div is at the beginning so that the
+-            // add link would be displayed to the right of the widget.
+-            from_box.parentNode.prepend(selector_div);
++            // Make sure the selector div appears between the label and the add link.
++            from_box.parentNode.insertBefore(selector_div, from_box.nextSibling);
+             selector_div.className = is_stacked ? 'selector stacked' : 'selector';
+ 
+             // <div class="selector-available">
+diff --git a/django/utils/numberformat.py b/django/utils/numberformat.py
+index c064ce6918..f621ff64b4 100644
+--- a/django/utils/numberformat.py
++++ b/django/utils/numberformat.py
+@@ -48,9 +48,6 @@ def format(
+             if abs(number) < cutoff:
+                 number = Decimal("0")
+ 
+-        if not number.is_finite():
+-            return str(number)
+-
+         # Format values with more than 200 digits (an arbitrary cutoff) using
+         # scientific notation to avoid high memory usage in {:f}'.format().
+         _, digits, exponent = number.as_tuple()
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index e708e73937..9ea54297aa 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -1223,7 +1223,7 @@ Subclassing the built-in database backends
+ ==========================================
+ 
+ Django comes with built-in database backends. You may subclass an existing
+-database backend to modify its behavior, features, or configuration.
++database backends to modify its behavior, features, or configuration.
+ 
+ Consider, for example, that you need to change a single database feature.
+ First, you have to create a new directory with a ``base`` module in it. For
+diff --git a/js_tests/admin/SelectFilter2.test.js b/js_tests/admin/SelectFilter2.test.js
+index 533c24811c..9a020d2c53 100644
+--- a/js_tests/admin/SelectFilter2.test.js
++++ b/js_tests/admin/SelectFilter2.test.js
+@@ -10,8 +10,11 @@ QUnit.test('init', function(assert) {
+     $('<div class="helptext">This is helpful.</div>').appendTo('#test');
+     $('<select id="id"><option value="0">A</option></select>').appendTo('#test');
+     SelectFilter.init('id', 'things', 0);
+-    assert.equal($('#test').children().first().prop("tagName"), "DIV");
+-    assert.equal($('#test').children().first().attr("class"), "selector");
++    assert.deepEqual(
++        Array.from($('#test')[0].children).map(child => child.tagName),
++        ["LABEL", "DIV", "DIV"]
++    );
++    assert.equal($('.helptext')[0].nextSibling.getAttribute("class"), "selector");
+     assert.equal($('.selector-available label').text().trim(), "Available things");
+     assert.equal($('.selector-available label').attr("id"), "id_from_label");
+     assert.equal($('.selector-chosen label').text().trim(), "Chosen things");
+diff --git a/tests/humanize_tests/tests.py b/tests/humanize_tests/tests.py
+index 7c2863d3c4..b9f1e58ef7 100644
+--- a/tests/humanize_tests/tests.py
++++ b/tests/humanize_tests/tests.py
+@@ -153,9 +153,6 @@ class HumanizeTests(SimpleTestCase):
+             "-1234567.1234567",
+             Decimal("1234567.1234567"),
+             Decimal("-1234567.1234567"),
+-            Decimal("Infinity"),
+-            Decimal("-Infinity"),
+-            Decimal("NaN"),
+             None,
+             "１２３４５６７",
+             "-１２３４５６７",
+@@ -196,9 +193,6 @@ class HumanizeTests(SimpleTestCase):
+             "-1,234,567.1234567",
+             "1,234,567.1234567",
+             "-1,234,567.1234567",
+-            "Infinity",
+-            "-Infinity",
+-            "NaN",
+             None,
+             "1,234,567",
+             "-1,234,567",

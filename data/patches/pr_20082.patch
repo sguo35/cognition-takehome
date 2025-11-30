@@ -1,0 +1,29 @@
+diff --git a/.github/workflows/screenshots.yml b/.github/workflows/screenshots.yml
+index 239b6958d8..1a835fe1a6 100644
+--- a/.github/workflows/screenshots.yml
++++ b/.github/workflows/screenshots.yml
+@@ -33,7 +33,7 @@ jobs:
+ 
+       - name: Run Selenium tests with screenshots
+         working-directory: ./tests/
+-        run: python -Wall runtests.py --verbosity=2 --noinput --selenium=chrome --headless --screenshots --settings=test_sqlite --parallel=2
++        run: python -Wall runtests.py --verbosity=2 --noinput --selenium=chrome --headless --screenshots --settings=test_sqlite --parallel=1
+ 
+       - name: Cache oxipng
+         uses: actions/cache@v4
+diff --git a/tests/runtests.py b/tests/runtests.py
+index ccfc3279ff..974ec257d5 100755
+--- a/tests/runtests.py
++++ b/tests/runtests.py
+@@ -746,7 +746,10 @@ if __name__ == "__main__":
+         options.settings = os.environ["DJANGO_SETTINGS_MODULE"]
+ 
+     if options.selenium:
+-        if multiprocessing.get_start_method() == "spawn" and options.parallel != 1:
++        if (
++            multiprocessing.get_start_method() in {"spawn", "forkserver"}
++            and options.parallel != 1
++        ):
+             parser.error(
+                 "You cannot use --selenium with parallel tests on this system. "
+                 "Pass --parallel=1 to use --selenium."

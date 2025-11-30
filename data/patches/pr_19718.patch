@@ -1,0 +1,37 @@
+diff --git a/.github/workflows/docs.yml b/.github/workflows/docs.yml
+index df183a5c42..46c2cf8707 100644
+--- a/.github/workflows/docs.yml
++++ b/.github/workflows/docs.yml
+@@ -22,7 +22,7 @@ permissions:
+ jobs:
+   docs:
+     runs-on: ubuntu-24.04
+-    name: spelling
++    name: docs
+     steps:
+       - name: Checkout
+         uses: actions/checkout@v4
+@@ -36,7 +36,7 @@ jobs:
+       - name: Build docs
+         run: |
+           cd docs
+-          sphinx-build -b spelling -n -q -W -d _build/doctrees -D language=en_US -j auto . _build/spelling
++          sphinx-build -b spelling -n -q -W --keep-going -d _build/doctrees -D language=en_US -j auto . _build/spelling
+ 
+   blacken-docs:
+     runs-on: ubuntu-latest
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 8a2ee1ef64..0d47366d2c 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -1804,7 +1804,9 @@ class Subquery(BaseExpression, Combinable):
+                 self.output_field
+             except AttributeError:
+                 return resolved.query
+-            if self.output_field and self.output_field != resolved.query.output_field:
++            if self.output_field and type(self.output_field) is not type(
++                resolved.query.output_field
++            ):
+                 return ExpressionWrapper(resolved.query, output_field=self.output_field)
+             return resolved.query
+         return resolved

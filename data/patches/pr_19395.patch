@@ -1,0 +1,576 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index eaedd48748..f9dc9b8151 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -756,12 +756,11 @@ class Model(AltersData, metaclass=ModelBase):
+ 
+         db_instance = db_instance_qs.get()
+         non_loaded_fields = db_instance.get_deferred_fields()
+-        for field in self._meta.fields:
++        for field in self._meta.concrete_fields:
+             if field.attname in non_loaded_fields:
+                 # This field wasn't refreshed - skip ahead.
+                 continue
+-            if field.concrete:
+-                setattr(self, field.attname, getattr(db_instance, field.attname))
++            setattr(self, field.attname, getattr(db_instance, field.attname))
+             # Clear or copy cached foreign keys.
+             if field.is_relation:
+                 if field.is_cached(db_instance):
+@@ -2115,93 +2114,13 @@ class Model(AltersData, metaclass=ModelBase):
+ 
+     @classmethod
+     def _check_indexes(cls, databases):
+-        """Check fields, names, and conditions of indexes."""
+         errors = []
+-        references = set()
+-        for index in cls._meta.indexes:
+-            # Index name can't start with an underscore or a number, restricted
+-            # for cross-database compatibility with Oracle.
+-            if index.name[0] == "_" or index.name[0].isdigit():
+-                errors.append(
+-                    checks.Error(
+-                        "The index name '%s' cannot start with an underscore "
+-                        "or a number." % index.name,
+-                        obj=cls,
+-                        id="models.E033",
+-                    ),
+-                )
+-            if len(index.name) > index.max_name_length:
+-                errors.append(
+-                    checks.Error(
+-                        "The index name '%s' cannot be longer than %d "
+-                        "characters." % (index.name, index.max_name_length),
+-                        obj=cls,
+-                        id="models.E034",
+-                    ),
+-                )
+-            if index.contains_expressions:
+-                for expression in index.expressions:
+-                    references.update(
+-                        ref[0] for ref in cls._get_expr_references(expression)
+-                    )
+         for db in databases:
+             if not router.allow_migrate_model(db, cls):
+                 continue
+             connection = connections[db]
+-            if not (
+-                connection.features.supports_partial_indexes
+-                or "supports_partial_indexes" in cls._meta.required_db_features
+-            ) and any(index.condition is not None for index in cls._meta.indexes):
+-                errors.append(
+-                    checks.Warning(
+-                        "%s does not support indexes with conditions."
+-                        % connection.display_name,
+-                        hint=(
+-                            "Conditions will be ignored. Silence this warning "
+-                            "if you don't care about it."
+-                        ),
+-                        obj=cls,
+-                        id="models.W037",
+-                    )
+-                )
+-            if not (
+-                connection.features.supports_covering_indexes
+-                or "supports_covering_indexes" in cls._meta.required_db_features
+-            ) and any(index.include for index in cls._meta.indexes):
+-                errors.append(
+-                    checks.Warning(
+-                        "%s does not support indexes with non-key columns."
+-                        % connection.display_name,
+-                        hint=(
+-                            "Non-key columns will be ignored. Silence this "
+-                            "warning if you don't care about it."
+-                        ),
+-                        obj=cls,
+-                        id="models.W040",
+-                    )
+-                )
+-            if not (
+-                connection.features.supports_expression_indexes
+-                or "supports_expression_indexes" in cls._meta.required_db_features
+-            ) and any(index.contains_expressions for index in cls._meta.indexes):
+-                errors.append(
+-                    checks.Warning(
+-                        "%s does not support indexes on expressions."
+-                        % connection.display_name,
+-                        hint=(
+-                            "An index won't be created. Silence this warning "
+-                            "if you don't care about it."
+-                        ),
+-                        obj=cls,
+-                        id="models.W043",
+-                    )
+-                )
+-        fields = [
+-            field for index in cls._meta.indexes for field, _ in index.fields_orders
+-        ]
+-        fields += [include for index in cls._meta.indexes for include in index.include]
+-        fields += references
+-        errors.extend(cls._check_local_fields(fields, "indexes"))
++            for index in cls._meta.indexes:
++                errors.extend(index.check(cls, connection))
+         return errors
+ 
+     @classmethod
+diff --git a/django/db/models/indexes.py b/django/db/models/indexes.py
+index 7bea0a663a..176f719fe5 100644
+--- a/django/db/models/indexes.py
++++ b/django/db/models/indexes.py
+@@ -1,5 +1,6 @@
+ from types import NoneType
+ 
++from django.core import checks
+ from django.db.backends.utils import names_digest, split_identifier
+ from django.db.models.expressions import Col, ExpressionList, F, Func, OrderBy
+ from django.db.models.functions import Collate
+@@ -82,6 +83,92 @@ class Index:
+     def contains_expressions(self):
+         return bool(self.expressions)
+ 
++    def check(self, model, connection):
++        """Check fields, names, and conditions of indexes."""
++        errors = []
++        # Index name can't start with an underscore or a number (restricted
++        # for cross-database compatibility with Oracle)
++        if self.name[0] == "_" or self.name[0].isdigit():
++            errors.append(
++                checks.Error(
++                    "The index name '%s' cannot start with an underscore "
++                    "or a number." % self.name,
++                    obj=model,
++                    id="models.E033",
++                ),
++            )
++        if len(self.name) > self.max_name_length:
++            errors.append(
++                checks.Error(
++                    "The index name '%s' cannot be longer than %d "
++                    "characters." % (self.name, self.max_name_length),
++                    obj=model,
++                    id="models.E034",
++                ),
++            )
++        references = set()
++        if self.contains_expressions:
++            for expression in self.expressions:
++                references.update(
++                    ref[0] for ref in model._get_expr_references(expression)
++                )
++        errors.extend(
++            model._check_local_fields(
++                {*self.fields, *self.include, *references}, "indexes"
++            )
++        )
++        # Database-feature checks:
++        required_db_features = model._meta.required_db_features
++        if not (
++            connection.features.supports_partial_indexes
++            or "supports_partial_indexes" in required_db_features
++        ) and any(self.condition is not None for index in model._meta.indexes):
++            errors.append(
++                checks.Warning(
++                    "%s does not support indexes with conditions."
++                    % connection.display_name,
++                    hint=(
++                        "Conditions will be ignored. Silence this warning "
++                        "if you don't care about it."
++                    ),
++                    obj=model,
++                    id="models.W037",
++                )
++            )
++        if not (
++            connection.features.supports_covering_indexes
++            or "supports_covering_indexes" in required_db_features
++        ) and any(index.include for index in model._meta.indexes):
++            errors.append(
++                checks.Warning(
++                    "%s does not support indexes with non-key columns."
++                    % connection.display_name,
++                    hint=(
++                        "Non-key columns will be ignored. Silence this "
++                        "warning if you don't care about it."
++                    ),
++                    obj=model,
++                    id="models.W040",
++                )
++            )
++        if not (
++            connection.features.supports_expression_indexes
++            or "supports_expression_indexes" in required_db_features
++        ) and any(index.contains_expressions for index in model._meta.indexes):
++            errors.append(
++                checks.Warning(
++                    "%s does not support indexes on expressions."
++                    % connection.display_name,
++                    hint=(
++                        "An index won't be created. Silence this warning "
++                        "if you don't care about it."
++                    ),
++                    obj=model,
++                    id="models.W043",
++                )
++            )
++        return errors
++
+     def _get_condition_sql(self, model, schema_editor):
+         if self.condition is None:
+             return None
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 663f8bade4..4ba96928d4 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -2678,11 +2678,7 @@ class RelatedPopulator:
+             )
+ 
+         self.model_cls = klass_info["model"]
+-        # A primary key must have all of its constituents not-NULL as
+-        # NULL != NULL and thus NULL cannot be referenced through a foreign
+-        # relationship. Therefore checking for a single member of the primary
+-        # key is enough to determine if the referenced object exists or not.
+-        self.pk_idx = self.init_list.index(self.model_cls._meta.pk_fields[0].attname)
++        self.pk_idx = self.init_list.index(self.model_cls._meta.pk.attname)
+         self.related_populators = get_related_populators(klass_info, select, self.db)
+         self.local_setter = klass_info["local_setter"]
+         self.remote_setter = klass_info["remote_setter"]
+diff --git a/docs/releases/4.2.21.txt b/docs/releases/4.2.21.txt
+index fa59deff06..cc39105a01 100644
+--- a/docs/releases/4.2.21.txt
++++ b/docs/releases/4.2.21.txt
+@@ -2,16 +2,11 @@
+ Django 4.2.21 release notes
+ ===========================
+ 
+-*May 7, 2025*
++*Expected May 7, 2025*
+ 
+ Django 4.2.21 fixes a security issue with severity "moderate", a data loss bug,
+ and a regression in 4.2.20.
+ 
+-This release was built using an upgraded :pypi:`setuptools`, producing
+-filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
+-warning about non-compliant distribution filenames. This change only affects
+-the Django packaging process and does not impact Django's behavior.
+-
+ CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+ =================================================================
+ 
+diff --git a/docs/releases/5.1.9.txt b/docs/releases/5.1.9.txt
+index c6bec34f50..f238ac1f7e 100644
+--- a/docs/releases/5.1.9.txt
++++ b/docs/releases/5.1.9.txt
+@@ -2,16 +2,11 @@
+ Django 5.1.9 release notes
+ ==========================
+ 
+-*May 7, 2025*
++*Expected May 7, 2025*
+ 
+ Django 5.1.9 fixes a security issue with severity "moderate", a data loss bug,
+ and a regression in 5.1.8.
+ 
+-This release was built using an upgraded :pypi:`setuptools`, producing
+-filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
+-warning about non-compliant distribution filenames. This change only affects
+-the Django packaging process and does not impact Django's behavior.
+-
+ CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+ =================================================================
+ 
+diff --git a/docs/releases/5.2.1.txt b/docs/releases/5.2.1.txt
+index 1723de22f3..0d7b40bf42 100644
+--- a/docs/releases/5.2.1.txt
++++ b/docs/releases/5.2.1.txt
+@@ -2,16 +2,11 @@
+ Django 5.2.1 release notes
+ ==========================
+ 
+-*May 7, 2025*
++*Expected May 7, 2025*
+ 
+ Django 5.2.1 fixes a security issue with severity "moderate" and several bugs
+ in 5.2.
+ 
+-This release was built using an upgraded :pypi:`setuptools`, producing
+-filenames compliant with :pep:`491` and :pep:`625` and thus addressing a PyPI
+-warning about non-compliant distribution filenames. This change only affects
+-the Django packaging process and does not impact Django's behavior.
+-
+ CVE-2025-32873: Denial-of-service possibility in ``strip_tags()``
+ =================================================================
+ 
+diff --git a/docs/releases/5.2.2.txt b/docs/releases/5.2.2.txt
+index 1af581e60c..6d5f3bb61d 100644
+--- a/docs/releases/5.2.2.txt
++++ b/docs/releases/5.2.2.txt
+@@ -9,5 +9,4 @@ Django 5.2.2 fixes several bugs in 5.2.1.
+ Bugfixes
+ ========
+ 
+-* Fixed a crash when using ``select_related`` against a ``ForeignObject``
+-  originating from a model with a ``CompositePrimaryKey`` (:ticket:`36373`).
++* ...
+diff --git a/tests/composite_pk/models/tenant.py b/tests/composite_pk/models/tenant.py
+index 65eb0feae8..c85869afa7 100644
+--- a/tests/composite_pk/models/tenant.py
++++ b/tests/composite_pk/models/tenant.py
+@@ -14,18 +14,17 @@ class Token(models.Model):
+     secret = models.CharField(max_length=10, default="", blank=True)
+ 
+ 
+-class AbstractUser(models.Model):
++class BaseModel(models.Model):
+     pk = models.CompositePrimaryKey("tenant_id", "id")
+     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
+-    email = models.EmailField(unique=True)
+     id = models.SmallIntegerField(unique=True)
+ 
+     class Meta:
+         abstract = True
+ 
+ 
+-class User(AbstractUser):
+-    pass
++class User(BaseModel):
++    email = models.EmailField(unique=True)
+ 
+ 
+ class Comment(models.Model):
+@@ -36,14 +35,13 @@ class Comment(models.Model):
+         related_name="comments",
+     )
+     id = models.SmallIntegerField(unique=True, db_column="comment_id")
+-    user_id = models.SmallIntegerField(null=True)
++    user_id = models.SmallIntegerField()
+     user = models.ForeignObject(
+         User,
+         on_delete=models.CASCADE,
+         from_fields=("tenant_id", "user_id"),
+         to_fields=("tenant_id", "id"),
+         related_name="comments",
+-        null=True,
+     )
+     text = models.TextField(default="", blank=True)
+     integer = models.IntegerField(default=0)
+diff --git a/tests/composite_pk/tests.py b/tests/composite_pk/tests.py
+index 91cbee0635..5dea23c9f2 100644
+--- a/tests/composite_pk/tests.py
++++ b/tests/composite_pk/tests.py
+@@ -184,14 +184,6 @@ class CompositePKTests(TestCase):
+         with self.assertNumQueries(1):
+             self.assertEqual(user.email, self.user.email)
+ 
+-    def test_select_related(self):
+-        Comment.objects.create(tenant=self.tenant, id=2)
+-        with self.assertNumQueries(1):
+-            comments = list(Comment.objects.select_related("user").order_by("pk"))
+-            self.assertEqual(len(comments), 2)
+-            self.assertEqual(comments[0].user, self.user)
+-            self.assertIsNone(comments[1].user)
+-
+     def test_model_forms(self):
+         fields = ["tenant", "id", "user_id", "text", "integer"]
+         self.assertEqual(list(CommentForm.base_fields), fields)
+diff --git a/tests/foreign_object/tests.py b/tests/foreign_object/tests.py
+index 696dfcd5fd..7670330995 100644
+--- a/tests/foreign_object/tests.py
++++ b/tests/foreign_object/tests.py
+@@ -450,15 +450,6 @@ class MultiColumnFKTests(TestCase):
+         normal_groups_lists = [list(p.groups.all()) for p in Person.objects.all()]
+         self.assertEqual(groups_lists, normal_groups_lists)
+ 
+-    def test_refresh_foreign_object(self):
+-        member = Membership.objects.create(
+-            membership_country=self.usa, person=self.bob, group=self.cia
+-        )
+-        member.person = self.jim
+-        with self.assertNumQueries(1):
+-            member.refresh_from_db()
+-        self.assertEqual(member.person, self.bob)
+-
+     @translation.override("fi")
+     def test_translations(self):
+         a1 = Article.objects.create(pub_date=datetime.date.today())
+diff --git a/tests/invalid_models_tests/test_models.py b/tests/invalid_models_tests/test_models.py
+index c44fe56f89..faa0db9da7 100644
+--- a/tests/invalid_models_tests/test_models.py
++++ b/tests/invalid_models_tests/test_models.py
+@@ -175,7 +175,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["missing_field"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to the nonexistent field 'missing_field'.",
+@@ -193,7 +193,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["m2m"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to a ManyToManyField 'm2m', but "
+@@ -215,7 +215,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["field2", "field1"], name="name")]
+ 
+         self.assertEqual(
+-            Bar.check(),
++            Bar.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to field 'field1' which is not local to "
+@@ -244,7 +244,7 @@ class IndexesTests(TestCase):
+                     models.Index(fields=["foo_1_id", "foo_2"], name="index_name")
+                 ]
+ 
+-        self.assertEqual(Bar.check(), [])
++        self.assertEqual(Bar.check(databases=self.databases), [])
+ 
+     def test_pointing_to_composite_primary_key(self):
+         class Model(models.Model):
+@@ -256,7 +256,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["pk", "name"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to a CompositePrimaryKey 'pk', but "
+@@ -276,7 +276,7 @@ class IndexesTests(TestCase):
+                 ]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "The index name '%sindex_name' cannot start with an "
+@@ -296,7 +296,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["id"], name=index_name)]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "The index name '%s' cannot be longer than 30 characters."
+@@ -499,7 +499,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["name"], include=["pk"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to a CompositePrimaryKey 'pk', but "
+@@ -539,6 +539,7 @@ class IndexesTests(TestCase):
+ 
+         self.assertEqual(Model.check(databases=self.databases), [])
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_complex_expression_custom_lookup(self):
+         class Model(models.Model):
+             height = models.IntegerField()
+@@ -554,15 +555,16 @@ class IndexesTests(TestCase):
+                 ]
+ 
+         with register_lookup(models.IntegerField, Abs):
+-            self.assertEqual(Model.check(), [])
++            self.assertEqual(Model.check(databases=self.databases), [])
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_missing_field(self):
+         class Model(models.Model):
+             class Meta:
+                 indexes = [models.Index(Lower("missing_field").desc(), name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to the nonexistent field 'missing_field'.",
+@@ -572,6 +574,7 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_missing_field_nested(self):
+         class Model(models.Model):
+             class Meta:
+@@ -580,7 +583,7 @@ class IndexesTests(TestCase):
+                 ]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to the nonexistent field 'missing_field'.",
+@@ -590,6 +593,7 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_m2m_field(self):
+         class Model(models.Model):
+             m2m = models.ManyToManyField("self")
+@@ -598,7 +602,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(Lower("m2m"), name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to a ManyToManyField 'm2m', but "
+@@ -609,6 +613,7 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_non_local_field(self):
+         class Foo(models.Model):
+             field1 = models.CharField(max_length=15)
+@@ -618,7 +623,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(Lower("field1"), name="name")]
+ 
+         self.assertEqual(
+-            Bar.check(),
++            Bar.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to field 'field1' which is not local to "
+@@ -630,6 +635,7 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_fk(self):
+         class Foo(models.Model):
+             pass
+@@ -643,8 +649,9 @@ class IndexesTests(TestCase):
+                     models.Index(Lower("foo_1_id"), Lower("foo_2"), name="index_name"),
+                 ]
+ 
+-        self.assertEqual(Bar.check(), [])
++        self.assertEqual(Bar.check(databases=self.databases), [])
+ 
++    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_composite_primary_key(self):
+         class Model(models.Model):
+             pk = models.CompositePrimaryKey("version", "name")
+@@ -655,7 +662,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(Abs("pk"), name="name")]
+ 
+         self.assertEqual(
+-            Model.check(),
++            Model.check(databases=self.databases),
+             [
+                 Error(
+                     "'indexes' refers to a CompositePrimaryKey 'pk', but "

@@ -1,0 +1,147 @@
+diff --git a/django/db/backends/sqlite3/creation.py b/django/db/backends/sqlite3/creation.py
+index d57bf9ee1f..8a07e0c417 100644
+--- a/django/db/backends/sqlite3/creation.py
++++ b/django/db/backends/sqlite3/creation.py
+@@ -155,3 +155,5 @@ class DatabaseCreation(BaseDatabaseCreation):
+             # connection.
+             self.connection.connect()
+             target_db.close()
++            if os.environ.get("RUNNING_DJANGOS_TEST_SUITE") == "true":
++                self.mark_expected_failures_and_skips()
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 84950d4ec0..8f9349e7eb 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -2346,7 +2346,13 @@ class Query(BaseExpression):
+         query (not even the model's default).
+         """
+         if not force and (
+-            self.is_sliced or self.distinct_fields or self.select_for_update
++            self.is_sliced
++            or self.distinct_fields
++            or self.select_for_update
++            or (
++                isinstance(self.group_by, tuple)
++                and not {*self.order_by, *self.extra_order_by}.issubset(self.group_by)
++            )
+         ):
+             return
+         self.order_by = ()
+diff --git a/django/test/runner.py b/django/test/runner.py
+index d0367ba71e..fe90665d7f 100644
+--- a/django/test/runner.py
++++ b/django/test/runner.py
+@@ -1,6 +1,7 @@
+ import argparse
+ import ctypes
+ import faulthandler
++import functools
+ import hashlib
+ import io
+ import itertools
+@@ -473,11 +474,6 @@ def _init_worker(
+             if value := serialized_contents.get(alias):
+                 connection._test_serialized_contents = value
+         connection.creation.setup_worker_connection(_worker_id)
+-        if (
+-            is_spawn_or_forkserver
+-            and os.environ.get("RUNNING_DJANGOS_TEST_SUITE") == "true"
+-        ):
+-            connection.creation.mark_expected_failures_and_skips()
+ 
+     if is_spawn_or_forkserver:
+         call_command(
+@@ -485,6 +481,16 @@ def _init_worker(
+         )
+ 
+ 
++def _safe_init_worker(init_worker, counter, *args, **kwargs):
++    try:
++        init_worker(counter, *args, **kwargs)
++    except Exception:
++        with counter.get_lock():
++            # Set a value that will not increment above zero any time soon.
++            counter.value = -1000
++        raise
++
++
+ def _run_subsuite(args):
+     """
+     Run a suite of tests with a RemoteTestRunner and return a RemoteTestResult.
+@@ -558,7 +564,7 @@ class ParallelTestSuite(unittest.TestSuite):
+         counter = multiprocessing.Value(ctypes.c_int, 0)
+         pool = multiprocessing.Pool(
+             processes=self.processes,
+-            initializer=self.init_worker.__func__,
++            initializer=functools.partial(_safe_init_worker, self.init_worker.__func__),
+             initargs=[
+                 counter,
+                 self.initial_settings,
+@@ -585,7 +591,11 @@ class ParallelTestSuite(unittest.TestSuite):
+ 
+             try:
+                 subsuite_index, events = test_results.next(timeout=0.1)
+-            except multiprocessing.TimeoutError:
++            except multiprocessing.TimeoutError as err:
++                if counter.value < 0:
++                    err.add_note("ERROR: _init_worker failed, see prior traceback")
++                    pool.close()
++                    raise
+                 continue
+             except StopIteration:
+                 pool.close()
+diff --git a/tests/aggregation_regress/tests.py b/tests/aggregation_regress/tests.py
+index 3e1a6a71f9..5f17169dc6 100644
+--- a/tests/aggregation_regress/tests.py
++++ b/tests/aggregation_regress/tests.py
+@@ -171,6 +171,25 @@ class AggregationTests(TestCase):
+         for attr, value in kwargs.items():
+             self.assertEqual(getattr(obj, attr), value)
+ 
++    def test_count_preserve_group_by(self):
++        # new release of the same book
++        Book.objects.create(
++            isbn="113235613",
++            name=self.b4.name,
++            pages=self.b4.pages,
++            rating=4.0,
++            price=Decimal("39.69"),
++            contact=self.a5,
++            publisher=self.p3,
++            pubdate=datetime.date(2018, 11, 3),
++        )
++        qs = Book.objects.values("contact__name", "publisher__name").annotate(
++            publications=Count("id")
++        )
++        self.assertEqual(qs.count(), Book.objects.count() - 1)
++        self.assertEqual(qs.order_by("id").count(), Book.objects.count())
++        self.assertEqual(qs.extra(order_by=["id"]).count(), Book.objects.count())
++
+     def test_annotation_with_value(self):
+         values = (
+             Book.objects.filter(
+diff --git a/tests/test_runner/tests.py b/tests/test_runner/tests.py
+index 2c1fc3ad68..9173fa5d36 100644
+--- a/tests/test_runner/tests.py
++++ b/tests/test_runner/tests.py
+@@ -3,6 +3,7 @@ Tests for django test runner
+ """
+ 
+ import collections.abc
++import functools
+ import multiprocessing
+ import os
+ import sys
+@@ -738,8 +739,10 @@ class TestRunnerInitializerTests(SimpleTestCase):
+                     "test_runner_apps.simple.tests",
+                 ]
+             )
+-        # Initializer must be a function.
+-        self.assertIs(mocked_pool.call_args.kwargs["initializer"], _init_worker)
++        # Initializer must be a partial function binding _init_worker.
++        initializer = mocked_pool.call_args.kwargs["initializer"]
++        self.assertIsInstance(initializer, functools.partial)
++        self.assertIs(initializer.args[0], _init_worker)
+         initargs = mocked_pool.call_args.kwargs["initargs"]
+         self.assertEqual(len(initargs), 7)
+         self.assertEqual(initargs[5], True)  # debug_mode

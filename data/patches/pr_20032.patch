@@ -1,0 +1,41 @@
+diff --git a/docs/ref/settings.txt b/docs/ref/settings.txt
+index c2cac541f7..8ac7a194f6 100644
+--- a/docs/ref/settings.txt
++++ b/docs/ref/settings.txt
+@@ -2767,15 +2767,6 @@ backend definition in :setting:`STORAGES`.
+     Defining this setting overrides the default value and is *not* merged with
+     it.
+ 
+-.. admonition:: There are community maintained solutions too!
+-
+-    Django has a vibrant ecosystem. There are storage backends
+-    highlighted on the `Community Ecosystem`_ page. The Django Packages
+-    `Storage Backends grid`_ has even more options for you!
+-
+-.. _Community Ecosystem: https://www.djangoproject.com/community/ecosystem/#storage-and-static-files
+-.. _Storage Backends grid: https://djangopackages.org/grids/g/storage-backends/
+-
+ .. setting:: TASKS
+ 
+ ``TASKS``
+diff --git a/docs/topics/email.txt b/docs/topics/email.txt
+index 0f0e3bf276..0ce5d8f767 100644
+--- a/docs/topics/email.txt
++++ b/docs/topics/email.txt
+@@ -773,6 +773,16 @@ specify this backend, put the following in your settings::
+ This backend is not intended for use in production -- it is provided as a
+ convenience that can be used during development.
+ 
++.. admonition:: There are community-maintained solutions too!
++
++    Django has a vibrant ecosystem. There are email backends
++    highlighted on the `Community Ecosystem`_ page. The Django Packages
++    `Email grid`_ has even more options for you!
++
++.. _Community Ecosystem: https://www.djangoproject.com/community/ecosystem/#email-and-notifications
++.. _Email grid: https://djangopackages.org/grids/g/email/
++
++
+ .. _topic-custom-email-backend:
+ 
+ Defining a custom email backend

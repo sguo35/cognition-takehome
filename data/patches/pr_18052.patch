@@ -1,0 +1,2492 @@
+diff --git a/.eslintignore b/.eslintignore
+new file mode 100644
+index 0000000000..6e4edbd66d
+--- /dev/null
++++ b/.eslintignore
+@@ -0,0 +1,7 @@
++**/*.min.js
++**/vendor/**/*.js
++django/contrib/gis/templates/**/*.js
++django/views/templates/*.js
++docs/_build/**/*.js
++node_modules/**.js
++tests/**/*.js
+diff --git a/.eslintrc b/.eslintrc
+new file mode 100644
+index 0000000000..332755a844
+--- /dev/null
++++ b/.eslintrc
+@@ -0,0 +1,37 @@
++{
++    "rules": {
++        "camelcase": ["off", {"properties": "always"}],
++        "comma-spacing": ["error", {"before": false, "after": true}],
++        "curly": ["error", "all"],
++        "dot-notation": ["error", {"allowKeywords": true}],
++        "eqeqeq": ["error"],
++        "indent": ["error", 4],
++        "key-spacing": ["error", {"beforeColon": false, "afterColon": true}],
++        "linebreak-style": ["error", "unix"],
++        "new-cap": ["off", {"newIsCap": true, "capIsNew": true}],
++        "no-alert": ["off"],
++        "no-eval": ["error"],
++        "no-extend-native": ["error", {"exceptions": ["Date", "String"]}],
++        "no-multi-spaces": ["error"],
++        "no-octal-escape": ["error"],
++        "no-script-url": ["error"],
++        "no-shadow": ["error", {"hoist": "functions"}],
++        "no-underscore-dangle": ["error"],
++        "no-unused-vars": ["error", {"vars": "local", "args": "none"}],
++        "no-var": ["error"],
++        "prefer-const": ["error"],
++        "quotes": ["off", "single"],
++        "semi": ["error", "always"],
++        "space-before-blocks": ["error", "always"],
++        "space-before-function-paren": ["error", {"anonymous": "never", "named": "never"}],
++        "space-infix-ops": ["error", {"int32Hint": false}],
++        "strict": ["error", "global"]
++    },
++    "env": {
++        "browser": true,
++        "es6": true
++    },
++    "globals": {
++        "django": false
++    }
++}
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+index f2116902ef..5780ce3a80 100644
+--- a/.github/pull_request_template.md
++++ b/.github/pull_request_template.md
+@@ -1,7 +1,7 @@
+ # Trac ticket number
+-<!-- Replace XXXXX with the corresponding Trac ticket number, or delete the line and write "N/A" if this is a trivial PR. -->
++<!-- Replace [number] with the corresponding Trac ticket number, or delete the line and write "N/A" if this is a trivial PR. -->
+ 
+-ticket-XXXXX
++ticket-[number]
+ 
+ # Branch description
+ Provide a concise overview of the issue or rationale behind the proposed changes.
+@@ -9,7 +9,7 @@ Provide a concise overview of the issue or rationale behind the proposed changes
+ # Checklist
+ - [ ] This PR targets the `main` branch. <!-- Backports will be evaluated and done by mergers, when necessary. -->
+ - [ ] The commit message is written in past tense, mentions the ticket number, and ends with a period.
+-- [ ] I have checked the "Has patch" ticket flag in the Trac system.
+-- [ ] I have added or updated relevant tests.
+-- [ ] I have added or updated relevant docs, including release notes if applicable.
+-- [ ] I have attached screenshots in both light and dark modes for any UI changes.
++- [ ] I have checked the "Has patch" **ticket flag** in the Trac system.
++- [ ] I have added or updated relevant **tests**.
++- [ ] I have added or updated relevant **docs**, including release notes if applicable.
++- [ ] For UI changes, I have attached **screenshots** in both light and dark modes.
+diff --git a/.github/workflows/reminders_check.yml b/.github/workflows/reminders_check.yml
+index 6b5ef92367..eaaa909363 100644
+--- a/.github/workflows/reminders_check.yml
++++ b/.github/workflows/reminders_check.yml
+@@ -14,4 +14,4 @@ jobs:
+     runs-on: ubuntu-latest
+     steps:
+       - name: Check reminders and notify users
+-        uses: agrc/reminder-action@e59091b4e9705a6108120cb50823108df35b5392
++        uses: agrc/reminder-action@v1
+diff --git a/.github/workflows/reminders_create.yml b/.github/workflows/reminders_create.yml
+index 97059e507b..f92320bcc2 100644
+--- a/.github/workflows/reminders_create.yml
++++ b/.github/workflows/reminders_create.yml
+@@ -14,4 +14,4 @@ jobs:
+     runs-on: ubuntu-latest
+     steps:
+       - name: Check comments and create reminders
+-        uses: agrc/create-reminder-action@922893a5705067719c4c4751843962f56aabf5eb
++        uses: agrc/create-reminder-action@v1
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+index 9deb1d0cc6..a030ca7cc2 100644
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@ -20,6 +20,6 @@ repos:
+     hooks:
+       - id: flake8
+   - repo: https://github.com/pre-commit/mirrors-eslint
+-    rev: v9.2.0
++    rev: v8.56.0
+     hooks:
+       - id: eslint
+diff --git a/AUTHORS b/AUTHORS
+index 56cda52202..4fb830afb6 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -47,7 +47,6 @@ answer newbie questions, and generally made Django that much better:
+     Alcides Fonseca
+     Aldian Fazrihady <mobile@aldian.net>
+     Alejandro García Ruiz de Oteiza <https://github.com/AlexOteiza>
+-    Aleksander Milinkevich <milinsoft@gmail.com>
+     Aleksandra Sendecka <asendecka@hauru.eu>
+     Aleksi Häkli <aleksi.hakli@iki.fi>
+     Alex Dutton <django@alexdutton.co.uk>
+diff --git a/django/contrib/admin/static/admin/css/forms.css b/django/contrib/admin/static/admin/css/forms.css
+index 94e6b5caf8..1d9fa9858e 100644
+--- a/django/contrib/admin/static/admin/css/forms.css
++++ b/django/contrib/admin/static/admin/css/forms.css
+@@ -415,6 +415,16 @@ body.popup .submit-row {
+     width: 100%;
+ }
+ 
++.inline-related fieldset.module h3 {
++    margin: 0;
++    padding: 2px 5px 3px 5px;
++    font-size: 0.6875rem;
++    text-align: left;
++    font-weight: bold;
++    background: #bcd;
++    color: var(--body-bg);
++}
++
+ .inline-group .tabular fieldset.module {
+     border: none;
+ }
+diff --git a/django/contrib/admin/static/admin/css/responsive.css b/django/contrib/admin/static/admin/css/responsive.css
+index b58cbd964e..df426ed991 100644
+--- a/django/contrib/admin/static/admin/css/responsive.css
++++ b/django/contrib/admin/static/admin/css/responsive.css
+@@ -171,7 +171,7 @@ input[type="submit"], button {
+     /* Forms */
+ 
+     label {
+-        font-size: 1rem;
++        font-size: 0.875rem;
+     }
+ 
+     /*
+@@ -192,7 +192,7 @@ input[type="submit"], button {
+         margin: 0;
+         padding: 6px 8px;
+         min-height: 2.25rem;
+-        font-size: 1rem;
++        font-size: 0.875rem;
+     }
+ 
+     .form-row select {
+diff --git a/django/contrib/admin/static/admin/css/rtl.css b/django/contrib/admin/static/admin/css/rtl.css
+index b8f60e0a34..1ab09fd10f 100644
+--- a/django/contrib/admin/static/admin/css/rtl.css
++++ b/django/contrib/admin/static/admin/css/rtl.css
+@@ -282,10 +282,6 @@ form .form-row p.datetime {
+     margin-right: 2px;
+ }
+ 
+-.inline-group .tabular td.original p {
+-    right: 0;
+-}
+-
+ .selector .selector-chooser {
+     margin: 0;
+ }
+diff --git a/django/contrib/admin/static/admin/js/SelectFilter2.js b/django/contrib/admin/static/admin/js/SelectFilter2.js
+index 6957412462..fc59eba7c4 100644
+--- a/django/contrib/admin/static/admin/js/SelectFilter2.js
++++ b/django/contrib/admin/static/admin/js/SelectFilter2.js
+@@ -1,4 +1,4 @@
+-/*global SelectBox, gettext, ngettext, interpolate, quickElement, SelectFilter*/
++/*global SelectBox, gettext, interpolate, quickElement, SelectFilter*/
+ /*
+ SelectFilter2 - Turns a multiple-select box into a filter interface.
+ 
+diff --git a/django/contrib/admin/static/admin/js/actions.js b/django/contrib/admin/static/admin/js/actions.js
+index 04b25e9684..6a2ae91a19 100644
+--- a/django/contrib/admin/static/admin/js/actions.js
++++ b/django/contrib/admin/static/admin/js/actions.js
+@@ -1,4 +1,4 @@
+-/*global gettext, interpolate, ngettext, Actions*/
++/*global gettext, interpolate, ngettext*/
+ 'use strict';
+ {
+     function show(selector) {
+diff --git a/django/contrib/admin/static/admin/js/popup_response.js b/django/contrib/admin/static/admin/js/popup_response.js
+index fecf0f4798..2b1d3dd31d 100644
+--- a/django/contrib/admin/static/admin/js/popup_response.js
++++ b/django/contrib/admin/static/admin/js/popup_response.js
+@@ -1,3 +1,4 @@
++/*global opener */
+ 'use strict';
+ {
+     const initData = JSON.parse(document.getElementById('django-admin-popup-response-constants').dataset.popupResponse);
+diff --git a/django/contrib/admin/templates/admin/includes/fieldset.html b/django/contrib/admin/templates/admin/includes/fieldset.html
+index 04e76055ce..9a4372f791 100644
+--- a/django/contrib/admin/templates/admin/includes/fieldset.html
++++ b/django/contrib/admin/templates/admin/includes/fieldset.html
+@@ -9,7 +9,7 @@
+             {% for field in line %}
+                 <div>
+                     {% if not line.fields|length == 1 and not field.is_readonly %}{{ field.errors }}{% endif %}
+-                        <div class="flex-container{% if not line.fields|length == 1 %} fieldBox{% if field.field.name %} field-{{ field.field.name }}{% endif %}{% if not field.is_readonly and field.errors %} errors{% endif %}{% if field.field.is_hidden %} hidden{% endif %}{% endif %}{% if field.is_checkbox %} checkbox-row{% endif %}">
++                        <div class="flex-container{% if not line.fields|length == 1 %} fieldBox{% if field.field.name %} field-{{ field.field.name }}{% endif %}{% if not field.is_readonly and field.errors %} errors{% endif %}{% if field.field.is_hidden %} hidden{% endif %}{% elif field.is_checkbox %} checkbox-row{% endif %}">
+                             {% if field.is_checkbox %}
+                                 {{ field.field }}{{ field.label_tag }}
+                             {% else %}
+diff --git a/django/contrib/contenttypes/prefetch.py b/django/contrib/contenttypes/prefetch.py
+index 97ac60295b..b02ed3bae5 100644
+--- a/django/contrib/contenttypes/prefetch.py
++++ b/django/contrib/contenttypes/prefetch.py
+@@ -3,7 +3,7 @@ from django.db.models.query import ModelIterable, RawQuerySet
+ 
+ 
+ class GenericPrefetch(Prefetch):
+-    def __init__(self, lookup, querysets, to_attr=None):
++    def __init__(self, lookup, querysets=None, to_attr=None):
+         for queryset in querysets:
+             if queryset is not None and (
+                 isinstance(queryset, RawQuerySet)
+diff --git a/django/contrib/gis/db/models/aggregates.py b/django/contrib/gis/db/models/aggregates.py
+index abff1a5206..7ba2e756e7 100644
+--- a/django/contrib/gis/db/models/aggregates.py
++++ b/django/contrib/gis/db/models/aggregates.py
+@@ -34,14 +34,17 @@ class GeoAggregate(Aggregate):
+             tolerance = self.extra.get("tolerance") or getattr(self, "tolerance", 0.05)
+             clone = self.copy()
+             source_expressions = self.get_source_expressions()
+-            source_expressions.pop()  # Don't wrap filters with SDOAGGRTYPE().
++            if self.filter:
++                source_expressions.pop()
+             spatial_type_expr = Func(
+                 *source_expressions,
+                 Value(tolerance),
+                 function="SDOAGGRTYPE",
+                 output_field=self.output_field,
+             )
+-            source_expressions = [spatial_type_expr, self.filter]
++            source_expressions = [spatial_type_expr]
++            if self.filter:
++                source_expressions.append(self.filter)
+             clone.set_source_expressions(source_expressions)
+             return clone.as_sql(compiler, connection, **extra_context)
+         return self.as_sql(compiler, connection, **extra_context)
+diff --git a/django/contrib/gis/static/gis/js/OLMapWidget.js b/django/contrib/gis/static/gis/js/OLMapWidget.js
+index a545036c9f..f3025f24ac 100644
+--- a/django/contrib/gis/static/gis/js/OLMapWidget.js
++++ b/django/contrib/gis/static/gis/js/OLMapWidget.js
+@@ -54,7 +54,7 @@ class MapWidget {
+ 
+         // Altering using user-provided options
+         for (const property in options) {
+-            if (Object.hasOwn(options, property)) {
++            if (options.hasOwnProperty(property)) {
+                 this.options[property] = options[property];
+             }
+         }
+diff --git a/django/contrib/postgres/aggregates/mixins.py b/django/contrib/postgres/aggregates/mixins.py
+index d6ff535158..68f24a5ce3 100644
+--- a/django/contrib/postgres/aggregates/mixins.py
++++ b/django/contrib/postgres/aggregates/mixins.py
+@@ -1,4 +1,3 @@
+-from django.core.exceptions import FullResultSet
+ from django.db.models.expressions import OrderByList
+ 
+ 
+@@ -18,30 +17,19 @@ class OrderableAggMixin:
+         return super().resolve_expression(*args, **kwargs)
+ 
+     def get_source_expressions(self):
+-        return super().get_source_expressions() + [self.order_by]
++        if self.order_by is not None:
++            return super().get_source_expressions() + [self.order_by]
++        return super().get_source_expressions()
+ 
+     def set_source_expressions(self, exprs):
+-        *exprs, self.order_by = exprs
++        if isinstance(exprs[-1], OrderByList):
++            *exprs, self.order_by = exprs
+         return super().set_source_expressions(exprs)
+ 
+     def as_sql(self, compiler, connection):
+-        *source_exprs, filtering_expr, ordering_expr = self.get_source_expressions()
+-
+-        order_by_sql = ""
+-        order_by_params = []
+-        if ordering_expr is not None:
+-            order_by_sql, order_by_params = compiler.compile(ordering_expr)
+-
+-        filter_params = []
+-        if filtering_expr is not None:
+-            try:
+-                _, filter_params = compiler.compile(filtering_expr)
+-            except FullResultSet:
+-                pass
+-
+-        source_params = []
+-        for source_expr in source_exprs:
+-            source_params += compiler.compile(source_expr)[1]
+-
+-        sql, _ = super().as_sql(compiler, connection, ordering=order_by_sql)
+-        return sql, (*source_params, *order_by_params, *filter_params)
++        if self.order_by is not None:
++            order_by_sql, order_by_params = compiler.compile(self.order_by)
++        else:
++            order_by_sql, order_by_params = "", ()
++        sql, sql_params = super().as_sql(compiler, connection, ordering=order_by_sql)
++        return sql, (*sql_params, *order_by_params)
+diff --git a/django/core/handlers/asgi.py b/django/core/handlers/asgi.py
+index bb6a6bfb3c..3af080599a 100644
+--- a/django/core/handlers/asgi.py
++++ b/django/core/handlers/asgi.py
+@@ -50,13 +50,21 @@ class ASGIRequest(HttpRequest):
+         self._post_parse_error = False
+         self._read_started = False
+         self.resolver_match = None
+-        self.path = scope["path"]
+         self.script_name = get_script_prefix(scope)
+         if self.script_name:
+             # TODO: Better is-prefix checking, slash handling?
+             self.path_info = scope["path"].removeprefix(self.script_name)
+         else:
+             self.path_info = scope["path"]
++        # The Django path is different from ASGI scope path args, it should
++        # combine with script name.
++        if self.script_name:
++            self.path = "%s/%s" % (
++                self.script_name.rstrip("/"),
++                self.path_info.replace("/", "", 1),
++            )
++        else:
++            self.path = scope["path"]
+         # HTTP basics.
+         self.method = self.scope["method"].upper()
+         # Ensure query string is encoded correctly.
+diff --git a/django/core/management/commands/squashmigrations.py b/django/core/management/commands/squashmigrations.py
+index 6b5ddeeba5..6571cbc2e2 100644
+--- a/django/core/management/commands/squashmigrations.py
++++ b/django/core/management/commands/squashmigrations.py
+@@ -123,7 +123,7 @@ class Command(BaseCommand):
+             if self.interactive:
+                 answer = None
+                 while not answer or answer not in "yn":
+-                    answer = input("Do you wish to proceed? [y/N] ")
++                    answer = input("Do you wish to proceed? [yN] ")
+                     if not answer:
+                         answer = "n"
+                         break
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+index 38136e7213..116c98f432 100644
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -3,7 +3,6 @@ import operator
+ from datetime import datetime
+ 
+ from django.conf import settings
+-from django.core.exceptions import FieldError
+ from django.db.backends.ddl_references import (
+     Columns,
+     Expressions,
+@@ -832,7 +831,6 @@ class BaseDatabaseSchemaEditor:
+         old_type = old_db_params["type"]
+         new_db_params = new_field.db_parameters(connection=self.connection)
+         new_type = new_db_params["type"]
+-        modifying_generated_field = False
+         if (old_type is None and old_field.remote_field is None) or (
+             new_type is None and new_field.remote_field is None
+         ):
+@@ -871,19 +869,13 @@ class BaseDatabaseSchemaEditor:
+                 "through= on M2M fields)" % (old_field, new_field)
+             )
+         elif old_field.generated != new_field.generated or (
+-            new_field.generated and old_field.db_persist != new_field.db_persist
++            new_field.generated
++            and (
++                old_field.db_persist != new_field.db_persist
++                or old_field.generated_sql(self.connection)
++                != new_field.generated_sql(self.connection)
++            )
+         ):
+-            modifying_generated_field = True
+-        elif new_field.generated:
+-            try:
+-                old_field_sql = old_field.generated_sql(self.connection)
+-            except FieldError:
+-                # Field used in a generated field was renamed.
+-                modifying_generated_field = True
+-            else:
+-                new_field_sql = new_field.generated_sql(self.connection)
+-                modifying_generated_field = old_field_sql != new_field_sql
+-        if modifying_generated_field:
+             raise ValueError(
+                 f"Modifying GeneratedFields is not supported - the field {new_field} "
+                 "must be removed and re-added with the new definition."
+diff --git a/django/db/backends/mysql/features.py b/django/db/backends/mysql/features.py
+index 21088544ac..cafc6702eb 100644
+--- a/django/db/backends/mysql/features.py
++++ b/django/db/backends/mysql/features.py
+@@ -158,18 +158,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+                     },
+                 }
+             )
+-        if not self.connection.mysql_is_mariadb:
+-            skips.update(
+-                {
+-                    "MySQL doesn't allow renaming columns referenced by generated "
+-                    "columns": {
+-                        "migrations.test_operations.OperationTests."
+-                        "test_invalid_generated_field_changes_on_rename_stored",
+-                        "migrations.test_operations.OperationTests."
+-                        "test_invalid_generated_field_changes_on_rename_virtual",
+-                    },
+-                }
+-            )
+         return skips
+ 
+     @cached_property
+diff --git a/django/db/backends/oracle/base.py b/django/db/backends/oracle/base.py
+index 5606f90653..f626c4d2d4 100644
+--- a/django/db/backends/oracle/base.py
++++ b/django/db/backends/oracle/base.py
+@@ -19,7 +19,6 @@ from django.db.backends.utils import debug_transaction
+ from django.utils.asyncio import async_unsafe
+ from django.utils.encoding import force_bytes, force_str
+ from django.utils.functional import cached_property
+-from django.utils.version import get_version_tuple
+ 
+ 
+ def _setup_environment(environ):
+@@ -346,10 +345,6 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         with self.temporary_connection():
+             return tuple(int(x) for x in self.connection.version.split("."))
+ 
+-    @cached_property
+-    def oracledb_version(self):
+-        return get_version_tuple(Database.__version__)
+-
+ 
+ class OracleParam:
+     """
+diff --git a/django/db/backends/oracle/features.py b/django/db/backends/oracle/features.py
+index aa657b3ba4..d698baa993 100644
+--- a/django/db/backends/oracle/features.py
++++ b/django/db/backends/oracle/features.py
+@@ -1,6 +1,5 @@
+ from django.db import DatabaseError, InterfaceError
+ from django.db.backends.base.features import BaseDatabaseFeatures
+-from django.db.backends.oracle.oracledb_any import is_oracledb
+ from django.utils.functional import cached_property
+ 
+ 
+@@ -138,16 +137,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+                     },
+                 }
+             )
+-        if is_oracledb and self.connection.oracledb_version >= (2, 1, 2):
+-            skips.update(
+-                {
+-                    "python-oracledb 2.1.2+ no longer hides 'ORA-1403: no data found' "
+-                    "exceptions raised in database triggers.": {
+-                        "backends.oracle.tests.TransactionalTests."
+-                        "test_hidden_no_data_found_exception"
+-                    },
+-                },
+-            )
+         return skips
+ 
+     @cached_property
+diff --git a/django/db/backends/oracle/operations.py b/django/db/backends/oracle/operations.py
+index 507c5fb369..15edb292b8 100644
+--- a/django/db/backends/oracle/operations.py
++++ b/django/db/backends/oracle/operations.py
+@@ -295,8 +295,6 @@ END;
+         columns = []
+         for param in returning_params:
+             value = param.get_value()
+-            # Can be removed when cx_Oracle is no longer supported and
+-            # python-oracle 2.1.2 becomes the minimum supported version.
+             if value == []:
+                 raise DatabaseError(
+                     "The database did not return a new row id. Probably "
+diff --git a/django/db/backends/sqlite3/features.py b/django/db/backends/sqlite3/features.py
+index 502d8546e3..d95c6fb2d1 100644
+--- a/django/db/backends/sqlite3/features.py
++++ b/django/db/backends/sqlite3/features.py
+@@ -9,7 +9,7 @@ from .base import Database
+ 
+ 
+ class DatabaseFeatures(BaseDatabaseFeatures):
+-    minimum_database_version = (3, 31)
++    minimum_database_version = (3, 27)
+     test_db_allows_multiple_connections = False
+     supports_unspecified_pk = True
+     supports_timezones = False
+@@ -31,15 +31,18 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_parentheses_in_compound = False
+     can_defer_constraint_checks = True
+     supports_over_clause = True
+-    supports_frame_range_fixed_distance = True
+-    supports_frame_exclusion = True
+-    supports_aggregate_filter_clause = True
++    supports_frame_range_fixed_distance = Database.sqlite_version_info >= (3, 28, 0)
++    supports_frame_exclusion = Database.sqlite_version_info >= (3, 28, 0)
++    supports_aggregate_filter_clause = Database.sqlite_version_info >= (3, 30, 1)
++    supports_order_by_nulls_modifier = Database.sqlite_version_info >= (3, 30, 0)
++    # NULLS LAST/FIRST emulation on < 3.30 requires subquery wrapping.
++    requires_compound_order_by_subquery = Database.sqlite_version_info < (3, 30)
+     order_by_nulls_first = True
+     supports_json_field_contains = False
+     supports_update_conflicts = True
+     supports_update_conflicts_with_target = True
+-    supports_stored_generated_columns = True
+-    supports_virtual_generated_columns = True
++    supports_stored_generated_columns = Database.sqlite_version_info >= (3, 31, 0)
++    supports_virtual_generated_columns = Database.sqlite_version_info >= (3, 31, 0)
+     test_collations = {
+         "ci": "nocase",
+         "cs": "binary",
+diff --git a/django/db/backends/sqlite3/schema.py b/django/db/backends/sqlite3/schema.py
+index c5b428fc67..495714a894 100644
+--- a/django/db/backends/sqlite3/schema.py
++++ b/django/db/backends/sqlite3/schema.py
+@@ -150,9 +150,6 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+             body.pop(old_field.name, None)
+             mapping.pop(old_field.column, None)
+             body[new_field.name] = new_field
+-            rename_mapping[old_field.name] = new_field.name
+-            if new_field.generated:
+-                continue
+             if old_field.null and not new_field.null:
+                 if new_field.db_default is NOT_PROVIDED:
+                     default = self.prepare_default(self.effective_default(new_field))
+@@ -165,6 +162,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+                 mapping[new_field.column] = case_sql
+             else:
+                 mapping[new_field.column] = self.quote_name(old_field.column)
++            rename_mapping[old_field.name] = new_field.name
+         # Remove any deleted fields
+         if delete_field:
+             del body[delete_field.name]
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 353b992258..f000d9fcaa 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -1126,8 +1126,6 @@ class MigrationAutodetector:
+                     self.to_state,
+                 )
+             )
+-        if field.generated:
+-            dependencies.extend(self._get_dependencies_for_generated_field(field))
+         # You can't just add NOT NULL fields with no default or fields
+         # which don't allow empty strings as default.
+         time_fields = (models.DateField, models.DateTimeField, models.TimeField)
+@@ -1549,27 +1547,6 @@ class MigrationAutodetector:
+             )
+         return dependencies
+ 
+-    def _get_dependencies_for_generated_field(self, field):
+-        dependencies = []
+-        referenced_base_fields = models.Q(field.expression).referenced_base_fields
+-        newly_added_fields = sorted(self.new_field_keys - self.old_field_keys)
+-        for app_label, model_name, added_field_name in newly_added_fields:
+-            added_field = self.to_state.models[app_label, model_name].get_field(
+-                added_field_name
+-            )
+-            if (
+-                added_field.remote_field and added_field.remote_field.model
+-            ) or added_field.name in referenced_base_fields:
+-                dependencies.append(
+-                    OperationDependency(
+-                        app_label,
+-                        model_name,
+-                        added_field.name,
+-                        OperationDependency.Type.CREATE,
+-                    )
+-                )
+-        return dependencies
+-
+     def _get_dependencies_for_model(self, app_label, model_name):
+         """Return foreign key dependencies of the given model."""
+         dependencies = []
+diff --git a/django/db/models/__init__.py b/django/db/models/__init__.py
+index fe81d92d36..3923cea591 100644
+--- a/django/db/models/__init__.py
++++ b/django/db/models/__init__.py
+@@ -46,12 +46,7 @@ from django.db.models.indexes import *  # NOQA
+ from django.db.models.indexes import __all__ as indexes_all
+ from django.db.models.lookups import Lookup, Transform
+ from django.db.models.manager import Manager
+-from django.db.models.query import (
+-    Prefetch,
+-    QuerySet,
+-    aprefetch_related_objects,
+-    prefetch_related_objects,
+-)
++from django.db.models.query import Prefetch, QuerySet, prefetch_related_objects
+ from django.db.models.query_utils import FilteredRelation, Q
+ 
+ # Imports that would create circular imports if sorted
+@@ -109,7 +104,6 @@ __all__ += [
+     "Prefetch",
+     "Q",
+     "QuerySet",
+-    "aprefetch_related_objects",
+     "prefetch_related_objects",
+     "DEFERRED",
+     "Model",
+diff --git a/django/db/models/aggregates.py b/django/db/models/aggregates.py
+index bf94decab7..0cbffacd1b 100644
+--- a/django/db/models/aggregates.py
++++ b/django/db/models/aggregates.py
+@@ -50,10 +50,12 @@ class Aggregate(Func):
+ 
+     def get_source_expressions(self):
+         source_expressions = super().get_source_expressions()
+-        return source_expressions + [self.filter]
++        if self.filter:
++            return source_expressions + [self.filter]
++        return source_expressions
+ 
+     def set_source_expressions(self, exprs):
+-        *exprs, self.filter = exprs
++        self.filter = self.filter and exprs.pop()
+         return super().set_source_expressions(exprs)
+ 
+     def resolve_expression(
+@@ -61,10 +63,8 @@ class Aggregate(Func):
+     ):
+         # Aggregates are not allowed in UPDATE queries, so ignore for_save
+         c = super().resolve_expression(query, allow_joins, reuse, summarize)
+-        c.filter = (
+-            c.filter.resolve_expression(query, allow_joins, reuse, summarize)
+-            if c.filter
+-            else None
++        c.filter = c.filter and c.filter.resolve_expression(
++            query, allow_joins, reuse, summarize
+         )
+         if summarize:
+             # Summarized aggregates cannot refer to summarized aggregates.
+@@ -104,9 +104,7 @@ class Aggregate(Func):
+ 
+     @property
+     def default_alias(self):
+-        expressions = [
+-            expr for expr in self.get_source_expressions() if expr is not None
+-        ]
++        expressions = self.get_source_expressions()
+         if len(expressions) == 1 and hasattr(expressions[0], "name"):
+             return "%s__%s" % (expressions[0].name, self.name.lower())
+         raise TypeError("Complex expressions require an alias")
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index cd300e47bc..3d40bc4286 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1063,16 +1063,12 @@ class Model(AltersData, metaclass=ModelBase):
+         for a single table.
+         """
+         meta = cls._meta
+-        non_pks_non_generated = [
+-            f
+-            for f in meta.local_concrete_fields
+-            if not f.primary_key and not f.generated
+-        ]
++        non_pks = [f for f in meta.local_concrete_fields if not f.primary_key]
+ 
+         if update_fields:
+-            non_pks_non_generated = [
++            non_pks = [
+                 f
+-                for f in non_pks_non_generated
++                for f in non_pks
+                 if f.name in update_fields or f.attname in update_fields
+             ]
+ 
+@@ -1088,7 +1084,6 @@ class Model(AltersData, metaclass=ModelBase):
+         if (
+             not raw
+             and not force_insert
+-            and not force_update
+             and self._state.adding
+             and (
+                 (meta.pk.default and meta.pk.default is not NOT_PROVIDED)
+@@ -1105,7 +1100,7 @@ class Model(AltersData, metaclass=ModelBase):
+                     None,
+                     (getattr(self, f.attname) if raw else f.pre_save(self, False)),
+                 )
+-                for f in non_pks_non_generated
++                for f in non_pks
+             ]
+             forced_update = update_fields or force_update
+             updated = self._do_update(
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index 68a7228cbe..ed7be7dd7a 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -5,7 +5,6 @@ from collections import defaultdict
+ from django.apps import apps
+ from django.conf import settings
+ from django.core.exceptions import FieldDoesNotExist, ImproperlyConfigured
+-from django.core.signals import setting_changed
+ from django.db import connections
+ from django.db.models import AutoField, Manager, OrderWrt, UniqueConstraint
+ from django.db.models.query_utils import PathInfo
+@@ -231,9 +230,6 @@ class Options:
+                 self.db_table, connection.ops.max_name_length()
+             )
+ 
+-        if self.swappable:
+-            setting_changed.connect(self.setting_changed)
+-
+     def _format_names(self, objs):
+         """App label/class name interpolation for object names."""
+         names = {"app_label": self.app_label.lower(), "class": self.model_name}
+@@ -403,7 +399,7 @@ class Options:
+         with override(None):
+             return str(self.verbose_name)
+ 
+-    @cached_property
++    @property
+     def swapped(self):
+         """
+         Has this model been swapped out for another? If so, return the model
+@@ -431,10 +427,6 @@ class Options:
+                     return swapped_for
+         return None
+ 
+-    def setting_changed(self, *, setting, **kwargs):
+-        if setting == self.swappable and "swapped" in self.__dict__:
+-            del self.swapped
+-
+     @cached_property
+     def managers(self):
+         managers = []
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index 1bf396723e..7162c4fea9 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -175,19 +175,6 @@ class Q(tree.Node):
+     def __hash__(self):
+         return hash(self.identity)
+ 
+-    @cached_property
+-    def referenced_base_fields(self):
+-        """
+-        Retrieve all base fields referenced directly or through F expressions
+-        excluding any fields referenced through joins.
+-        """
+-        # Avoid circular imports.
+-        from django.db.models.sql import query
+-
+-        return {
+-            child.split(LOOKUP_SEP, 1)[0] for child in query.get_children_from_q(self)
+-        }
+-
+ 
+ class DeferredAttribute:
+     """
+@@ -353,37 +340,38 @@ class RegisterLookupMixin:
+     _unregister_class_lookup = classmethod(_unregister_class_lookup)
+ 
+ 
+-def select_related_descend(field, restricted, requested, select_mask):
++def select_related_descend(field, restricted, requested, select_mask, reverse=False):
+     """
+-    Return whether `field` should be used to descend deeper for
+-    `select_related()` purposes.
++    Return True if this field should be used to descend deeper for
++    select_related() purposes. Used by both the query construction code
++    (compiler.get_related_selections()) and the model instance creation code
++    (compiler.klass_info).
+ 
+     Arguments:
+-     * `field` - the field to be checked. Can be either a `Field` or
+-       `ForeignObjectRel` instance.
+-     * `restricted` - a boolean field, indicating if the field list has been
+-       manually restricted using a select_related() clause.
+-     * `requested` - the select_related() dictionary.
+-     * `select_mask` - the dictionary of selected fields.
++     * field - the field to be checked
++     * restricted - a boolean field, indicating if the field list has been
++       manually restricted using a requested clause)
++     * requested - The select_related() dictionary.
++     * select_mask - the dictionary of selected fields.
++     * reverse - boolean, True if we are checking a reverse select related
+     """
+-    # Only relationships can be descended.
+     if not field.remote_field:
+         return False
+-    # Forward MTI parent links should not be explicitly descended as they are
+-    # always JOIN'ed against (unless excluded by `select_mask`).
+-    if getattr(field.remote_field, "parent_link", False):
++    if field.remote_field.parent_link and not reverse:
+         return False
+-    # When `select_related()` is used without a `*requested` mask all
+-    # relationships are descended unless they are nullable.
+-    if not restricted:
+-        return not field.null
+-    # When `select_related(*requested)` is used only fields that are part of
+-    # `requested` should be descended.
+-    if field.name not in requested:
++    if restricted:
++        if reverse and field.related_query_name() not in requested:
++            return False
++        if not reverse and field.name not in requested:
++            return False
++    if not restricted and field.null:
+         return False
+-    # Prevent invalid usages of `select_related()` and `only()`/`defer()` such
+-    # as `select_related("a").only("b")` and `select_related("a").defer("a")`.
+-    if select_mask and field not in select_mask:
++    if (
++        restricted
++        and select_mask
++        and field.name in requested
++        and field not in select_mask
++    ):
+         raise FieldError(
+             f"Field {field.model._meta.object_name}.{field.name} cannot be both "
+             "deferred and traversed using select_related at the same time."
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 7377e555c3..676625df6f 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1253,20 +1253,21 @@ class SQLCompiler:
+ 
+         if restricted:
+             related_fields = [
+-                (o, o.field, o.related_model)
++                (o.field, o.related_model)
+                 for o in opts.related_objects
+                 if o.field.unique and not o.many_to_many
+             ]
+-            for related_object, related_field, model in related_fields:
++            for related_field, model in related_fields:
++                related_select_mask = select_mask.get(related_field) or {}
+                 if not select_related_descend(
+-                    related_object,
++                    related_field,
+                     restricted,
+                     requested,
+-                    select_mask,
++                    related_select_mask,
++                    reverse=True,
+                 ):
+                     continue
+ 
+-                related_select_mask = select_mask.get(related_object) or {}
+                 related_field_name = related_field.related_query_name()
+                 fields_found.add(related_field_name)
+ 
+@@ -1279,7 +1280,7 @@ class SQLCompiler:
+                     "model": model,
+                     "field": related_field,
+                     "reverse": True,
+-                    "local_setter": related_object.set_cached_value,
++                    "local_setter": related_field.remote_field.set_cached_value,
+                     "remote_setter": related_field.set_cached_value,
+                     "from_parent": from_parent,
+                 }
+@@ -1295,7 +1296,7 @@ class SQLCompiler:
+                     select_fields.append(len(select))
+                     select.append((col, None))
+                 klass_info["select_fields"] = select_fields
+-                next = requested.get(related_field_name, {})
++                next = requested.get(related_field.related_query_name(), {})
+                 next_klass_infos = self.get_related_selections(
+                     select,
+                     related_select_mask,
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index a7bc0610c8..b3f130c0b4 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -791,44 +791,46 @@ class Query(BaseExpression):
+         if select_mask is None:
+             select_mask = {}
+         select_mask[opts.pk] = {}
+-        # All concrete fields and related objects that are not part of the
+-        # defer mask must be included. If a relational field is encountered it
+-        # gets added to the mask for it be considered if `select_related` and
+-        # the cycle continues by recursively calling this function.
+-        for field in opts.concrete_fields + opts.related_objects:
++        # All concrete fields that are not part of the defer mask must be
++        # loaded. If a relational field is encountered it gets added to the
++        # mask for it be considered if `select_related` and the cycle continues
++        # by recursively calling this function.
++        for field in opts.concrete_fields:
+             field_mask = mask.pop(field.name, None)
+-            field_att_mask = None
+-            if field_attname := getattr(field, "attname", None):
+-                field_att_mask = mask.pop(field_attname, None)
++            field_att_mask = mask.pop(field.attname, None)
+             if field_mask is None and field_att_mask is None:
+                 select_mask.setdefault(field, {})
+             elif field_mask:
+                 if not field.is_relation:
+                     raise FieldError(next(iter(field_mask)))
+-                # Virtual fields such as many-to-many and generic foreign keys
+-                # cannot be effectively deferred. Historically, they were
+-                # allowed to be passed to QuerySet.defer(). Ignore such field
+-                # references until a layer of validation at mask alteration
+-                # time is eventually implemented.
+-                if field.many_to_many:
+-                    continue
+                 field_select_mask = select_mask.setdefault(field, {})
+-                related_model = field.related_model._meta.concrete_model
++                related_model = field.remote_field.model._meta.concrete_model
+                 self._get_defer_select_mask(
+                     related_model._meta, field_mask, field_select_mask
+                 )
+-        # Remaining defer entries must be references to filtered relations
+-        # otherwise they are surfaced as missing field errors.
++        # Remaining defer entries must be references to reverse relationships.
++        # The following code is expected to raise FieldError if it encounters
++        # a malformed defer entry.
+         for field_name, field_mask in mask.items():
+             if filtered_relation := self._filtered_relations.get(field_name):
+                 relation = opts.get_field(filtered_relation.relation_name)
+                 field_select_mask = select_mask.setdefault((field_name, relation), {})
+-                related_model = relation.related_model._meta.concrete_model
+-                self._get_defer_select_mask(
+-                    related_model._meta, field_mask, field_select_mask
+-                )
++                field = relation.field
+             else:
+-                opts.get_field(field_name)
++                reverse_rel = opts.get_field(field_name)
++                # While virtual fields such as many-to-many and generic foreign
++                # keys cannot be effectively deferred we've historically
++                # allowed them to be passed to QuerySet.defer(). Ignore such
++                # field references until a layer of validation at mask
++                # alteration time will be implemented eventually.
++                if not hasattr(reverse_rel, "field"):
++                    continue
++                field = reverse_rel.field
++                field_select_mask = select_mask.setdefault(field, {})
++            related_model = field.model._meta.concrete_model
++            self._get_defer_select_mask(
++                related_model._meta, field_mask, field_select_mask
++            )
+         return select_mask
+ 
+     def _get_only_select_mask(self, opts, mask, select_mask=None):
+@@ -838,7 +840,13 @@ class Query(BaseExpression):
+         # Only include fields mentioned in the mask.
+         for field_name, field_mask in mask.items():
+             field = opts.get_field(field_name)
+-            field_select_mask = select_mask.setdefault(field, {})
++            # Retrieve the actual field associated with reverse relationships
++            # as that's what is expected in the select mask.
++            if field in opts.related_objects:
++                field_key = field.field
++            else:
++                field_key = field
++            field_select_mask = select_mask.setdefault(field_key, {})
+             if field_mask:
+                 if not field.is_relation:
+                     raise FieldError(next(iter(field_mask)))
+diff --git a/django/forms/boundfield.py b/django/forms/boundfield.py
+index d0d5c13b3d..d56fa0ea3e 100644
+--- a/django/forms/boundfield.py
++++ b/django/forms/boundfield.py
+@@ -298,7 +298,6 @@ class BoundField(RenderableFieldMixin):
+             and self.field.help_text
+             and not self.use_fieldset
+             and self.auto_id
+-            and not self.is_hidden
+         ):
+             attrs["aria-describedby"] = f"{self.auto_id}_helptext"
+         return attrs
+diff --git a/django/template/defaultfilters.py b/django/template/defaultfilters.py
+index 02cac06bcf..a08ce2710d 100644
+--- a/django/template/defaultfilters.py
++++ b/django/template/defaultfilters.py
+@@ -644,7 +644,7 @@ def slice_filter(value, arg):
+                 bits.append(int(x))
+         return value[slice(*bits)]
+ 
+-    except (ValueError, TypeError, KeyError):
++    except (ValueError, TypeError):
+         return value  # Fail silently.
+ 
+ 
+diff --git a/django/test/client.py b/django/test/client.py
+index aa42c1f60a..0964f87866 100644
+--- a/django/test/client.py
++++ b/django/test/client.py
+@@ -688,7 +688,7 @@ class AsyncRequestFactory(RequestFactory):
+     Once you have a request object you can pass it to any view function,
+     including synchronous ones. The reason we have a separate class here is:
+     a) this makes ASGIRequest subclasses, and
+-    b) AsyncClient can subclass it.
++    b) AsyncTestClient can subclass it.
+     """
+ 
+     def _base_scope(self, **request):
+diff --git a/django/test/selenium.py b/django/test/selenium.py
+index eecfd87bf1..07df34ae1f 100644
+--- a/django/test/selenium.py
++++ b/django/test/selenium.py
+@@ -191,26 +191,6 @@ class SeleniumTestCase(LiveServerTestCase, metaclass=SeleniumTestCaseBase):
+             finally:
+                 self.selenium.execute_script("localStorage.removeItem('theme');")
+ 
+-    def set_emulated_media(self, features, media=""):
+-        if self.browser != "chrome":
+-            self.skipTest("Emulated media controls are only supported on Chrome.")
+-        # Chrome Dev Tools Protocol Emulation.setEmulatedMedia
+-        # https://chromedevtools.github.io/devtools-protocol/1-3/Emulation/#method-setEmulatedMedia
+-        self.selenium.execute_cdp_cmd(
+-            "Emulation.setEmulatedMedia", {"media": media, "features": features}
+-        )
+-
+-    @contextmanager
+-    def high_contrast(self):
+-        self.set_emulated_media(features=[{"name": "forced-colors", "value": "active"}])
+-        with self.desktop_size():
+-            try:
+-                yield
+-            finally:
+-                self.set_emulated_media(
+-                    features=[{"name": "forced-colors", "value": "none"}]
+-                )
+-
+     def take_screenshot(self, name):
+         if not self.screenshots:
+             return
+diff --git a/django/utils/log.py b/django/utils/log.py
+index a25b97a7d5..fd0cc1bdc1 100644
+--- a/django/utils/log.py
++++ b/django/utils/log.py
+@@ -92,13 +92,6 @@ class AdminEmailHandler(logging.Handler):
+         )
+ 
+     def emit(self, record):
+-        # Early return when no email will be sent.
+-        if (
+-            not settings.ADMINS
+-            # Method not overridden.
+-            and self.send_mail.__func__ is AdminEmailHandler.send_mail
+-        ):
+-            return
+         try:
+             request = record.request
+             subject = "%s (%s IP): %s" % (
+diff --git a/docs/internals/contributing/writing-code/unit-tests.txt b/docs/internals/contributing/writing-code/unit-tests.txt
+index ca4029dbfa..1e86a5802d 100644
+--- a/docs/internals/contributing/writing-code/unit-tests.txt
++++ b/docs/internals/contributing/writing-code/unit-tests.txt
+@@ -278,16 +278,16 @@ For testing changes to the admin UI, the selenium tests can be run with the
+ To define when screenshots should be taken during a selenium test, the test
+ class must use the ``@django.test.selenium.screenshot_cases`` decorator with a
+ list of supported screenshot types (``"desktop_size"``, ``"mobile_size"``,
+-``"small_screen_size"``, ``"rtl"``, ``"dark"``, and ``"high_contrast"``). It
+-can then call ``self.take_screenshot("unique-screenshot-name")`` at the desired
+-point to generate the screenshots. For example::
++``"small_screen_size"``, ``"rtl"``, and ``"dark"``). It can then call
++``self.take_screenshot("unique-screenshot-name")`` at the desired point to
++generate the screenshots. For example::
+ 
+     from django.test.selenium import SeleniumTestCase, screenshot_cases
+     from django.urls import reverse
+ 
+ 
+     class SeleniumTests(SeleniumTestCase):
+-        @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++        @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark"])
+         def test_login_button_centered(self):
+             self.selenium.get(self.live_server_url + reverse("admin:login"))
+             self.take_screenshot("login")
+@@ -295,8 +295,7 @@ point to generate the screenshots. For example::
+ 
+ This generates multiple screenshots of the login page - one for a desktop
+ screen, one for a mobile screen, one for right-to-left languages on desktop,
+-one for the dark mode on desktop, and one for high contrast mode on desktop
+-when using chrome.
++and one for the dark mode on desktop.
+ 
+ .. versionchanged:: 5.1
+ 
+diff --git a/docs/internals/howto-release-django.txt b/docs/internals/howto-release-django.txt
+index e0b45b02f1..869c83088e 100644
+--- a/docs/internals/howto-release-django.txt
++++ b/docs/internals/howto-release-django.txt
+@@ -84,19 +84,6 @@ You'll need a few things before getting started:
+        username = __token__
+        password = # A project token.
+ 
+-* Access to Django's project on `Transifex
+-  <https://app.transifex.com/django/django/>`_, with a Manager role. Generate
+-  an API Token in the `user setting section
+-  <https://app.transifex.com/user/settings/api/>`_ and set up your
+-  ``$HOME/.transifexrc`` file like this:
+-
+-  .. code-block:: ini
+-     :caption: ``~/.transifexrc``
+-
+-     [https://www.transifex.com]
+-       rest_hostname = https://rest.api.transifex.com
+-       token = # API token
+-
+ * Access to the ``djangoproject.com`` server to upload files.
+ 
+ * Access to the admin on ``djangoproject.com`` as a "Site maintainer".
+@@ -142,43 +129,18 @@ any time leading up to the actual release:
+ #. Double-check that the release notes index has a link to the notes
+    for the new release; this will be in ``docs/releases/index.txt``.
+ 
+-#. If this is a :term:`feature release`, ensure translations from Transifex
+-   have been integrated. This is typically done by a separate translation's
+-   manager rather than the releaser, but here are the steps. This process is a
+-   bit lengthy so be sure to set aside 4-10 hours to do this, and ideally plan
+-   for this task one or two days ahead of the release day.
+-
+-   In addition to having a configured Transifex account, the
+-   `tx CLI <https://developers.transifex.com/docs/cli>`_ should be available in
+-   your ``PATH``. Then, you can fetch all the translations by running:
++#. If this is a feature release, ensure translations from Transifex have been
++   integrated. This is typically done by a separate translation's manager
++   rather than the releaser, but here are the steps. Provided you have an
++   account on Transifex:
+ 
+    .. code-block:: shell
+ 
+         $ python scripts/manage_translations.py fetch
+ 
+-   This command takes some time to run. When done, carefully inspect the output
+-   for potential errors and/or warnings. If there are some, you will need to
+-   debug and resolve them on a case by case basis.
+-
+-   The recently fetched translations need some manual adjusting. First of all,
+-   the ``PO-Revision-Date`` values must be manually bumped to be later than
+-   ``POT-Creation-Date``. You can use a command similar to this to bulk update
+-   all the ``.po`` files (compare the diff against the relevant stable branch):
+-
+-   .. code-block:: shell
+-
+-        $ git diff --name-only stable/5.0.x | grep "\.po"  | xargs sed -ri "s/PO-Revision-Date: [0-9\-]+ /PO-Revision-Date: $(date -I) /g"
+-
+-   All the new ``.po`` files should be manually and carefully inspected to
+-   avoid committing a change in a file without any new translations. Also,
+-   there shouldn't be any changes in the "plural forms": if there are any
+-   (usually Spanish and French report changes for this) those will need
+-   reverting.
+-
+-   Lastly, commit the changed/added files (both ``.po`` and ``.mo``) and create
+-   a new PR targeting the stable branch of the corresponding release (example
+-   `PR updating translations for 4.2
+-   <https://github.com/django/django/pull/16715>`_).
++   and then commit the changed/added files (both ``.po`` and ``.mo``).
++   Sometimes there are validation errors which need to be debugged, so avoid
++   doing this task immediately before a release is needed.
+ 
+ #. :ref:`Update the django-admin manual page <django-admin-manpage>`:
+ 
+@@ -442,10 +404,9 @@ Now you're ready to actually put the release out there. To do this:
+ 
+    Create new ``DocumentRelease`` objects for each language that has an entry
+    for the previous release. Update djangoproject.com's `robots.docs.txt`__
+-   file by copying the result generated from running the command
+-   ``manage_translations.py robots_txt`` in the current stable branch from the
+-   `django-docs-translations repository`__. For example, when releasing Django
+-   4.2:
++   file by copying entries from ``manage_translations.py robots_txt`` from the
++   current stable branch in the ``django-docs-translations`` repository. For
++   example, when releasing Django 4.2:
+ 
+    .. code-block:: shell
+ 
+@@ -454,7 +415,6 @@ Now you're ready to actually put the release out there. To do this:
+         $ python manage_translations.py robots_txt
+ 
+    __ https://github.com/django/djangoproject.com/blob/main/djangoproject/static/robots.docs.txt
+-   __ https://github.com/django/django-docs-translations
+ 
+ #. Post the release announcement to the |django-announce|, |django-developers|,
+    |django-users| mailing lists, and the Django Forum. This should include a
+@@ -487,14 +447,9 @@ You're almost done! All that's left to do now is:
+ 
+    __ https://github.com/django/code.djangoproject.com/blob/main/trac-env/conf/trac.ini
+ 
+-#. If this was a final release:
+-
+-   #. Update the current stable branch and remove the pre-release branch in the
+-      `Django release process
+-      <https://code.djangoproject.com/#Djangoreleaseprocess>`_ on Trac.
+-
+-   #. Update djangoproject.com's download page (`example PR
+-      <https://github.com/django/djangoproject.com/pull/1444>`__).
++#. If it's a final release, update the current stable branch and remove the
++   pre-release branch in the `Django release process
++   <https://code.djangoproject.com/#Djangoreleaseprocess>`_ on Trac.
+ 
+ #. If this was a security release, update :doc:`/releases/security` with
+    details of the issues addressed.
+@@ -511,8 +466,7 @@ need to be done by the releaser.
+ #. Create a new ``DocumentRelease`` object in the ``docs.djangoproject.com``
+    database for the new version's docs, and update the
+    ``docs/fixtures/doc_releases.json`` JSON fixture, so people without access
+-   to the production DB can still run an up-to-date copy of the docs site
+-   (`example PR <https://github.com/django/djangoproject.com/pull/1446>`__).
++   to the production DB can still run an up-to-date copy of the docs site.
+ 
+ #. Create a stub release note for the new feature version. Use the stub from
+    the previous feature release version or copy the contents from the previous
+diff --git a/docs/intro/tutorial07.txt b/docs/intro/tutorial07.txt
+index b47ae14bc2..8cb5dd5d5a 100644
+--- a/docs/intro/tutorial07.txt
++++ b/docs/intro/tutorial07.txt
+@@ -199,7 +199,7 @@ Here's what it looks like at this point:
+ By default, Django displays the ``str()`` of each object. But sometimes it'd be
+ more helpful if we could display individual fields. To do that, use the
+ :attr:`~django.contrib.admin.ModelAdmin.list_display` admin option, which is a
+-list of field names to display, as columns, on the change list page for the
++tuple of field names to display, as columns, on the change list page for the
+ object:
+ 
+ .. code-block:: python
+diff --git a/docs/ref/contrib/contenttypes.txt b/docs/ref/contrib/contenttypes.txt
+index 5aad2a4ec7..fa44679659 100644
+--- a/docs/ref/contrib/contenttypes.txt
++++ b/docs/ref/contrib/contenttypes.txt
+@@ -603,7 +603,7 @@ information.
+ 
+ .. versionadded:: 5.0
+ 
+-.. class:: GenericPrefetch(lookup, querysets, to_attr=None)
++.. class:: GenericPrefetch(lookup, querysets=None, to_attr=None)
+ 
+ This lookup is similar to ``Prefetch()`` and it should only be used on
+ ``GenericForeignKey``. The ``querysets`` argument accepts a list of querysets,
+diff --git a/docs/ref/contrib/gis/install/index.txt b/docs/ref/contrib/gis/install/index.txt
+index 7706790b2a..3f948a81d4 100644
+--- a/docs/ref/contrib/gis/install/index.txt
++++ b/docs/ref/contrib/gis/install/index.txt
+@@ -59,7 +59,7 @@ Database            Library Requirements            Supported Versions  Notes
+ PostgreSQL          GEOS, GDAL, PROJ, PostGIS       13+                 Requires PostGIS.
+ MySQL               GEOS, GDAL                      8.0.11+             :ref:`Limited functionality <mysql-spatial-limitations>`.
+ Oracle              GEOS, GDAL                      19+                 XE not supported.
+-SQLite              GEOS, GDAL, PROJ, SpatiaLite    3.31.0+             Requires SpatiaLite 4.3+
++SQLite              GEOS, GDAL, PROJ, SpatiaLite    3.27.0+             Requires SpatiaLite 4.3+
+ ==================  ==============================  ==================  =========================================
+ 
+ See also `this comparison matrix`__ on the OSGeo Wiki for
+diff --git a/docs/ref/contrib/gis/install/spatialite.txt b/docs/ref/contrib/gis/install/spatialite.txt
+index dd468fda26..6606b8cff0 100644
+--- a/docs/ref/contrib/gis/install/spatialite.txt
++++ b/docs/ref/contrib/gis/install/spatialite.txt
+@@ -111,17 +111,9 @@ including SQLite, SpatiaLite, PROJ, and GEOS. Install them like this:
+     $ brew install spatialite-tools
+     $ brew install gdal
+ 
+-Finally, for GeoDjango to be able to find the SpatiaLite library, set
+-the ``SPATIALITE_LIBRARY_PATH`` setting to its path. This will be within
+-your brew install path, which you can check with:
++Finally, for GeoDjango to be able to find the SpatiaLite library, add the
++following to your ``settings.py``::
+ 
+-.. code-block:: console
+-
+-    $ brew --prefix
+-    /opt/homebrew
+-
+-Using this brew install path, the full path can be constructed like this::
+-
+-    SPATIALITE_LIBRARY_PATH = "/opt/homebrew/lib/mod_spatialite.dylib"
++    SPATIALITE_LIBRARY_PATH = "/usr/local/lib/mod_spatialite.dylib"
+ 
+ .. _Homebrew: https://brew.sh/
+diff --git a/docs/ref/csrf.txt b/docs/ref/csrf.txt
+index 8712f27b7e..12a14091d0 100644
+--- a/docs/ref/csrf.txt
++++ b/docs/ref/csrf.txt
+@@ -43,7 +43,7 @@ The CSRF protection is based on the following things:
+    a mask. The mask is generated randomly on every call to ``get_token()``, so
+    the form field value is different each time.
+ 
+-   This part is done by the :ttag:`csrf_token` template tag.
++   This part is done by the template tag.
+ 
+ #. For all incoming requests that are not using HTTP GET, HEAD, OPTIONS or
+    TRACE, a CSRF cookie must be present, and the 'csrfmiddlewaretoken' field
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index c8e9f2ebff..acebfdf348 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -812,7 +812,7 @@ appropriate typecasting.
+ SQLite notes
+ ============
+ 
+-Django supports SQLite 3.31.0 and later.
++Django supports SQLite 3.27.0 and later.
+ 
+ SQLite_ provides an excellent development alternative for applications that
+ are predominantly read-only or require a smaller installation footprint. As
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index fa4f6e9ca8..3fba67bf20 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -584,7 +584,7 @@ Updates the message files for all available languages.
+ .. django-admin-option:: --extension EXTENSIONS, -e EXTENSIONS
+ 
+ Specifies a list of file extensions to examine (default: ``html``, ``txt``,
+-``py`` or ``js`` if :option:`--domain` is ``djangojs``).
++``py`` or ``js`` if :option:`--domain` is ``js``).
+ 
+ Example usage:
+ 
+diff --git a/docs/ref/forms/fields.txt b/docs/ref/forms/fields.txt
+index d6bd67e3d4..8b07c6e2b2 100644
+--- a/docs/ref/forms/fields.txt
++++ b/docs/ref/forms/fields.txt
+@@ -7,7 +7,7 @@ Form fields
+ 
+ .. currentmodule:: django.forms
+ 
+-.. class:: Field
++.. class:: Field(**kwargs)
+ 
+ When you create a ``Form`` class, the most important part is defining the
+ fields of the form. Each field has custom validation logic, along with a few
+diff --git a/docs/ref/migration-operations.txt b/docs/ref/migration-operations.txt
+index 9e90b78623..cd852f537d 100644
+--- a/docs/ref/migration-operations.txt
++++ b/docs/ref/migration-operations.txt
+@@ -195,16 +195,6 @@ if the field is nullable or if it has a default value that can be used to
+ populate the recreated column. If the field is not nullable and does not have a
+ default value, the operation is irreversible.
+ 
+-.. admonition:: PostgreSQL
+-
+-    ``RemoveField`` will also delete any additional database objects that are
+-    related to the removed field (like views, for example). This is because the
+-    resulting ``DROP COLUMN`` statement will include the ``CASCADE`` clause to
+-    ensure `dependent objects outside the table are also dropped`_.
+-
+-.. _dependent objects outside the table are also dropped: https://www.postgresql.org/docs/current/sql-altertable.html#SQL-ALTERTABLE-PARMS-CASCADE
+-
+-
+ ``AlterField``
+ --------------
+ 
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index ba46726ab8..c6052123fc 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -1342,13 +1342,13 @@ following optional arguments:
+ 
+ .. attribute:: ImageField.height_field
+ 
+-    Name of a model field which is auto-populated with the height of the image
+-    each time an image object is set.
++    Name of a model field which will be auto-populated with the height of the
++    image each time the model instance is saved.
+ 
+ .. attribute:: ImageField.width_field
+ 
+-    Name of a model field which is auto-populated with the width of the image
+-    each time an image object is set.
++    Name of a model field which will be auto-populated with the width of the
++    image each time the model instance is saved.
+ 
+ Requires the `Pillow`_ library.
+ 
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 3f9e90da20..0118cf4e5b 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -2114,7 +2114,7 @@ SQL equivalent:
+             2
+         )
+ 
+-    .. versionchanged:: 5.0
++   .. versionchanged:: 5.0
+ 
+         In older versions, on databases without native support for the SQL
+         ``XOR`` operator, ``XOR`` returned rows that were matched by exactly
+@@ -4078,10 +4078,9 @@ elsewhere.
+ A ``Q()`` object represents an SQL condition that can be used in
+ database-related operations. It's similar to how an
+ :class:`F() <django.db.models.F>` object represents the value of a model field
+-or annotation. They make it possible to define and reuse conditions. These can
+-be negated using the ``~`` (``NOT``) operator, and combined using operators
+-such as ``|`` (``OR``), ``&`` (``AND``), and ``^`` (``XOR``). See
+-:ref:`complex-lookups-with-q`.
++or annotation. They make it possible to define and reuse conditions, and
++combine them using operators such as ``|`` (``OR``), ``&`` (``AND``), and ``^``
++(``XOR``). See :ref:`complex-lookups-with-q`.
+ 
+ ``Prefetch()`` objects
+ ----------------------
+diff --git a/docs/ref/settings.txt b/docs/ref/settings.txt
+index fdd44a887d..fafcd527c9 100644
+--- a/docs/ref/settings.txt
++++ b/docs/ref/settings.txt
+@@ -1667,7 +1667,7 @@ the server-provided value of ``SCRIPT_NAME``, which may be a rewritten version
+ of the preferred value or not supplied at all. It is also used by
+ :func:`django.setup()` to set the URL resolver script prefix outside of the
+ request/response cycle (e.g. in management commands and standalone scripts) to
+-generate correct URLs when ``FORCE_SCRIPT_NAME`` is provided.
++generate correct URLs when ``SCRIPT_NAME`` is not ``/``.
+ 
+ .. setting:: FORM_RENDERER
+ 
+diff --git a/docs/releases/4.2.12.txt b/docs/releases/4.2.12.txt
+deleted file mode 100644
+index 01abac19c2..0000000000
+--- a/docs/releases/4.2.12.txt
++++ /dev/null
+@@ -1,14 +0,0 @@
+-===========================
+-Django 4.2.12 release notes
+-===========================
+-
+-*May 6, 2024*
+-
+-Django 4.2.12 fixes a compatibility issue with Python 3.11.9+ and 3.12.3+.
+-
+-Bugfixes
+-========
+-
+-* Fixed a crash in Django 4.2 when validating email max line lengths with
+-  content decoded using the ``surrogateescape`` error handling scheme
+-  (:ticket:`35361`).
+diff --git a/docs/releases/4.2.13.txt b/docs/releases/4.2.13.txt
+deleted file mode 100644
+index 510e587279..0000000000
+--- a/docs/releases/4.2.13.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-===========================
+-Django 4.2.13 release notes
+-===========================
+-
+-*May 7, 2024*
+-
+-Django 4.2.13 fixes a packaging error in 4.2.12.
+diff --git a/docs/releases/5.0.5.txt b/docs/releases/5.0.5.txt
+index 17127eeaa2..fd36171c40 100644
+--- a/docs/releases/5.0.5.txt
++++ b/docs/releases/5.0.5.txt
+@@ -2,34 +2,11 @@
+ Django 5.0.5 release notes
+ ==========================
+ 
+-*May 6, 2024*
++*Expected May 6, 2024*
+ 
+ Django 5.0.5 fixes several bugs in 5.0.4.
+ 
+ Bugfixes
+ ========
+ 
+-* Fixed a bug in Django 5.0 that caused a crash of ``Model.save()`` when
+-  creating an instance of a model with a ``GeneratedField`` and providing a
+-  primary key (:ticket:`35350`).
+-
+-* Fixed a compatibility issue encountered in Python 3.11.9+ and 3.12.3+ when
+-  validating email max line lengths with content decoded using the
+-  ``surrogateescape`` error handling scheme (:ticket:`35361`).
+-
+-* Fixed a bug in Django 5.0 that caused a crash when applying migrations
+-  including alterations to ``GeneratedField`` such as setting ``db_index=True``
+-  on SQLite (:ticket:`35373`).
+-
+-* Allowed importing ``aprefetch_related_objects`` from ``django.db.models``
+-  (:ticket:`35392`).
+-
+-* Fixed a bug in Django 5.0 that caused a migration crash when a
+-  ``GeneratedField`` was added before any of the referenced fields from its
+-  ``expression`` definition (:ticket:`35359`).
+-
+-* Fixed a bug in Django 5.0 that caused a migration crash when altering a
+-  ``GeneratedField`` referencing a renamed field (:ticket:`35422`).
+-
+-* Fixed a bug in Django 5.0 where the ``querysets`` argument of
+-  ``GenericPrefetch`` was not required (:ticket:`35426`).
++* ...
+diff --git a/docs/releases/5.0.6.txt b/docs/releases/5.0.6.txt
+deleted file mode 100644
+index d75d9ffede..0000000000
+--- a/docs/releases/5.0.6.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-==========================
+-Django 5.0.6 release notes
+-==========================
+-
+-*May 7, 2024*
+-
+-Django 5.0.6 fixes a packaging error in 5.0.5.
+diff --git a/docs/releases/5.1.txt b/docs/releases/5.1.txt
+index f2a6bccb0c..a07f8942a5 100644
+--- a/docs/releases/5.1.txt
++++ b/docs/releases/5.1.txt
+@@ -182,9 +182,6 @@ Database backends
+   to allow specifying :ref:`pragma options <sqlite-init-command>` to set upon
+   connection.
+ 
+-* ``"transaction_mode"`` option is now supported in :setting:`OPTIONS` on
+-  SQLite to allow specifying the :ref:`sqlite-transaction-behavior`.
+-
+ * ``"pool"`` option is now supported in :setting:`OPTIONS` on PostgreSQL to
+   allow using :ref:`connection pools <postgresql-pool>`.
+ 
+@@ -281,6 +278,9 @@ Models
+   reload a model's value. This can be used to lock the row before reloading or
+   to select related objects.
+ 
++* The new ``"transaction_mode"`` option is now supported in :setting:`OPTIONS`
++  on SQLite to allow specifying the :ref:`sqlite-transaction-behavior`.
++
+ Requests and Responses
+ ~~~~~~~~~~~~~~~~~~~~~~
+ 
+@@ -419,8 +419,6 @@ Miscellaneous
+ * The undocumented ``django.urls.converters.get_converter()`` function is
+   removed.
+ 
+-* The minimum supported version of SQLite is increased from 3.27.0 to 3.31.0.
+-
+ .. _deprecated-features-5.1:
+ 
+ Features deprecated in 5.1
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 14cc5f092f..19d3d9e458 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.0.6
+    5.0.5
+    5.0.4
+    5.0.3
+@@ -46,8 +45,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   4.2.13
+-   4.2.12
+    4.2.11
+    4.2.10
+    4.2.9
+diff --git a/docs/topics/cache.txt b/docs/topics/cache.txt
+index 3d67f9b03a..1fe9d335fb 100644
+--- a/docs/topics/cache.txt
++++ b/docs/topics/cache.txt
+@@ -562,10 +562,8 @@ flag on the connection's socket::
+     }
+ 
+ Here's an example configuration for a ``redis`` based backend that selects
+-database ``10`` (by default Redis ships with 16 logical databases), specifies a
+-`parser class`_ (``redis.connection.HiredisParser`` will be used by default if
+-the ``hiredis-py`` package is installed), and sets a custom `connection pool
+-class`_ (``redis.ConnectionPool`` is used by default)::
++database ``10`` (by default Redis ships with 16 logical databases), and sets a
++custom `connection pool class`_ (``redis.ConnectionPool`` is used by default)::
+ 
+     CACHES = {
+         "default": {
+@@ -573,13 +571,11 @@ class`_ (``redis.ConnectionPool`` is used by default)::
+             "LOCATION": "redis://127.0.0.1:6379",
+             "OPTIONS": {
+                 "db": "10",
+-                "parser_class": "redis.connection.PythonParser",
+                 "pool_class": "redis.BlockingConnectionPool",
+             },
+         }
+     }
+ 
+-.. _`parser class`: https://github.com/redis/redis-py#parsers
+ .. _`connection pool class`: https://github.com/redis/redis-py#connection-pools
+ 
+ .. _the-per-site-cache:
+diff --git a/docs/topics/forms/index.txt b/docs/topics/forms/index.txt
+index a4a56b2fe1..55d032c9bb 100644
+--- a/docs/topics/forms/index.txt
++++ b/docs/topics/forms/index.txt
+@@ -781,10 +781,12 @@ Useful attributes on ``{{ field }}`` include:
+         <label for="id_email">Email address:</label>
+ 
+ ``{{ field.legend_tag }}``
++
+     Similar to ``field.label_tag`` but uses a ``<legend>`` tag in place of
+     ``<label>``, for widgets with multiple inputs wrapped in a ``<fieldset>``.
+ 
+ ``{{ field.use_fieldset }}``
++
+     This attribute is ``True`` if the form field's widget contains multiple
+     inputs that should be semantically grouped in a ``<fieldset>`` with a
+     ``<legend>`` to improve accessibility. An example use in a template:
+diff --git a/docs/topics/migrations.txt b/docs/topics/migrations.txt
+index ef8fc577f5..5fb5019c1e 100644
+--- a/docs/topics/migrations.txt
++++ b/docs/topics/migrations.txt
+@@ -703,7 +703,7 @@ app label and migration name you want to squash up to, and it'll get to work:
+    - 0002_some_change
+    - 0003_another_change
+    - 0004_undo_something
+-  Do you wish to proceed? [y/N] y
++  Do you wish to proceed? [yN] y
+   Optimizing...
+     Optimized from 12 operations to 7 operations.
+   Created new squashed migration /home/andrew/Programs/DjangoTest/test/migrations/0001_squashed_0004_undo_something.py
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+deleted file mode 100644
+index 306adb3aa5..0000000000
+--- a/eslint.config.mjs
++++ /dev/null
+@@ -1,63 +0,0 @@
+-import globals from "globals";
+-import js from "@eslint/js";
+-
+-export default [
+-    js.configs.recommended,
+-    {
+-        files: ["**/*.js"],
+-        rules: {
+-            "camelcase": ["off", {"properties": "always"}],
+-            "comma-spacing": ["error", {"before": false, "after": true}],
+-            "curly": ["error", "all"],
+-            "dot-notation": ["error", {"allowKeywords": true}],
+-            "eqeqeq": ["error"],
+-            "indent": ["error", 4],
+-            "key-spacing": ["error", {"beforeColon": false, "afterColon": true}],
+-            "linebreak-style": ["error", "unix"],
+-            "new-cap": ["off", {"newIsCap": true, "capIsNew": true}],
+-            "no-alert": ["off"],
+-            "no-eval": ["error"],
+-            "no-extend-native": ["error", {"exceptions": ["Date", "String"]}],
+-            "no-multi-spaces": ["error"],
+-            "no-octal-escape": ["error"],
+-            "no-script-url": ["error"],
+-            "no-shadow": ["error", {"hoist": "functions"}],
+-            "no-underscore-dangle": ["error"],
+-            "no-unused-vars": ["error", {"vars": "local", "args": "none"}],
+-            "no-var": ["error"],
+-            "prefer-const": ["error"],
+-            "quotes": ["off", "single"],
+-            "semi": ["error", "always"],
+-            "space-before-blocks": ["error", "always"],
+-            "space-before-function-paren": ["error", {"anonymous": "never", "named": "never"}],
+-            "space-infix-ops": ["error", {"int32Hint": false}],
+-            "strict": ["error", "global"]
+-        },
+-        languageOptions: {
+-            ecmaVersion: 6,
+-            sourceType: "script",
+-            globals: {
+-                ...globals.browser,
+-                ...globals.commonjs,
+-                "django": false
+-            }
+-        }
+-    },
+-    {
+-        files: ["**/*.mjs"],
+-        languageOptions: {
+-            sourceType: "module"
+-        }
+-    },
+-    {
+-        ignores: [
+-            "**/*.min.js",
+-            "**/vendor/**/*.js",
+-            "django/contrib/gis/templates/**/*.js",
+-            "django/views/templates/*.js",
+-            "docs/_build/**/*.js",
+-            "node_modules/**.js",
+-            "tests/**/*.js",
+-        ]
+-    }
+-];
+diff --git a/js_tests/admin/actions.test.js b/js_tests/admin/actions.test.js
+index bcc10debaa..0077dd6ff3 100644
+--- a/js_tests/admin/actions.test.js
++++ b/js_tests/admin/actions.test.js
+@@ -1,4 +1,4 @@
+-/* global QUnit, Actions */
++/* global QUnit */
+ 'use strict';
+ 
+ QUnit.module('admin.actions', {
+diff --git a/js_tests/admin/navigation.test.js b/js_tests/admin/navigation.test.js
+index 0da50e757c..262f08c9ae 100644
+--- a/js_tests/admin/navigation.test.js
++++ b/js_tests/admin/navigation.test.js
+@@ -1,4 +1,4 @@
+-/* global QUnit, initSidebarQuickFilter */
++/* global QUnit */
+ 'use strict';
+ 
+ QUnit.module('admin.sidebar: filter', {
+diff --git a/package.json b/package.json
+index 88d154cd28..51836701e5 100644
+--- a/package.json
++++ b/package.json
+@@ -9,9 +9,8 @@
+     "npm": ">=1.3.0"
+   },
+   "devDependencies": {
+-    "eslint": "^9.2.0",
++    "eslint": "^8.56.0",
+     "puppeteer": "^22.2.0",
+-    "globals": "^15.1.0",
+     "grunt": "^1.6.1",
+     "grunt-cli": "^1.4.3",
+     "grunt-contrib-qunit": "^8.0.1",
+diff --git a/tests/admin_views/test_autocomplete_view.py b/tests/admin_views/test_autocomplete_view.py
+index dc3789fc5b..8f56dd8314 100644
+--- a/tests/admin_views/test_autocomplete_view.py
++++ b/tests/admin_views/test_autocomplete_view.py
+@@ -576,8 +576,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+ 
+         def assertNoResults(row):
+             elem = row.find_element(By.CSS_SELECTOR, ".select2-selection")
+-            with self.select2_ajax_wait():
+-                elem.click()  # Open the autocomplete dropdown.
++            elem.click()  # Open the autocomplete dropdown.
+             results = self.selenium.find_element(By.CSS_SELECTOR, ".select2-results")
+             self.assertTrue(results.is_displayed())
+             option = self.selenium.find_element(
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index 5e300de8bc..5877abf781 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -5764,7 +5764,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+             title="A Long Title", published=True, slug="a-long-title"
+         )
+ 
+-    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark"])
+     def test_login_button_centered(self):
+         from selenium.webdriver.common.by import By
+ 
+@@ -6070,7 +6070,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.assertEqual(slug1, "this-is-the-main-name-the-best-2012-02-18")
+         self.assertEqual(slug2, "option-two-this-is-the-main-name-the-best")
+ 
+-    @screenshot_cases(["desktop_size", "mobile_size", "dark", "high_contrast"])
++    @screenshot_cases(["desktop_size", "mobile_size", "dark"])
+     def test_collapsible_fieldset(self):
+         """
+         The 'collapse' class in fieldsets definition allows to
+@@ -6093,7 +6093,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+         )
+         self.take_screenshot("expanded")
+ 
+-    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark"])
+     def test_selectbox_height_collapsible_fieldset(self):
+         from selenium.webdriver.common.by import By
+ 
+@@ -6121,7 +6121,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+         )
+         self.take_screenshot("selectbox-collapsible")
+ 
+-    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark"])
+     def test_selectbox_height_not_collapsible_fieldset(self):
+         from selenium.webdriver.common.by import By
+ 
+@@ -6152,7 +6152,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+         )
+         self.take_screenshot("selectbox-non-collapsible")
+ 
+-    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark"])
+     def test_first_field_focus(self):
+         """JavaScript-assisted auto-focus on first usable form field."""
+         from selenium.webdriver.common.by import By
+diff --git a/tests/aggregation/tests.py b/tests/aggregation/tests.py
+index 075e707102..4408535228 100644
+--- a/tests/aggregation/tests.py
++++ b/tests/aggregation/tests.py
+@@ -1291,7 +1291,7 @@ class AggregateTestCase(TestCase):
+ 
+             def as_sql(self, compiler, connection):
+                 copy = self.copy()
+-                copy.set_source_expressions(copy.get_source_expressions()[0:1] + [None])
++                copy.set_source_expressions(copy.get_source_expressions()[0:1])
+                 return super(MyMax, copy).as_sql(compiler, connection)
+ 
+         with self.assertRaisesMessage(TypeError, "Complex aggregates require an alias"):
+diff --git a/tests/backends/postgresql/tests.py b/tests/backends/postgresql/tests.py
+index 47f8d94004..d28c5be253 100644
+--- a/tests/backends/postgresql/tests.py
++++ b/tests/backends/postgresql/tests.py
+@@ -241,7 +241,7 @@ class Tests(TestCase):
+         new_connection.settings_dict["OPTIONS"]["pool"] = {
+             "min_size": 0,
+             "max_size": 2,
+-            "timeout": 5,
++            "timeout": 0.1,
+         }
+         self.assertIsNotNone(new_connection.pool)
+ 
+diff --git a/tests/backends/sqlite/tests.py b/tests/backends/sqlite/tests.py
+index fafc0b182f..109d210e54 100644
+--- a/tests/backends/sqlite/tests.py
++++ b/tests/backends/sqlite/tests.py
+@@ -109,9 +109,9 @@ class Tests(TestCase):
+             connections["default"].close()
+             self.assertTrue(os.path.isfile(os.path.join(tmp, "test.db")))
+ 
+-    @mock.patch.object(connection, "get_database_version", return_value=(3, 30))
++    @mock.patch.object(connection, "get_database_version", return_value=(3, 26))
+     def test_check_database_version_supported(self, mocked_get_database_version):
+-        msg = "SQLite 3.31 or later is required (found 3.30)."
++        msg = "SQLite 3.27 or later is required (found 3.26)."
+         with self.assertRaisesMessage(NotSupportedError, msg):
+             connection.check_database_version_supported()
+         self.assertTrue(mocked_get_database_version.called)
+diff --git a/tests/basic/tests.py b/tests/basic/tests.py
+index 38fb9ca200..bda59d82fa 100644
+--- a/tests/basic/tests.py
++++ b/tests/basic/tests.py
+@@ -186,12 +186,6 @@ class ModelInstanceCreationTests(TestCase):
+         with self.assertNumQueries(1):
+             PrimaryKeyWithDefault().save()
+ 
+-    def test_save_primary_with_default_force_update(self):
+-        # An UPDATE attempt is made if explicitly requested.
+-        obj = PrimaryKeyWithDefault.objects.create()
+-        with self.assertNumQueries(1):
+-            PrimaryKeyWithDefault(uuid=obj.pk).save(force_update=True)
+-
+     def test_save_primary_with_db_default(self):
+         # An UPDATE attempt is skipped when a primary key has db_default.
+         with self.assertNumQueries(1):
+diff --git a/tests/contenttypes_tests/test_models.py b/tests/contenttypes_tests/test_models.py
+index 799f1cc58c..88f715ceff 100644
+--- a/tests/contenttypes_tests/test_models.py
++++ b/tests/contenttypes_tests/test_models.py
+@@ -331,14 +331,6 @@ class ContentTypesMultidbTests(TestCase):
+ 
+ 
+ class GenericPrefetchTests(TestCase):
+-    def test_querysets_required(self):
+-        msg = (
+-            "GenericPrefetch.__init__() missing 1 required "
+-            "positional argument: 'querysets'"
+-        )
+-        with self.assertRaisesMessage(TypeError, msg):
+-            GenericPrefetch("question")
+-
+     def test_values_queryset(self):
+         msg = "Prefetch querysets cannot use raw(), values(), and values_list()."
+         with self.assertRaisesMessage(ValueError, msg):
+diff --git a/tests/defer_regress/models.py b/tests/defer_regress/models.py
+index 38ba4a622f..dd492993b7 100644
+--- a/tests/defer_regress/models.py
++++ b/tests/defer_regress/models.py
+@@ -10,12 +10,6 @@ class Item(models.Model):
+     text = models.TextField(default="xyzzy")
+     value = models.IntegerField()
+     other_value = models.IntegerField(default=0)
+-    source = models.OneToOneField(
+-        "self",
+-        related_name="destination",
+-        on_delete=models.CASCADE,
+-        null=True,
+-    )
+ 
+ 
+ class RelatedItem(models.Model):
+diff --git a/tests/defer_regress/tests.py b/tests/defer_regress/tests.py
+index 1209325f21..10100e348d 100644
+--- a/tests/defer_regress/tests.py
++++ b/tests/defer_regress/tests.py
+@@ -309,27 +309,6 @@ class DeferRegressionTest(TestCase):
+         with self.assertNumQueries(1):
+             self.assertEqual(Item.objects.only("request").get(), item)
+ 
+-    def test_self_referential_one_to_one(self):
+-        first = Item.objects.create(name="first", value=1)
+-        second = Item.objects.create(name="second", value=2, source=first)
+-        with self.assertNumQueries(1):
+-            deferred_first, deferred_second = (
+-                Item.objects.select_related("source", "destination")
+-                .only("name", "source__name", "destination__value")
+-                .order_by("pk")
+-            )
+-        with self.assertNumQueries(0):
+-            self.assertEqual(deferred_first.name, first.name)
+-            self.assertEqual(deferred_second.name, second.name)
+-            self.assertEqual(deferred_second.source.name, first.name)
+-            self.assertEqual(deferred_first.destination.value, second.value)
+-        with self.assertNumQueries(1):
+-            self.assertEqual(deferred_first.value, first.value)
+-        with self.assertNumQueries(1):
+-            self.assertEqual(deferred_second.source.value, first.value)
+-        with self.assertNumQueries(1):
+-            self.assertEqual(deferred_first.destination.name, second.name)
+-
+ 
+ class DeferDeletionSignalsTests(TestCase):
+     senders = [Item, Proxy]
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+index 3982cc93fe..a86d443e33 100644
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -2136,15 +2136,6 @@ class FormsTestCase(SimpleTestCase):
+             p.as_p(), '<input type="hidden" name="foo"><input type="hidden" name="bar">'
+         )
+ 
+-    def test_hidden_widget_does_not_have_aria_describedby(self):
+-        class TestForm(Form):
+-            hidden_text = CharField(widget=HiddenInput, help_text="Help Text")
+-
+-        f = TestForm()
+-        self.assertEqual(
+-            str(f), '<input type="hidden" name="hidden_text" id="id_hidden_text">'
+-        )
+-
+     def test_field_order(self):
+         # A Form's fields are displayed in the same order in which they were defined.
+         class TestForm(Form):
+diff --git a/tests/handlers/tests.py b/tests/handlers/tests.py
+index ffa362abdd..959e4737d2 100644
+--- a/tests/handlers/tests.py
++++ b/tests/handlers/tests.py
+@@ -335,13 +335,11 @@ class AsyncHandlerRequestTests(SimpleTestCase):
+         self.assertEqual(request.script_name, "/root")
+         self.assertEqual(request.path_info, "/somepath/")
+ 
+-    @override_settings(FORCE_SCRIPT_NAME="/FORCED_PREFIX")
++    @override_settings(FORCE_SCRIPT_NAME="/FORCED_PREFIX/")
+     def test_force_script_name(self):
+         async_request_factory = AsyncRequestFactory()
+-        request = async_request_factory.request(**{"path": "/FORCED_PREFIX/somepath/"})
++        request = async_request_factory.request(**{"path": "/somepath/"})
+         self.assertEqual(request.path, "/FORCED_PREFIX/somepath/")
+-        self.assertEqual(request.script_name, "/FORCED_PREFIX")
+-        self.assertEqual(request.path_info, "/somepath/")
+ 
+     async def test_sync_streaming(self):
+         response = await self.async_client.get("/streaming/")
+diff --git a/tests/logging_tests/tests.py b/tests/logging_tests/tests.py
+index 610bdc1124..20d2852fde 100644
+--- a/tests/logging_tests/tests.py
++++ b/tests/logging_tests/tests.py
+@@ -1,7 +1,6 @@
+ import logging
+ from contextlib import contextmanager
+ from io import StringIO
+-from unittest import mock
+ 
+ from admin_scripts.tests import AdminScriptTestCase
+ 
+@@ -471,26 +470,6 @@ class AdminEmailHandlerTest(SimpleTestCase):
+         self.assertIn('<div id="traceback">', body_html)
+         self.assertNotIn("<form", body_html)
+ 
+-    @override_settings(ADMINS=[])
+-    def test_emit_no_admins(self):
+-        handler = AdminEmailHandler()
+-        record = self.logger.makeRecord(
+-            "name",
+-            logging.ERROR,
+-            "function",
+-            "lno",
+-            "message",
+-            None,
+-            None,
+-        )
+-        with mock.patch.object(
+-            handler,
+-            "format_subject",
+-            side_effect=AssertionError("Should not be called"),
+-        ):
+-            handler.emit(record)
+-        self.assertEqual(len(mail.outbox), 0)
+-
+ 
+ class SettingsConfigTest(AdminScriptTestCase):
+     """
+diff --git a/tests/mail/tests.py b/tests/mail/tests.py
+index 9e55398d60..dd6b72ab49 100644
+--- a/tests/mail/tests.py
++++ b/tests/mail/tests.py
+@@ -92,37 +92,6 @@ class MailTests(HeadersCheckMixin, SimpleTestCase):
+         self.assertEqual(message["From"], "from@example.com")
+         self.assertEqual(message["To"], "to@example.com")
+ 
+-    @mock.patch("django.core.mail.message.MIMEText.set_payload")
+-    def test_nonascii_as_string_with_ascii_charset(self, mock_set_payload):
+-        """Line length check should encode the payload supporting `surrogateescape`.
+-
+-        Following https://github.com/python/cpython/issues/76511, newer
+-        versions of Python (3.11.9, 3.12.3 and 3.13) ensure that a message's
+-        payload is encoded with the provided charset and `surrogateescape` is
+-        used as the error handling strategy.
+-
+-        This test is heavily based on the test from the fix for the bug above.
+-        Line length checks in SafeMIMEText's set_payload should also use the
+-        same error handling strategy to avoid errors such as:
+-
+-        UnicodeEncodeError: 'utf-8' codec can't encode <...>: surrogates not allowed
+-
+-        """
+-
+-        def simplified_set_payload(instance, payload, charset):
+-            instance._payload = payload
+-
+-        mock_set_payload.side_effect = simplified_set_payload
+-
+-        text = (
+-            "Text heavily based in Python's text for non-ascii messages: Föö bär"
+-        ).encode("iso-8859-1")
+-        body = text.decode("ascii", errors="surrogateescape")
+-        email = EmailMessage("Subject", body, "from@example.com", ["to@example.com"])
+-        message = email.message()
+-        mock_set_payload.assert_called_once()
+-        self.assertEqual(message.get_payload(decode=True), text)
+-
+     def test_multiple_recipients(self):
+         email = EmailMessage(
+             "Subject",
+diff --git a/tests/migrations/test_autodetector.py b/tests/migrations/test_autodetector.py
+index d4345208ca..4b532df516 100644
+--- a/tests/migrations/test_autodetector.py
++++ b/tests/migrations/test_autodetector.py
+@@ -13,7 +13,6 @@ from django.db.migrations.graph import MigrationGraph
+ from django.db.migrations.loader import MigrationLoader
+ from django.db.migrations.questioner import MigrationQuestioner
+ from django.db.migrations.state import ModelState, ProjectState
+-from django.db.models.functions import Concat, Lower
+ from django.test import SimpleTestCase, TestCase, override_settings
+ from django.test.utils import isolate_lru_cache
+ 
+@@ -1370,82 +1369,6 @@ class AutodetectorTests(BaseAutodetectorTests):
+         self.assertOperationFieldAttributes(changes, "testapp", 0, 2, auto_now_add=True)
+         self.assertEqual(mocked_ask_method.call_count, 3)
+ 
+-    def test_add_field_before_generated_field(self):
+-        initial_state = ModelState(
+-            "testapp",
+-            "Author",
+-            [
+-                ("name", models.CharField(max_length=20)),
+-            ],
+-        )
+-        updated_state = ModelState(
+-            "testapp",
+-            "Author",
+-            [
+-                ("name", models.CharField(max_length=20)),
+-                ("surname", models.CharField(max_length=20)),
+-                (
+-                    "lower_full_name",
+-                    models.GeneratedField(
+-                        expression=Concat(Lower("name"), Lower("surname")),
+-                        output_field=models.CharField(max_length=30),
+-                        db_persist=True,
+-                    ),
+-                ),
+-            ],
+-        )
+-        changes = self.get_changes([initial_state], [updated_state])
+-        self.assertNumberMigrations(changes, "testapp", 1)
+-        self.assertOperationTypes(changes, "testapp", 0, ["AddField", "AddField"])
+-        self.assertOperationFieldAttributes(
+-            changes, "testapp", 0, 1, expression=Concat(Lower("name"), Lower("surname"))
+-        )
+-
+-    def test_add_fk_before_generated_field(self):
+-        initial_state = ModelState(
+-            "testapp",
+-            "Author",
+-            [
+-                ("name", models.CharField(max_length=20)),
+-            ],
+-        )
+-        updated_state = [
+-            ModelState(
+-                "testapp",
+-                "Publisher",
+-                [
+-                    ("name", models.CharField(max_length=20)),
+-                ],
+-            ),
+-            ModelState(
+-                "testapp",
+-                "Author",
+-                [
+-                    ("name", models.CharField(max_length=20)),
+-                    (
+-                        "publisher",
+-                        models.ForeignKey("testapp.Publisher", models.CASCADE),
+-                    ),
+-                    (
+-                        "lower_full_name",
+-                        models.GeneratedField(
+-                            expression=Concat("name", "publisher_id"),
+-                            output_field=models.CharField(max_length=20),
+-                            db_persist=True,
+-                        ),
+-                    ),
+-                ],
+-            ),
+-        ]
+-        changes = self.get_changes([initial_state], updated_state)
+-        self.assertNumberMigrations(changes, "testapp", 1)
+-        self.assertOperationTypes(
+-            changes, "testapp", 0, ["CreateModel", "AddField", "AddField"]
+-        )
+-        self.assertOperationFieldAttributes(
+-            changes, "testapp", 0, 2, expression=Concat("name", "publisher_id")
+-        )
+-
+     def test_remove_field(self):
+         """Tests autodetection of removed fields."""
+         changes = self.get_changes([self.author_name], [self.author_empty])
+diff --git a/tests/migrations/test_operations.py b/tests/migrations/test_operations.py
+index d59548f7af..79519db0bc 100644
+--- a/tests/migrations/test_operations.py
++++ b/tests/migrations/test_operations.py
+@@ -9,7 +9,7 @@ from django.db.migrations.operations.fields import FieldOperation
+ from django.db.migrations.state import ModelState, ProjectState
+ from django.db.models import F
+ from django.db.models.expressions import Value
+-from django.db.models.functions import Abs, Concat, Pi
++from django.db.models.functions import Abs, Pi
+ from django.db.transaction import atomic
+ from django.test import (
+     SimpleTestCase,
+@@ -1379,54 +1379,6 @@ class OperationTests(OperationTestBase):
+         self.assertEqual(definition[1], [])
+         self.assertEqual(sorted(definition[2]), ["field", "model_name", "name"])
+ 
+-    @skipUnlessDBFeature("supports_stored_generated_columns")
+-    def test_add_generate_field(self):
+-        app_label = "test_add_generate_field"
+-        project_state = self.apply_operations(
+-            app_label,
+-            ProjectState(),
+-            operations=[
+-                migrations.CreateModel(
+-                    "Rider",
+-                    fields=[
+-                        ("id", models.AutoField(primary_key=True)),
+-                    ],
+-                ),
+-                migrations.CreateModel(
+-                    "Pony",
+-                    fields=[
+-                        ("id", models.AutoField(primary_key=True)),
+-                        ("name", models.CharField(max_length=20)),
+-                        (
+-                            "rider",
+-                            models.ForeignKey(
+-                                f"{app_label}.Rider", on_delete=models.CASCADE
+-                            ),
+-                        ),
+-                        (
+-                            "name_and_id",
+-                            models.GeneratedField(
+-                                expression=Concat(("name"), ("rider_id")),
+-                                output_field=models.TextField(),
+-                                db_persist=True,
+-                            ),
+-                        ),
+-                    ],
+-                ),
+-            ],
+-        )
+-        Pony = project_state.apps.get_model(app_label, "Pony")
+-        Rider = project_state.apps.get_model(app_label, "Rider")
+-        rider = Rider.objects.create()
+-        pony = Pony.objects.create(name="pony", rider=rider)
+-        self.assertEqual(pony.name_and_id, str(pony.name) + str(rider.id))
+-
+-        new_rider = Rider.objects.create()
+-        pony.rider = new_rider
+-        pony.save()
+-        pony.refresh_from_db()
+-        self.assertEqual(pony.name_and_id, str(pony.name) + str(new_rider.id))
+-
+     def test_add_charfield(self):
+         """
+         Tests the AddField operation on TextField.
+@@ -5890,50 +5842,6 @@ class OperationTests(OperationTestBase):
+     def test_invalid_generated_field_changes_virtual(self):
+         self._test_invalid_generated_field_changes(db_persist=False)
+ 
+-    def _test_invalid_generated_field_changes_on_rename(self, db_persist):
+-        app_label = "test_igfcor"
+-        operation = migrations.AddField(
+-            "Pony",
+-            "modified_pink",
+-            models.GeneratedField(
+-                expression=F("pink") + F("pink"),
+-                output_field=models.IntegerField(),
+-                db_persist=db_persist,
+-            ),
+-        )
+-        project_state, new_state = self.make_test_state(app_label, operation)
+-        # Add generated column.
+-        with connection.schema_editor() as editor:
+-            operation.database_forwards(app_label, editor, project_state, new_state)
+-        # Rename field used in the generated field.
+-        operations = [
+-            migrations.RenameField("Pony", "pink", "renamed_pink"),
+-            migrations.AlterField(
+-                "Pony",
+-                "modified_pink",
+-                models.GeneratedField(
+-                    expression=F("renamed_pink"),
+-                    output_field=models.IntegerField(),
+-                    db_persist=db_persist,
+-                ),
+-            ),
+-        ]
+-        msg = (
+-            "Modifying GeneratedFields is not supported - the field "
+-            f"{app_label}.Pony.modified_pink must be removed and re-added with the "
+-            "new definition."
+-        )
+-        with self.assertRaisesMessage(ValueError, msg):
+-            self.apply_operations(app_label, new_state, operations)
+-
+-    @skipUnlessDBFeature("supports_stored_generated_columns")
+-    def test_invalid_generated_field_changes_on_rename_stored(self):
+-        self._test_invalid_generated_field_changes_on_rename(db_persist=True)
+-
+-    @skipUnlessDBFeature("supports_virtual_generated_columns")
+-    def test_invalid_generated_field_changes_on_rename_virtual(self):
+-        self._test_invalid_generated_field_changes_on_rename(db_persist=False)
+-
+     @skipUnlessDBFeature(
+         "supports_stored_generated_columns",
+         "supports_virtual_generated_columns",
+diff --git a/tests/model_fields/test_generatedfield.py b/tests/model_fields/test_generatedfield.py
+index 2fbfe3c82a..641ce591e4 100644
+--- a/tests/model_fields/test_generatedfield.py
++++ b/tests/model_fields/test_generatedfield.py
+@@ -207,12 +207,6 @@ class GeneratedFieldTestMixin:
+         m.refresh_from_db()
+         self.assertEqual(m.field, 8)
+ 
+-    def test_save_model_with_pk(self):
+-        m = self.base_model(pk=1, a=1, b=2)
+-        m.save()
+-        m = self._refresh_if_needed(m)
+-        self.assertEqual(m.field, 3)
+-
+     def test_save_model_with_foreign_key(self):
+         fk_object = Foo.objects.create(a="abc", d=Decimal("12.34"))
+         m = self.base_model(a=1, b=2, fk=fk_object)
+diff --git a/tests/model_meta/models.py b/tests/model_meta/models.py
+index 20a75baf4f..bc69d61a59 100644
+--- a/tests/model_meta/models.py
++++ b/tests/model_meta/models.py
+@@ -166,11 +166,6 @@ class Relating(models.Model):
+     people_hidden = models.ManyToManyField(Person, related_name="+")
+ 
+ 
+-class Swappable(models.Model):
+-    class Meta:
+-        swappable = "MODEL_META_TESTS_SWAPPED"
+-
+-
+ # ParentListTests models
+ class CommonAncestor(models.Model):
+     pass
+diff --git a/tests/model_meta/tests.py b/tests/model_meta/tests.py
+index 93883b5cf1..0aa04d760d 100644
+--- a/tests/model_meta/tests.py
++++ b/tests/model_meta/tests.py
+@@ -3,7 +3,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey, GenericRelatio
+ from django.core.exceptions import FieldDoesNotExist
+ from django.db.models import CharField, Field, ForeignObjectRel, ManyToManyField
+ from django.db.models.options import EMPTY_RELATION_TREE, IMMUTABLE_WARNING
+-from django.test import SimpleTestCase, override_settings
++from django.test import SimpleTestCase
+ 
+ from .models import (
+     AbstractPerson,
+@@ -16,7 +16,6 @@ from .models import (
+     Relating,
+     Relation,
+     SecondParent,
+-    Swappable,
+ )
+ from .results import TEST_RESULTS
+ 
+@@ -234,31 +233,6 @@ class VerboseNameRawTests(SimpleTestCase):
+         self.assertEqual(Person._meta.verbose_name_raw, "Person")
+ 
+ 
+-class SwappedTests(SimpleTestCase):
+-    def test_plain_model_none(self):
+-        self.assertIsNone(Relation._meta.swapped)
+-
+-    def test_unset(self):
+-        self.assertIsNone(Swappable._meta.swapped)
+-
+-    def test_set_and_unset(self):
+-        with override_settings(MODEL_META_TESTS_SWAPPED="model_meta.Relation"):
+-            self.assertEqual(Swappable._meta.swapped, "model_meta.Relation")
+-        self.assertIsNone(Swappable._meta.swapped)
+-
+-    def test_setting_none(self):
+-        with override_settings(MODEL_META_TESTS_SWAPPED=None):
+-            self.assertIsNone(Swappable._meta.swapped)
+-
+-    def test_setting_non_label(self):
+-        with override_settings(MODEL_META_TESTS_SWAPPED="not-a-label"):
+-            self.assertEqual(Swappable._meta.swapped, "not-a-label")
+-
+-    def test_setting_self(self):
+-        with override_settings(MODEL_META_TESTS_SWAPPED="model_meta.swappable"):
+-            self.assertIsNone(Swappable._meta.swapped)
+-
+-
+ class RelationTreeTests(SimpleTestCase):
+     all_models = (Relation, AbstractPerson, BasePerson, Person, ProxyPerson, Relating)
+ 
+diff --git a/tests/postgres_tests/test_aggregates.py b/tests/postgres_tests/test_aggregates.py
+index 7e1e16d0c0..386c55da25 100644
+--- a/tests/postgres_tests/test_aggregates.py
++++ b/tests/postgres_tests/test_aggregates.py
+@@ -12,7 +12,7 @@ from django.db.models import (
+     Window,
+ )
+ from django.db.models.fields.json import KeyTextTransform, KeyTransform
+-from django.db.models.functions import Cast, Concat, LPad, Substr
++from django.db.models.functions import Cast, Concat, Substr
+ from django.test import skipUnlessDBFeature
+ from django.test.utils import Approximate
+ from django.utils import timezone
+@@ -238,16 +238,6 @@ class TestGeneralAggregate(PostgreSQLTestCase):
+         )
+         self.assertEqual(values, {"arrayagg": ["en", "pl"]})
+ 
+-    def test_array_agg_filter_and_ordering_params(self):
+-        values = AggregateTestModel.objects.aggregate(
+-            arrayagg=ArrayAgg(
+-                "char_field",
+-                filter=Q(json_field__has_key="lang"),
+-                ordering=LPad(Cast("integer_field", CharField()), 2, Value("0")),
+-            )
+-        )
+-        self.assertEqual(values, {"arrayagg": ["Foo2", "Foo4"]})
+-
+     def test_array_agg_filter(self):
+         values = AggregateTestModel.objects.aggregate(
+             arrayagg=ArrayAgg("integer_field", filter=Q(integer_field__gt=0)),
+diff --git a/tests/queries/test_q.py b/tests/queries/test_q.py
+index f7192a430a..d3bab1f2a0 100644
+--- a/tests/queries/test_q.py
++++ b/tests/queries/test_q.py
+@@ -10,7 +10,6 @@ from django.db.models import (
+ )
+ from django.db.models.expressions import NegatedExpression, RawSQL
+ from django.db.models.functions import Lower
+-from django.db.models.lookups import Exact, IsNull
+ from django.db.models.sql.where import NothingNode
+ from django.test import SimpleTestCase, TestCase
+ 
+@@ -264,33 +263,6 @@ class QTests(SimpleTestCase):
+                     Q(*items, _connector=connector),
+                 )
+ 
+-    def test_referenced_base_fields(self):
+-        # Make sure Q.referenced_base_fields retrieves all base fields from
+-        # both filters and F expressions.
+-        tests = [
+-            (Q(field_1=1) & Q(field_2=1), {"field_1", "field_2"}),
+-            (
+-                Q(Exact(F("field_3"), IsNull(F("field_4"), True))),
+-                {"field_3", "field_4"},
+-            ),
+-            (Q(Exact(Q(field_5=F("field_6")), True)), {"field_5", "field_6"}),
+-            (Q(field_2=1), {"field_2"}),
+-            (Q(field_7__lookup=True), {"field_7"}),
+-            (Q(field_7__joined_field__lookup=True), {"field_7"}),
+-        ]
+-        combined_q = Q(1)
+-        combined_q_base_fields = set()
+-        for q, expected_base_fields in tests:
+-            combined_q &= q
+-            combined_q_base_fields |= expected_base_fields
+-        tests.append((combined_q, combined_q_base_fields))
+-        for q, expected_base_fields in tests:
+-            with self.subTest(q=q):
+-                self.assertEqual(
+-                    q.referenced_base_fields,
+-                    expected_base_fields,
+-                )
+-
+ 
+ class QCheckTests(TestCase):
+     def test_basic(self):
+diff --git a/tests/schema/tests.py b/tests/schema/tests.py
+index 3a2947cf43..86ac7382cc 100644
+--- a/tests/schema/tests.py
++++ b/tests/schema/tests.py
+@@ -913,7 +913,7 @@ class SchemaTests(TransactionTestCase):
+             editor.create_model(GeneratedFieldContainsModel)
+ 
+         field = GeneratedField(
+-            expression=Q(text__contains="foo"),
++            expression=Q(text__icontains="FOO"),
+             db_persist=True,
+             output_field=BooleanField(),
+         )
+@@ -928,39 +928,6 @@ class SchemaTests(TransactionTestCase):
+         self.assertEqual(obj.generated, "foo%")
+         self.assertIs(obj.contains_foo, True)
+ 
+-    @isolate_apps("schema")
+-    @skipUnlessDBFeature("supports_stored_generated_columns")
+-    def test_alter_generated_field(self):
+-        class GeneratedFieldIndexedModel(Model):
+-            number = IntegerField(default=1)
+-            generated = GeneratedField(
+-                expression=F("number"),
+-                db_persist=True,
+-                output_field=IntegerField(),
+-            )
+-
+-            class Meta:
+-                app_label = "schema"
+-
+-        with connection.schema_editor() as editor:
+-            editor.create_model(GeneratedFieldIndexedModel)
+-
+-        old_field = GeneratedFieldIndexedModel._meta.get_field("generated")
+-        new_field = GeneratedField(
+-            expression=F("number"),
+-            db_persist=True,
+-            db_index=True,
+-            output_field=IntegerField(),
+-        )
+-        new_field.contribute_to_class(GeneratedFieldIndexedModel, "generated")
+-
+-        with connection.schema_editor() as editor:
+-            editor.alter_field(GeneratedFieldIndexedModel, old_field, new_field)
+-
+-        self.assertIn(
+-            "generated", self.get_indexes(GeneratedFieldIndexedModel._meta.db_table)
+-        )
+-
+     @isolate_apps("schema")
+     def test_add_auto_field(self):
+         class AddAutoFieldModel(Model):
+diff --git a/tests/template_tests/filter_tests/test_slice.py b/tests/template_tests/filter_tests/test_slice.py
+index 23257b1282..5a5dd6b155 100644
+--- a/tests/template_tests/filter_tests/test_slice.py
++++ b/tests/template_tests/filter_tests/test_slice.py
+@@ -53,6 +53,3 @@ class FunctionTests(SimpleTestCase):
+     def test_fail_silently(self):
+         obj = object()
+         self.assertEqual(slice_filter(obj, "0::2"), obj)
+-
+-    def test_empty_dict(self):
+-        self.assertEqual(slice_filter({}, "1"), {})
+diff --git a/tests/view_tests/tests/test_defaults.py b/tests/view_tests/tests/test_defaults.py
+index 66bc1da168..415a9a8c67 100644
+--- a/tests/view_tests/tests/test_defaults.py
++++ b/tests/view_tests/tests/test_defaults.py
+@@ -123,7 +123,7 @@ class DefaultsTests(TestCase):
+     )
+     def test_custom_bad_request_template(self):
+         response = self.client.get("/raises400/")
+-        self.assertIs(response.wsgi_request, response.context.request)
++        self.assertIs(response.wsgi_request, response.context[-1].request)
+ 
+     @override_settings(
+         TEMPLATES=[

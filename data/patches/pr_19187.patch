@@ -1,0 +1,401 @@
+diff --git a/django/core/handlers/asgi.py b/django/core/handlers/asgi.py
+index 10d18b60eb..0d305c9a87 100644
+--- a/django/core/handlers/asgi.py
++++ b/django/core/handlers/asgi.py
+@@ -320,7 +320,9 @@ class ASGIHandler(base.BaseHandler):
+                 value = value.encode("latin1")
+             response_headers.append((bytes(header), bytes(value)))
+         for c in response.cookies.values():
+-            response_headers.append((b"Set-Cookie", c.OutputString().encode("ascii")))
++            response_headers.append(
++                (b"Set-Cookie", c.output(header="").encode("ascii").strip())
++            )
+         # Initial response message.
+         await send(
+             {
+diff --git a/django/core/handlers/wsgi.py b/django/core/handlers/wsgi.py
+index 1161fda86b..9324af083e 100644
+--- a/django/core/handlers/wsgi.py
++++ b/django/core/handlers/wsgi.py
+@@ -128,7 +128,7 @@ class WSGIHandler(base.BaseHandler):
+         status = "%d %s" % (response.status_code, response.reason_phrase)
+         response_headers = [
+             *response.items(),
+-            *(("Set-Cookie", c.OutputString()) for c in response.cookies.values()),
++            *(("Set-Cookie", c.output(header="")) for c in response.cookies.values()),
+         ]
+         start_response(status, response_headers)
+         if getattr(response, "file_to_stream", None) is not None and environ.get(
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 187349a460..20dbf7cfaa 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -10,7 +10,9 @@ all about the internals of models in order to get the information it needs.
+ import copy
+ import difflib
+ import functools
++import inspect
+ import sys
++import warnings
+ from collections import Counter, namedtuple
+ from collections.abc import Iterator, Mapping
+ from itertools import chain, count, product
+@@ -42,12 +44,17 @@ from django.db.models.query_utils import (
+ from django.db.models.sql.constants import INNER, LOUTER, ORDER_DIR, SINGLE
+ from django.db.models.sql.datastructures import BaseTable, Empty, Join, MultiJoin
+ from django.db.models.sql.where import AND, OR, ExtraWhere, NothingNode, WhereNode
++from django.utils.deprecation import RemovedInDjango70Warning
+ from django.utils.functional import cached_property
+ from django.utils.regex_helper import _lazy_re_compile
+ from django.utils.tree import Node
+ 
+ __all__ = ["Query", "RawQuery"]
+ 
++# RemovedInDjango70Warning: When the deprecation ends, replace with:
++# Quotation marks ('"`[]), whitespace characters, semicolons, percent signs
++# or inline SQL comments are forbidden in column aliases.
++# FORBIDDEN_ALIAS_PATTERN = _lazy_re_compile(r"['`\"\]\[;\s]|%|--|/\*|\*/")
+ # Quotation marks ('"`[]), whitespace characters, semicolons, or inline
+ # SQL comments are forbidden in column aliases.
+ FORBIDDEN_ALIAS_PATTERN = _lazy_re_compile(r"['`\"\]\[;\s]|--|/\*|\*/")
+@@ -1206,9 +1213,23 @@ class Query(BaseExpression):
+         return alias or seen[None]
+ 
+     def check_alias(self, alias):
++        # RemovedInDjango70Warning: When the deprecation ends, remove.
++        if "%" in alias:
++            if "aggregate" in {frame.function for frame in inspect.stack()}:
++                stacklevel = 5
++            else:
++                # annotate() and alias().
++                stacklevel = 6
++            warnings.warn(
++                "Using percent signs in a column alias is deprecated.",
++                stacklevel=stacklevel,
++                category=RemovedInDjango70Warning,
++            )
+         if FORBIDDEN_ALIAS_PATTERN.search(alias):
+             raise ValueError(
+                 "Column aliases cannot contain whitespace characters, quotation marks, "
++                # RemovedInDjango70Warning: When the deprecation ends, replace with:
++                # "semicolons, percent signs, or SQL comments."
+                 "semicolons, or SQL comments."
+             )
+ 
+diff --git a/django/template/base.py b/django/template/base.py
+index 121a47d638..140f713add 100644
+--- a/django/template/base.py
++++ b/django/template/base.py
+@@ -852,13 +852,6 @@ class Variable:
+                         "Variables and attributes may "
+                         "not begin with underscores: '%s'" % var
+                     )
+-                # Disallow characters that are allowed in numbers but not in a
+-                # variable name.
+-                for c in ["+", "-"]:
+-                    if c in var:
+-                        raise TemplateSyntaxError(
+-                            "Invalid character ('%s') in variable name: '%s'" % (c, var)
+-                        )
+                 self.lookups = tuple(var.split(VARIABLE_ATTRIBUTE_SEPARATOR))
+ 
+     def resolve(self, context):
+diff --git a/docs/faq/install.txt b/docs/faq/install.txt
+index 8b2aceab74..b483d30f5e 100644
+--- a/docs/faq/install.txt
++++ b/docs/faq/install.txt
+@@ -58,10 +58,7 @@ Django version Python versions
+ ============== ===============
+ 
+ For each version of Python, only the latest micro release (A.B.C) is officially
+-supported. Python versions that have reached end-of-life are no longer
+-maintained by the Python project and therefore should not be used with Django.
+-
+-You can find the latest supported micro version for each series on the `Python
++supported. You can find the latest micro version for each series on the `Python
+ download page <https://www.python.org/downloads/>`_.
+ 
+ We will support a Python version up to and including the first Django LTS
+diff --git a/docs/internals/deprecation.txt b/docs/internals/deprecation.txt
+index e6db513dae..fb37d43849 100644
+--- a/docs/internals/deprecation.txt
++++ b/docs/internals/deprecation.txt
+@@ -28,6 +28,9 @@ details on these changes.
+ 
+ * The ``URLIZE_ASSUME_HTTPS`` transitional setting will be removed.
+ 
++* Using a percent sign in a column alias or annotation will raise
++  ``ValueError``.
++
+ * Support for setting the ``ADMINS`` or ``MANAGERS`` settings to a list of
+   (name, address) tuples will be removed.
+ 
+diff --git a/docs/internals/security.txt b/docs/internals/security.txt
+index 567446c30e..b0798d052e 100644
+--- a/docs/internals/security.txt
++++ b/docs/internals/security.txt
+@@ -55,17 +55,6 @@ set up, run, and reproduce the issue.
+ 
+ Please do not attach screenshots of code.
+ 
+-Use supported versions of dependencies
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-Django only :ref:`officially supports <faq-python-version-support>` the latest
+-micro release (A.B.C) of Python. Vulnerabilities must be reproducible when all
+-relevant dependencies (not limited to Python) are at supported versions.
+-
+-For example, vulnerabilities that only occur when Django is run on a version of
+-Python that is no longer receiving security updates ("end-of-life") are **not
+-considered valid**, even if that version is listed as supported by Django.
+-
+ User input must be sanitized
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 362ea70ea0..304343256f 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -375,6 +375,8 @@ Miscellaneous
+   ``per_page`` argument of :class:`django.core.paginator.Paginator` and
+   :class:`django.core.paginator.AsyncPaginator` is deprecated.
+ 
++* Using a percent sign in a column alias or annotation is deprecated.
++
+ Features removed in 6.0
+ =======================
+ 
+diff --git a/tests/annotations/tests.py b/tests/annotations/tests.py
+index 6c0d7b668c..eb077fcb57 100644
+--- a/tests/annotations/tests.py
++++ b/tests/annotations/tests.py
+@@ -39,6 +39,7 @@ from django.db.models.functions import (
+ from django.db.models.sql.query import get_field_names_from_opts
+ from django.test import TestCase, skipUnlessDBFeature
+ from django.test.utils import register_lookup
++from django.utils.deprecation import RemovedInDjango70Warning
+ 
+ from .models import (
+     Author,
+@@ -1157,6 +1158,11 @@ class NonAggregateAnnotationTestCase(TestCase):
+ 
+     def test_alias_sql_injection(self):
+         crafted_alias = """injected_name" from "annotations_book"; --"""
++        # RemovedInDjango70Warning: When the deprecation ends, replace with:
++        # msg = (
++        #    "Column aliases cannot contain whitespace characters, quotation marks, "
++        #    "semicolons, percent signs, or SQL comments."
++        # )
+         msg = (
+             "Column aliases cannot contain whitespace characters, quotation marks, "
+             "semicolons, or SQL comments."
+@@ -1176,10 +1182,17 @@ class NonAggregateAnnotationTestCase(TestCase):
+             "ali/*as",
+             "alias*/",
+             "alias;",
++            # RemovedInDjango70Warning: When the deprecation ends, add this case.
++            # "alias%",
+             # [] are used by MSSQL.
+             "alias[",
+             "alias]",
+         ]
++        # RemovedInDjango70Warning: When the deprecation ends, replace with:
++        # msg = (
++        #    "Column aliases cannot contain whitespace characters, quotation marks, "
++        #    "semicolons, percent signs, or SQL comments."
++        # )
+         msg = (
+             "Column aliases cannot contain whitespace characters, quotation marks, "
+             "semicolons, or SQL comments."
+@@ -1189,6 +1202,11 @@ class NonAggregateAnnotationTestCase(TestCase):
+                 with self.assertRaisesMessage(ValueError, msg):
+                     Book.objects.annotate(**{crafted_alias: Value(1)})
+ 
++    def test_alias_containing_percent_sign_deprecation(self):
++        msg = "Using percent signs in a column alias is deprecated."
++        with self.assertRaisesMessage(RemovedInDjango70Warning, msg):
++            Book.objects.annotate(**{"alias%": Value(1)})
++
+     @skipUnless(connection.vendor == "postgresql", "PostgreSQL tests")
+     @skipUnlessDBFeature("supports_json_field")
+     def test_set_returning_functions(self):
+@@ -1476,6 +1494,11 @@ class AliasTests(TestCase):
+ 
+     def test_alias_sql_injection(self):
+         crafted_alias = """injected_name" from "annotations_book"; --"""
++        # RemovedInDjango70Warning: When the deprecation ends, replace with:
++        # msg = (
++        #    "Column aliases cannot contain whitespace characters, quotation marks, "
++        #    "semicolons, percent signs, or SQL comments."
++        # )
+         msg = (
+             "Column aliases cannot contain whitespace characters, quotation marks, "
+             "semicolons, or SQL comments."
+diff --git a/tests/asgi/tests.py b/tests/asgi/tests.py
+index d3cc09cc50..94ec5dc560 100644
+--- a/tests/asgi/tests.py
++++ b/tests/asgi/tests.py
+@@ -78,16 +78,6 @@ class ASGITest(SimpleTestCase):
+         # Allow response.close() to finish.
+         await communicator.wait()
+ 
+-    async def test_asgi_cookies(self):
+-        application = get_asgi_application()
+-        scope = self.async_request_factory._base_scope(path="/cookie/")
+-        communicator = ApplicationCommunicator(application, scope)
+-        await communicator.send_input({"type": "http.request"})
+-        response_start = await communicator.receive_output()
+-        self.assertIn((b"Set-Cookie", b"key=value; Path=/"), response_start["headers"])
+-        # Allow response.close() to finish.
+-        await communicator.wait()
+-
+     # Python's file API is not async compatible. A third-party library such
+     # as https://github.com/Tinche/aiofiles allows passing the file to
+     # FileResponse as an async iterator. With a sync iterator
+diff --git a/tests/asgi/urls.py b/tests/asgi/urls.py
+index 0311cf3f76..931b7d5206 100644
+--- a/tests/asgi/urls.py
++++ b/tests/asgi/urls.py
+@@ -25,12 +25,6 @@ def hello_meta(request):
+     )
+ 
+ 
+-def hello_cookie(request):
+-    response = HttpResponse("Hello World!")
+-    response.set_cookie("key", "value")
+-    return response
+-
+-
+ def sync_waiter(request):
+     with sync_waiter.lock:
+         sync_waiter.active_threads.add(threading.current_thread())
+@@ -67,7 +61,6 @@ test_filename = __file__
+ 
+ urlpatterns = [
+     path("", hello),
+-    path("cookie/", hello_cookie),
+     path("file/", lambda x: FileResponse(open(test_filename, "rb"))),
+     path("meta/", hello_meta),
+     path("post/", post_echo),
+diff --git a/tests/template_tests/test_base.py b/tests/template_tests/test_base.py
+index 33a200c362..6457d4d4e6 100644
+--- a/tests/template_tests/test_base.py
++++ b/tests/template_tests/test_base.py
+@@ -78,6 +78,9 @@ class VariableTests(SimpleTestCase):
+ 
+     def test_nonliterals(self):
+         """Variable names that aren't resolved as literals."""
+-        for var in ["inf", "infinity", "iNFiniTy", "nan"]:
++        var_names = []
++        for var in ("inf", "infinity", "iNFiniTy", "nan"):
++            var_names.extend((var, "-" + var, "+" + var))
++        for var in var_names:
+             with self.subTest(var=var):
+                 self.assertIsNone(Variable(var).literal)
+diff --git a/tests/template_tests/test_parser.py b/tests/template_tests/test_parser.py
+index 317fb88238..c54f481f36 100644
+--- a/tests/template_tests/test_parser.py
++++ b/tests/template_tests/test_parser.py
+@@ -126,16 +126,6 @@ class ParserTests(SimpleTestCase):
+         ):
+             Variable({})
+ 
+-        # Variables should raise when invalid characters in name.
+-        for c in ["+", "-"]:
+-            with self.subTest(invalid_character=c):
+-                variable_name = f"variable{c}name"
+-                with self.assertRaisesMessage(
+-                    TemplateSyntaxError,
+-                    f"Invalid character ('{c}') in variable name: '{variable_name}'",
+-                ):
+-                    Variable(variable_name)
+-
+     def test_filter_args_count(self):
+         parser = Parser("")
+         register = Library()
+@@ -184,7 +174,6 @@ class ParserTests(SimpleTestCase):
+     def test_filter_numeric_argument_parsing(self):
+         p = Parser("", builtins=[filter_library])
+ 
+-        # Values that resolve to a numeric literal.
+         cases = {
+             "5": 5,
+             "-5": -5,
+@@ -204,7 +193,6 @@ class ParserTests(SimpleTestCase):
+                     FilterExpression(f"0|default:{num}", p).resolve({}), expected
+                 )
+ 
+-        # Values that are interpreted as names of variables that do not exist.
+         invalid_numbers = [
+             "abc123",
+             "123abc",
+@@ -217,6 +205,8 @@ class ParserTests(SimpleTestCase):
+             "1e2.0",
+             "1e2a",
+             "1e2e3",
++            "1e-",
++            "1e-a",
+         ]
+ 
+         for num in invalid_numbers:
+@@ -226,17 +216,3 @@ class ParserTests(SimpleTestCase):
+                 )
+                 with self.assertRaises(VariableDoesNotExist):
+                     FilterExpression(f"0|default:{num}", p).resolve({})
+-
+-        # Values that are interpreted as an invalid variable name.
+-        invalid_numbers_and_var_names = [
+-            "1e-",
+-            "1e-a",
+-            "1+1",
+-            "1-1",
+-        ]
+-        for num in invalid_numbers_and_var_names:
+-            with self.subTest(num=num):
+-                with self.assertRaises(TemplateSyntaxError):
+-                    FilterExpression(num, p).resolve({})
+-                with self.assertRaises(TemplateSyntaxError):
+-                    FilterExpression(f"0|default:{num}", p).resolve({})
+diff --git a/tests/wsgi/tests.py b/tests/wsgi/tests.py
+index cbc7e79663..39d72d7697 100644
+--- a/tests/wsgi/tests.py
++++ b/tests/wsgi/tests.py
+@@ -49,19 +49,6 @@ class WSGITest(SimpleTestCase):
+             ],
+         )
+ 
+-    def test_wsgi_cookies(self):
+-        response_data = {}
+-
+-        def start_response(status, headers):
+-            response_data["headers"] = headers
+-
+-        application = get_wsgi_application()
+-        environ = self.request_factory._base_environ(
+-            PATH_INFO="/cookie/", REQUEST_METHOD="GET"
+-        )
+-        application(environ, start_response)
+-        self.assertIn(("Set-Cookie", "key=value; Path=/"), response_data["headers"])
+-
+     def test_file_wrapper(self):
+         """
+         FileResponse uses wsgi.file_wrapper.
+diff --git a/tests/wsgi/urls.py b/tests/wsgi/urls.py
+index 970130624a..b924adea41 100644
+--- a/tests/wsgi/urls.py
++++ b/tests/wsgi/urls.py
+@@ -6,14 +6,7 @@ def helloworld(request):
+     return HttpResponse("Hello World!")
+ 
+ 
+-def cookie(request):
+-    response = HttpResponse("Hello World!")
+-    response.set_cookie("key", "value")
+-    return response
+-
+-
+ urlpatterns = [
+     path("", helloworld),
+-    path("cookie/", cookie),
+     path("file/", lambda x: FileResponse(open(__file__, "rb"))),
+ ]

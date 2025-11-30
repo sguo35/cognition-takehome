@@ -1,0 +1,44 @@
+diff --git a/.github/workflows/new_contributor_pr.yml b/.github/workflows/new_contributor_pr.yml
+index 163348595d..69f637bfac 100644
+--- a/.github/workflows/new_contributor_pr.yml
++++ b/.github/workflows/new_contributor_pr.yml
+@@ -15,10 +15,6 @@ jobs:
+       - uses: actions/first-interaction@v3
+         with:
+           repo_token: ${{ secrets.GITHUB_TOKEN }}
+-          issue_message: |
+-            Hello! Thank you for your interest in Django 💪
+-
+-            Django issues are tracked in [Trac](https://code.djangoproject.com/) and not in this repo.
+           pr_message: |
+             Hello! Thank you for your contribution 💪
+ 
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 9a14d4ceb3..5988d5dc06 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -1720,8 +1720,9 @@ The possible values for :attr:`~ForeignKey.on_delete` are found in
+ 
+ * .. attribute:: CASCADE
+ 
+-    Cascade deletes. Django emulates the behavior of the SQL constraint ON
+-    DELETE CASCADE and also deletes the object containing the ForeignKey.
++    Cascade deletes. Django emulates the behavior of the SQL constraint ``ON
++    DELETE CASCADE`` and also deletes the object containing the
++    :class:`ForeignKey`.
+ 
+     :meth:`.Model.delete` isn't called on related models, but the
+     :data:`~django.db.models.signals.pre_delete` and
+@@ -1940,9 +1941,9 @@ The possible values for :attr:`~ForeignKey.on_delete` are found in
+ 
+     Setting it to ``False`` does not mean you can reference a swappable model
+     even if it is swapped out - ``False`` means that the migrations made
+-    with this ForeignKey will always reference the exact model you specify
+-    (so it will fail hard if the user tries to run with a User model you don't
+-    support, for example).
++    with this :class:`ForeignKey` will always reference the exact model you
++    specify (so it will fail hard if the user tries to run with a ``User``
++    model you don't support, for example).
+ 
+     If in doubt, leave it to its default of ``True``.
+ 

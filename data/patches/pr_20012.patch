@@ -1,0 +1,182 @@
+diff --git a/django/db/backends/sqlite3/creation.py b/django/db/backends/sqlite3/creation.py
+index 8a07e0c417..d57bf9ee1f 100644
+--- a/django/db/backends/sqlite3/creation.py
++++ b/django/db/backends/sqlite3/creation.py
+@@ -155,5 +155,3 @@ class DatabaseCreation(BaseDatabaseCreation):
+             # connection.
+             self.connection.connect()
+             target_db.close()
+-            if os.environ.get("RUNNING_DJANGOS_TEST_SUITE") == "true":
+-                self.mark_expected_failures_and_skips()
+diff --git a/django/test/runner.py b/django/test/runner.py
+index 41c9dbd10c..d0367ba71e 100644
+--- a/django/test/runner.py
++++ b/django/test/runner.py
+@@ -473,6 +473,11 @@ def _init_worker(
+             if value := serialized_contents.get(alias):
+                 connection._test_serialized_contents = value
+         connection.creation.setup_worker_connection(_worker_id)
++        if (
++            is_spawn_or_forkserver
++            and os.environ.get("RUNNING_DJANGOS_TEST_SUITE") == "true"
++        ):
++            connection.creation.mark_expected_failures_and_skips()
+ 
+     if is_spawn_or_forkserver:
+         call_command(
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index 9442822bd6..3718354dc7 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -33,13 +33,11 @@ from django.core.management.base import LabelCommand, SystemCheckError
+ from django.core.management.commands.loaddata import Command as LoaddataCommand
+ from django.core.management.commands.runserver import Command as RunserverCommand
+ from django.core.management.commands.testserver import Command as TestserverCommand
+-from django.core.management.utils import find_formatters
+ from django.db import ConnectionHandler, connection
+ from django.db.migrations.recorder import MigrationRecorder
+ from django.test import LiveServerTestCase, SimpleTestCase, TestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.urls import path
+-from django.utils.functional import cached_property
+ from django.utils.version import PY313, get_docs_version
+ from django.views.static import serve
+ 
+@@ -49,6 +47,8 @@ custom_templates_dir = os.path.join(os.path.dirname(__file__), "custom_templates
+ 
+ SYSTEM_CHECK_MSG = "System check identified no issues"
+ 
++HAS_BLACK = shutil.which("black")
++
+ 
+ class AdminScriptTestCase(SimpleTestCase):
+     def setUp(self):
+@@ -112,20 +112,7 @@ class AdminScriptTestCase(SimpleTestCase):
+                 paths.append(os.path.dirname(backend_dir))
+         return paths
+ 
+-    @cached_property
+-    def path_without_formatters(self):
+-        return os.pathsep.join(
+-            [
+-                path_component
+-                for path_component in os.environ.get("PATH", "").split(os.pathsep)
+-                for formatter_path in find_formatters().values()
+-                if os.path.commonpath([path_component, formatter_path]) == os.sep
+-            ]
+-        )
+-
+-    def run_test(
+-        self, args, settings_file=None, apps=None, umask=-1, discover_formatters=False
+-    ):
++    def run_test(self, args, settings_file=None, apps=None, umask=-1):
+         base_dir = os.path.dirname(self.test_dir)
+         # The base dir for Django's tests is one level up.
+         tests_dir = os.path.dirname(os.path.dirname(__file__))
+@@ -147,8 +134,6 @@ class AdminScriptTestCase(SimpleTestCase):
+         python_path.extend(ext_backend_base_dirs)
+         test_environ["PYTHONPATH"] = os.pathsep.join(python_path)
+         test_environ["PYTHONWARNINGS"] = ""
+-        if not discover_formatters:
+-            test_environ["PATH"] = self.path_without_formatters
+ 
+         p = subprocess.run(
+             [sys.executable, *args],
+@@ -160,19 +145,10 @@ class AdminScriptTestCase(SimpleTestCase):
+         )
+         return p.stdout, p.stderr
+ 
+-    def run_django_admin(
+-        self, args, settings_file=None, umask=-1, discover_formatters=False
+-    ):
+-        return self.run_test(
+-            ["-m", "django", *args],
+-            settings_file,
+-            umask=umask,
+-            discover_formatters=discover_formatters,
+-        )
++    def run_django_admin(self, args, settings_file=None, umask=-1):
++        return self.run_test(["-m", "django", *args], settings_file, umask=umask)
+ 
+-    def run_manage(
+-        self, args, settings_file=None, manage_py=None, discover_formatters=False
+-    ):
++    def run_manage(self, args, settings_file=None, manage_py=None):
+         template_manage_py = (
+             os.path.join(os.path.dirname(__file__), manage_py)
+             if manage_py
+@@ -191,11 +167,7 @@ class AdminScriptTestCase(SimpleTestCase):
+         with open(test_manage_py, "w") as fp:
+             fp.write(manage_py_contents)
+ 
+-        return self.run_test(
+-            ["./manage.py", *args],
+-            settings_file,
+-            discover_formatters=discover_formatters,
+-        )
++        return self.run_test(["./manage.py", *args], settings_file)
+ 
+     def assertNoOutput(self, stream):
+         "Utility assertion: assert that the given stream is empty"
+@@ -772,7 +744,10 @@ class DjangoAdminSettingsDirectory(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class SettingsTestConfig(AppConfig)", content)
+-            self.assertIn("name = 'settings_test'", content)
++            self.assertIn(
++                'name = "settings_test"' if HAS_BLACK else "name = 'settings_test'",
++                content,
++            )
+ 
+     def test_setup_environ_custom_template(self):
+         """
+@@ -797,7 +772,9 @@ class DjangoAdminSettingsDirectory(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py"), encoding="utf8") as f:
+             content = f.read()
+             self.assertIn("class こんにちはConfig(AppConfig)", content)
+-            self.assertIn("name = 'こんにちは'", content)
++            self.assertIn(
++                'name = "こんにちは"' if HAS_BLACK else "name = 'こんにちは'", content
++            )
+ 
+     def test_builtin_command(self):
+         """
+@@ -1959,7 +1936,7 @@ class CommandTypes(AdminScriptTestCase):
+     def test_version(self):
+         "version is handled as a special case"
+         args = ["version"]
+-        out, err = self.run_manage(args, discover_formatters=True)
++        out, err = self.run_manage(args)
+         self.assertNoOutput(err)
+         self.assertOutput(out, get_version())
+ 
+@@ -2712,7 +2689,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         args = ["startproject", "--template", template_path, "customtestproject"]
+         testproject_dir = os.path.join(self.test_dir, "customtestproject")
+ 
+-        _, err = self.run_django_admin(args, discover_formatters=True)
++        _, err = self.run_django_admin(args)
+         self.assertNoOutput(err)
+         with open(
+             os.path.join(template_path, "additional_dir", "requirements.in")
+@@ -2807,7 +2784,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+                 f"{self.live_server_url}/user_agent_check/project_template.tgz"
+             )
+             args = ["startproject", "--template", template_url, "urltestproject"]
+-            _, err = self.run_django_admin(args, discover_formatters=True)
++            _, err = self.run_django_admin(args)
+ 
+             self.assertNoOutput(err)
+             self.assertIn("Django/%s" % get_version(), user_agent)
+@@ -3149,7 +3126,10 @@ class StartApp(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class NewAppConfig(AppConfig)", content)
+-            self.assertIn("name = 'new_app'", content)
++            self.assertIn(
++                'name = "new_app"' if HAS_BLACK else "name = 'new_app'",
++                content,
++            )
+ 
+     def test_creates_directory_when_custom_app_destination_missing(self):
+         args = [

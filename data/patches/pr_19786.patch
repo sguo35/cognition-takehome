@@ -1,0 +1,147 @@
+diff --git a/.github/workflows/postgis.yml b/.github/workflows/postgis.yml
+index 6b49fe81ee..940f7d4248 100644
+--- a/.github/workflows/postgis.yml
++++ b/.github/workflows/postgis.yml
+@@ -14,17 +14,13 @@ permissions:
+    contents: read
+ 
+ jobs:
+-  postgis:
++  postgis-latest:
+     if: contains(github.event.pull_request.labels.*.name, 'geodjango')
+     runs-on: ubuntu-latest
+-    strategy:
+-      fail-fast: false
+-      matrix:
+-        postgis-version: [latest, "17-3.5-alpine", "17-master"]
+-    name: PostGIS ${{ matrix.postgis-version }}
++    name: Latest PostGIS
+     services:
+       postgres:
+-        image: postgis/postgis:${{ matrix.postgis-version }}
++        image: postgis/postgis:latest
+         env:
+           POSTGRES_DB: geodjango
+           POSTGRES_USER: user
+@@ -45,10 +41,8 @@ jobs:
+           python-version: '3.13'
+           cache: 'pip'
+           cache-dependency-path: 'tests/requirements/py3.txt'
+-      - name: Update apt repo
+-        run: sudo apt update
+       - name: Install libmemcached-dev for pylibmc
+-        run: sudo apt install -y libmemcached-dev
++        run: sudo apt install libmemcached-dev
+       - name: Install geospatial dependencies
+         run: sudo apt install -y binutils libproj-dev gdal-bin
+       - name: Print PostGIS versions
+diff --git a/django/contrib/gis/utils/__init__.py b/django/contrib/gis/utils/__init__.py
+index 807cff68d7..92ff64dee7 100644
+--- a/django/contrib/gis/utils/__init__.py
++++ b/django/contrib/gis/utils/__init__.py
+@@ -2,16 +2,24 @@
+ This module contains useful utilities for GeoDjango.
+ """
+ 
+-from django.contrib.gis.utils.layermapping import LayerMapError, LayerMapping
+ from django.contrib.gis.utils.ogrinfo import ogrinfo
+ from django.contrib.gis.utils.ogrinspect import mapping, ogrinspect
+ from django.contrib.gis.utils.srs import add_srs_entry
++from django.core.exceptions import ImproperlyConfigured
+ 
+ __all__ = [
+     "add_srs_entry",
+     "mapping",
+     "ogrinfo",
+     "ogrinspect",
+-    "LayerMapError",
+-    "LayerMapping",
+ ]
++
++try:
++    # LayerMapping requires DJANGO_SETTINGS_MODULE to be set,
++    # and ImproperlyConfigured is raised if that's not the case.
++    from django.contrib.gis.utils.layermapping import LayerMapError, LayerMapping
++
++    __all__ += ["LayerMapError", "LayerMapping"]
++
++except ImproperlyConfigured:
++    pass
+diff --git a/docs/releases/4.2.24.txt b/docs/releases/4.2.24.txt
+deleted file mode 100644
+index d6e198fb9c..0000000000
+--- a/docs/releases/4.2.24.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-===========================
+-Django 4.2.24 release notes
+-===========================
+-
+-*September 3, 2025*
+-
+-Django 4.2.24 fixes a security issue with severity "high" in 4.2.23.
+diff --git a/docs/releases/5.1.12.txt b/docs/releases/5.1.12.txt
+deleted file mode 100644
+index 351d888398..0000000000
+--- a/docs/releases/5.1.12.txt
++++ /dev/null
+@@ -1,7 +0,0 @@
+-===========================
+-Django 5.1.12 release notes
+-===========================
+-
+-*September 3, 2025*
+-
+-Django 5.1.12 fixes a security issue with severity "high" in 5.1.11.
+diff --git a/docs/releases/5.2.6.txt b/docs/releases/5.2.6.txt
+index c5d79894ff..24e77406d0 100644
+--- a/docs/releases/5.2.6.txt
++++ b/docs/releases/5.2.6.txt
+@@ -2,10 +2,9 @@
+ Django 5.2.6 release notes
+ ==========================
+ 
+-*September 3, 2025*
++*Expected September 3, 2025*
+ 
+-Django 5.2.6 fixes a security issue with severity "high" and several bugs in
+-5.2.5.
++Django 5.2.6 fixes several bugs in 5.2.5.
+ 
+ Bugfixes
+ ========
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index d4693364ae..1d54633564 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -45,7 +45,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.1.12
+    5.1.11
+    5.1.10
+    5.1.9
+@@ -86,7 +85,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   4.2.24
+    4.2.23
+    4.2.22
+    4.2.21
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index ef54472e54..6932eca0c8 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -250,8 +250,8 @@ class LookupTests(TestCase):
+ 
+     def test_in_bulk_preserve_ordering(self):
+         self.assertEqual(
+-            list(Article.objects.in_bulk([self.au2.id, self.au1.id])),
+-            [self.au2.id, self.au1.id],
++            list(Article.objects.in_bulk([self.a2.id, self.a1.id])),
++            [self.a2.id, self.a1.id],
+         )
+ 
+     def test_in_bulk_preserve_ordering_with_batch_size(self):

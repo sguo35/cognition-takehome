@@ -1,0 +1,13 @@
+diff --git a/.github/workflows/postgis.yml b/.github/workflows/postgis.yml
+index c19b19b8a4..1df146cd3e 100644
+--- a/.github/workflows/postgis.yml
++++ b/.github/workflows/postgis.yml
+@@ -20,7 +20,7 @@ jobs:
+     strategy:
+       fail-fast: false
+       matrix:
+-        postgis-version: [latest, "17-3.5-alpine", "17-master"]
++        postgis-version: ["latest", "18-3.6-alpine", "17-master"]
+     name: PostGIS ${{ matrix.postgis-version }}
+     services:
+       postgres:

@@ -1,0 +1,15 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index e7add282a6..ee7a30cc30 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -932,9 +932,7 @@ class Field(RegisterLookupMixin):
+     @property
+     def db_returning(self):
+         """Private API intended only to be used by Django itself."""
+-        return (
+-            self.has_db_default() and connection.features.can_return_columns_from_insert
+-        )
++        return self.has_db_default()
+ 
+     def set_attributes_from_name(self, name):
+         self.name = self.name or name

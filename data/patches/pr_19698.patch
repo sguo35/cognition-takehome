@@ -1,0 +1,818 @@
+diff --git a/django/contrib/admin/static/admin/css/forms.css b/django/contrib/admin/static/admin/css/forms.css
+index c6ce78833e..cf96331dea 100644
+--- a/django/contrib/admin/static/admin/css/forms.css
++++ b/django/contrib/admin/static/admin/css/forms.css
+@@ -429,7 +429,6 @@ body.popup .submit-row {
+ .inline-group .tabular tr td.original {
+     padding: 2px 0 0 0;
+     width: 0;
+-    _position: relative;
+ }
+ 
+ .inline-group .tabular th.original {
+@@ -437,16 +436,19 @@ body.popup .submit-row {
+     padding: 0;
+ }
+ 
++.inline-group .tabular td {
++    font-size: 1rem;
++}
++
+ .inline-group .tabular td.original p {
+     position: absolute;
+     left: 0;
+-    height: 1.1em;
++    height: 1.2em;
+     padding: 2px 9px;
+     overflow: hidden;
+-    font-size: 0.5625rem;
++    font-size: 0.875rem;
+     font-weight: bold;
+     color: var(--body-quiet-color);
+-    _width: 700px;
+ }
+ 
+ .inline-group div.add-row,
+diff --git a/django/contrib/admindocs/utils.py b/django/contrib/admindocs/utils.py
+index 4d9403a6f7..334d9907ea 100644
+--- a/django/contrib/admindocs/utils.py
++++ b/django/contrib/admindocs/utils.py
+@@ -13,7 +13,6 @@ try:
+     import docutils.core
+     import docutils.nodes
+     import docutils.parsers.rst.roles
+-    import docutils.writers
+ except ImportError:
+     docutils_is_available = False
+ else:
+@@ -79,14 +78,11 @@ def parse_rst(text, default_reference_context, thing_being_parsed=None):
+ 
+ .. default-role::
+ """
+-    # In docutils < 0.22, the `writer` param must be an instance. Passing a
+-    # string writer name like "html" is only supported in 0.22+.
+-    writer_instance = docutils.writers.get_writer_class("html")()
+     parts = docutils.core.publish_parts(
+         source % text,
+         source_path=thing_being_parsed,
+         destination_path=None,
+-        writer=writer_instance,
++        writer="html",
+         settings_overrides=overrides,
+     )
+     return mark_safe(parts["fragment"])
+diff --git a/django/contrib/gis/db/models/lookups.py b/django/contrib/gis/db/models/lookups.py
+index b9e5e47b27..3d30ffed5c 100644
+--- a/django/contrib/gis/db/models/lookups.py
++++ b/django/contrib/gis/db/models/lookups.py
+@@ -55,7 +55,7 @@ class GISLookup(Lookup):
+ 
+     def get_db_prep_lookup(self, value, connection):
+         # get_db_prep_lookup is called by process_rhs from super class
+-        return ("%s", (connection.ops.Adapter(value),))
++        return ("%s", [connection.ops.Adapter(value)])
+ 
+     def process_rhs(self, compiler, connection):
+         if isinstance(self.rhs, Query):
+@@ -284,7 +284,7 @@ class RelateLookup(GISLookup):
+         elif not isinstance(pattern, str) or not self.pattern_regex.match(pattern):
+             raise ValueError('Invalid intersection matrix pattern "%s".' % pattern)
+         sql, params = super().process_rhs(compiler, connection)
+-        return sql, (*params, pattern)
++        return sql, [*params, pattern]
+ 
+ 
+ @BaseSpatialField.register_lookup
+@@ -352,7 +352,7 @@ class DWithinLookup(DistanceLookupBase):
+         dist_sql, dist_params = self.process_distance(compiler, connection)
+         self.template_params["value"] = dist_sql
+         rhs_sql, params = super().process_rhs(compiler, connection)
+-        return rhs_sql, (*params, *dist_params)
++        return rhs_sql, params + dist_params
+ 
+ 
+ class DistanceLookupFromFunction(DistanceLookupBase):
+@@ -367,7 +367,7 @@ class DistanceLookupFromFunction(DistanceLookupBase):
+         dist_sql, dist_params = self.process_distance(compiler, connection)
+         return (
+             "%(func)s %(op)s %(dist)s" % {"func": sql, "op": self.op, "dist": dist_sql},
+-            (*params, *dist_params),
++            params + dist_params,
+         )
+ 
+ 
+diff --git a/django/contrib/postgres/search.py b/django/contrib/postgres/search.py
+index 4ab27605cb..24f7a497da 100644
+--- a/django/contrib/postgres/search.py
++++ b/django/contrib/postgres/search.py
+@@ -27,7 +27,7 @@ class SearchVectorExact(Lookup):
+     def as_sql(self, qn, connection):
+         lhs, lhs_params = self.process_lhs(qn, connection)
+         rhs, rhs_params = self.process_rhs(qn, connection)
+-        params = (*lhs_params, *rhs_params)
++        params = lhs_params + rhs_params
+         return "%s @@ %s" % (lhs, rhs), params
+ 
+ 
+@@ -148,7 +148,7 @@ class SearchVector(SearchVectorCombinable, Func):
+             weight_sql, extra_params = compiler.compile(clone.weight)
+             sql = "setweight({}, {})".format(sql, weight_sql)
+ 
+-        return sql, (*config_params, *params, *extra_params)
++        return sql, config_params + params + extra_params
+ 
+ 
+ class CombinedSearchVector(SearchVectorCombinable, CombinedExpression):
+@@ -318,13 +318,13 @@ class SearchHeadline(Func):
+ 
+     def as_sql(self, compiler, connection, function=None, template=None):
+         options_sql = ""
+-        options_params = ()
++        options_params = []
+         if self.options:
+-            options_params = (
++            options_params.append(
+                 ", ".join(
+                     connection.ops.compose_sql(f"{option}=%s", [value])
+                     for option, value in self.options.items()
+-                ),
++                )
+             )
+             options_sql = ", %s"
+         sql, params = super().as_sql(
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+index cc33740195..5262864e7f 100644
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -1,7 +1,6 @@
+ import logging
+ import operator
+ from datetime import datetime
+-from itertools import chain
+ 
+ from django.conf import settings
+ from django.core.exceptions import FieldError
+@@ -1161,7 +1160,7 @@ class BaseDatabaseSchemaEditor:
+             # Combine actions together if we can (e.g. postgres)
+             if self.connection.features.supports_combined_alters and actions:
+                 sql, params = tuple(zip(*actions))
+-                actions = [(", ".join(sql), tuple(chain(*params)))]
++                actions = [(", ".join(sql), sum(params, []))]
+             # Apply those actions
+             for sql, params in actions:
+                 self.execute(
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 1168c7ddbd..012a7c346b 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -1127,7 +1127,7 @@ class Func(SQLiteNumericMixin, Expression):
+         template = template or data.get("template", self.template)
+         arg_joiner = arg_joiner or data.get("arg_joiner", self.arg_joiner)
+         data["expressions"] = data["field"] = arg_joiner.join(sql_parts)
+-        return template % data, tuple(params)
++        return template % data, params
+ 
+     def copy(self):
+         copy = super().copy()
+@@ -1323,7 +1323,7 @@ class Col(Expression):
+         alias, column = self.alias, self.target.column
+         identifiers = (alias, column) if alias else (column,)
+         sql = ".".join(map(compiler.quote_name_unless_alias, identifiers))
+-        return sql, ()
++        return sql, []
+ 
+     def relabeled_clone(self, relabels):
+         if self.alias is None:
+diff --git a/django/db/models/functions/comparison.py b/django/db/models/functions/comparison.py
+index 8f7493f2fd..11af0c0750 100644
+--- a/django/db/models/functions/comparison.py
++++ b/django/db/models/functions/comparison.py
+@@ -26,7 +26,7 @@ class Cast(Func):
+                 compiler, connection, template=template, **extra_context
+             )
+             format_string = "%H:%M:%f" if db_type == "time" else "%Y-%m-%d %H:%M:%f"
+-            params = (format_string, *params)
++            params.insert(0, format_string)
+             return sql, params
+         elif db_type == "date":
+             template = "date(%(expressions)s)"
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index 65128732fd..51817710e9 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -101,7 +101,7 @@ class Lookup(Expression):
+         return Value(self.lhs)
+ 
+     def get_db_prep_lookup(self, value, connection):
+-        return ("%s", (value,))
++        return ("%s", [value])
+ 
+     def process_lhs(self, compiler, connection, lhs=None):
+         lhs = lhs or self.lhs
+@@ -415,7 +415,7 @@ class IExact(BuiltinLookup):
+     def process_rhs(self, qn, connection):
+         rhs, params = super().process_rhs(qn, connection)
+         if params:
+-            params = (connection.ops.prep_for_iexact_query(params[0]), *params[1:])
++            params[0] = connection.ops.prep_for_iexact_query(params[0])
+         return rhs, params
+ 
+ 
+@@ -603,9 +603,8 @@ class PatternLookup(BuiltinLookup):
+     def process_rhs(self, qn, connection):
+         rhs, params = super().process_rhs(qn, connection)
+         if self.rhs_is_direct_value() and params and not self.bilateral_transforms:
+-            params = (
+-                self.param_pattern % connection.ops.prep_for_like_query(params[0]),
+-                *params[1:],
++            params[0] = self.param_pattern % connection.ops.prep_for_like_query(
++                params[0]
+             )
+         return rhs, params
+ 
+@@ -687,9 +686,8 @@ class Regex(BuiltinLookup):
+         else:
+             lhs, lhs_params = self.process_lhs(compiler, connection)
+             rhs, rhs_params = self.process_rhs(compiler, connection)
+-            params = (*lhs_params, *rhs_params)
+             sql_template = connection.ops.regex_lookup(self.lookup_name)
+-            return sql_template % (lhs, rhs), params
++            return sql_template % (lhs, rhs), lhs_params + rhs_params
+ 
+ 
+ @Field.register_lookup
+diff --git a/django/db/models/query_utils.py b/django/db/models/query_utils.py
+index c383b80640..5da3d81672 100644
+--- a/django/db/models/query_utils.py
++++ b/django/db/models/query_utils.py
+@@ -13,7 +13,7 @@ from collections import namedtuple
+ from contextlib import nullcontext
+ 
+ from django.core.exceptions import FieldError
+-from django.db import DEFAULT_DB_ALIAS, DatabaseError, connections, models, transaction
++from django.db import DEFAULT_DB_ALIAS, DatabaseError, connections, transaction
+ from django.db.models.constants import LOOKUP_SEP
+ from django.utils import tree
+ from django.utils.functional import cached_property
+@@ -99,45 +99,6 @@ class Q(tree.Node):
+         query.promote_joins(joins)
+         return clause
+ 
+-    def replace_expressions(self, replacements):
+-        if not replacements:
+-            return self
+-        clone = self.create(connector=self.connector, negated=self.negated)
+-        for child in self.children:
+-            child_replacement = child
+-            if isinstance(child, tuple):
+-                lhs, rhs = child
+-                if LOOKUP_SEP in lhs:
+-                    path, lookup = lhs.rsplit(LOOKUP_SEP, 1)
+-                else:
+-                    path = lhs
+-                    lookup = None
+-                field = models.F(path)
+-                if (
+-                    field_replacement := field.replace_expressions(replacements)
+-                ) is not field:
+-                    # Handle the implicit __exact case by falling back to an
+-                    # extra transform when get_lookup returns no match for the
+-                    # last component of the path.
+-                    if lookup is None:
+-                        lookup = "exact"
+-                    if (lookup_class := field_replacement.get_lookup(lookup)) is None:
+-                        if (
+-                            transform_class := field_replacement.get_transform(lookup)
+-                        ) is not None:
+-                            field_replacement = transform_class(field_replacement)
+-                            lookup = "exact"
+-                            lookup_class = field_replacement.get_lookup(lookup)
+-                    if rhs is None and lookup == "exact":
+-                        lookup_class = field_replacement.get_lookup("isnull")
+-                        rhs = True
+-                    if lookup_class is not None:
+-                        child_replacement = lookup_class(field_replacement, rhs)
+-            else:
+-                child_replacement = child.replace_expressions(replacements)
+-            clone.children.append(child_replacement)
+-        return clone
+-
+     def flatten(self):
+         """
+         Recursively yield this Q object and all subexpressions, in depth-first
+diff --git a/docs/ref/models/expressions.txt b/docs/ref/models/expressions.txt
+index 9e0eb3ba65..4e8bf266b5 100644
+--- a/docs/ref/models/expressions.txt
++++ b/docs/ref/models/expressions.txt
+@@ -1202,8 +1202,6 @@ calling the appropriate methods on the wrapped expression.
+         :meth:`~django.db.models.query.QuerySet.reverse()` is called on a
+         queryset.
+ 
+-.. _writing-your-own-query-expressions:
+-
+ Writing your own Query Expressions
+ ----------------------------------
+ 
+@@ -1264,7 +1262,7 @@ Next, we write the method responsible for generating the SQL::
+             sql_params.extend(params)
+         template = template or self.template
+         data = {"expressions": ",".join(sql_expressions)}
+-        return template % data, tuple(sql_params)
++        return template % data, sql_params
+ 
+ 
+     def as_oracle(self, compiler, connection):
+diff --git a/docs/releases/5.2.5.txt b/docs/releases/5.2.5.txt
+index 6791983aad..7708563857 100644
+--- a/docs/releases/5.2.5.txt
++++ b/docs/releases/5.2.5.txt
+@@ -15,9 +15,3 @@ Bugfixes
+ 
+ * Fixed a crash in Django 5.2 when filtering against a composite primary key
+   using a tuple containing expressions (:ticket:`36522`).
+-
+-* Fixed a crash in Django 5.2 when validating a model that uses
+-  ``GeneratedField`` or constraints composed of ``Q`` and ``Case`` lookups
+-  (:ticket:`36518`).
+-
+-* Added compatibility for ``docutils`` 0.22 (:ticket:`36535`).
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 828e2d0354..1e45fe9aec 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -427,24 +427,6 @@ Email
+   significantly, closely examine any custom subclasses that rely on overriding
+   undocumented, internal underscore methods.
+ 
+-Custom ORM expressions should return params as a tuple
+-------------------------------------------------------
+-
+-Prior to Django 6.0, :doc:`custom lookups </howto/custom-lookups>` and
+-:ref:`custom expressions <writing-your-own-query-expressions>` implementing the
+-``as_sql()`` method (and its supporting methods ``process_lhs()`` and
+-``process_rhs()``) were allowed to return a sequence of params in either a list
+-or a tuple. To address the interoperability problems that resulted, the second
+-return element of the ``as_sql()`` method should now be a tuple::
+-
+-  def as_sql(self, compiler, connection) -> tuple[str, tuple]: ...
+-
+-If your custom expressions support multiple versions of Django, you should
+-adjust any pre-processing of parameters to be resilient against either tuples
+-or lists. For instance, prefer unpacking like this::
+-
+-  params = (*lhs_params, *rhs_params)
+-
+ Miscellaneous
+ -------------
+ 
+diff --git a/docs/topics/testing/tools.txt b/docs/topics/testing/tools.txt
+index dfe92f88eb..ce8e3fd821 100644
+--- a/docs/topics/testing/tools.txt
++++ b/docs/topics/testing/tools.txt
+@@ -1895,7 +1895,7 @@ your test suite.
+     If a ``"using"`` key is present in ``kwargs`` it is used as the database
+     alias for which to check the number of queries::
+ 
+-        self.assertNumQueries(7, my_function, using="non_default_db")
++        self.assertNumQueries(7, using="non_default_db")
+ 
+     If you wish to call a function with a ``using`` parameter you can do it by
+     wrapping the call with a ``lambda`` to add an extra parameter::
+diff --git a/tests/admin_inlines/admin.py b/tests/admin_inlines/admin.py
+index c3983985c3..dbb74991dc 100644
+--- a/tests/admin_inlines/admin.py
++++ b/tests/admin_inlines/admin.py
+@@ -358,6 +358,7 @@ class BinaryTreeAdmin(admin.TabularInline):
+ # admin for #19524
+ class SightingInline(admin.TabularInline):
+     model = Sighting
++    show_change_link = True
+ 
+ 
+ # admin and form for #18263
+@@ -517,7 +518,7 @@ site.register(ParentModelWithCustomPk, inlines=[ChildModel1Inline, ChildModel2In
+ site.register(BinaryTree, inlines=[BinaryTreeAdmin])
+ site.register(ExtraTerrestrial, inlines=[SightingInline])
+ site.register(SomeParentModel, inlines=[SomeChildModelInline])
+-site.register([Question, Inner4Stacked, Inner4Tabular])
++site.register([Question, Inner4Stacked, Inner4Tabular, Sighting])
+ site.register(Teacher, TeacherAdmin)
+ site.register(Chapter, inlines=[FootNoteNonEditableInlineCustomForm])
+ site.register(OutfitItem, inlines=[WeaknessInlineCustomForm])
+diff --git a/tests/admin_inlines/models.py b/tests/admin_inlines/models.py
+index 86a859727a..ea5ba78656 100644
+--- a/tests/admin_inlines/models.py
++++ b/tests/admin_inlines/models.py
+@@ -324,6 +324,9 @@ class Sighting(models.Model):
+     et = models.ForeignKey(ExtraTerrestrial, models.CASCADE)
+     place = models.CharField(max_length=100)
+ 
++    def __str__(self):
++        return self.place
++
+ 
+ # Models for #18263
+ class SomeParentModel(models.Model):
+diff --git a/tests/admin_inlines/tests.py b/tests/admin_inlines/tests.py
+index 0b73089950..e73f4fda6e 100644
+--- a/tests/admin_inlines/tests.py
++++ b/tests/admin_inlines/tests.py
+@@ -2532,3 +2532,19 @@ class SeleniumTests(AdminSeleniumTestCase):
+             delete.get_attribute("innerHTML"),
+         )
+         self.take_screenshot("loaded")
++
++    @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
++    def test_tabular_inline_object_with_show_change_link(self):
++        from selenium.webdriver.common.by import By
++
++        et = ExtraTerrestrial.objects.create(name="test")
++        Sighting.objects.create(et=et, place="Desert")
++        self.admin_login(username="super", password="secret")
++        url = reverse("admin:admin_inlines_extraterrestrial_change", args=(et.pk,))
++        self.selenium.get(self.live_server_url + url)
++        object_str = self.selenium.find_element(
++            By.CSS_SELECTOR, "fieldset.module tbody tr td.original p"
++        )
++        self.assertTrue(object_str.is_displayed())
++        self.assertIn("Desert", object_str.text)
++        self.take_screenshot("tabular")
+diff --git a/tests/constraints/tests.py b/tests/constraints/tests.py
+index f988121528..bff8de8566 100644
+--- a/tests/constraints/tests.py
++++ b/tests/constraints/tests.py
+@@ -3,7 +3,7 @@ from unittest import mock
+ 
+ from django.core.exceptions import ValidationError
+ from django.db import IntegrityError, connection, models
+-from django.db.models import Case, F, When
++from django.db.models import F
+ from django.db.models.constraints import BaseConstraint, UniqueConstraint
+ from django.db.models.functions import Abs, Lower, Sqrt, Upper
+ from django.db.transaction import atomic
+@@ -1064,23 +1064,6 @@ class UniqueConstraintTests(TestCase):
+             UniqueConstraintProduct(updated=updated_date + timedelta(days=1)),
+         )
+ 
+-    def test_validate_case_when(self):
+-        UniqueConstraintProduct.objects.create(name="p1")
+-        constraint = models.UniqueConstraint(
+-            Case(When(color__isnull=True, then=F("name"))),
+-            name="name_without_color_uniq",
+-        )
+-        msg = "Constraint “name_without_color_uniq” is violated."
+-        with self.assertRaisesMessage(ValidationError, msg):
+-            constraint.validate(
+-                UniqueConstraintProduct,
+-                UniqueConstraintProduct(name="p1"),
+-            )
+-        constraint.validate(
+-            UniqueConstraintProduct,
+-            UniqueConstraintProduct(name="p1", color="green"),
+-        )
+-
+     def test_validate_ordered_expression(self):
+         constraint = models.UniqueConstraint(
+             Lower("name").desc(), name="name_lower_uniq_desc"
+diff --git a/tests/custom_lookups/tests.py b/tests/custom_lookups/tests.py
+index db985240d7..6728c49afd 100644
+--- a/tests/custom_lookups/tests.py
++++ b/tests/custom_lookups/tests.py
+@@ -5,7 +5,6 @@ from datetime import date, datetime
+ from django.core.exceptions import FieldError
+ from django.db import connection, models
+ from django.db.models.fields.related_lookups import RelatedGreaterThan
+-from django.db.models.functions import Lower
+ from django.db.models.lookups import EndsWith, StartsWith
+ from django.test import SimpleTestCase, TestCase, override_settings
+ from django.test.utils import register_lookup
+@@ -18,15 +17,15 @@ class Div3Lookup(models.Lookup):
+     lookup_name = "div3"
+ 
+     def as_sql(self, compiler, connection):
+-        lhs, lhs_params = self.process_lhs(compiler, connection)
++        lhs, params = self.process_lhs(compiler, connection)
+         rhs, rhs_params = self.process_rhs(compiler, connection)
+-        params = (*lhs_params, *rhs_params)
++        params.extend(rhs_params)
+         return "(%s) %%%% 3 = %s" % (lhs, rhs), params
+ 
+     def as_oracle(self, compiler, connection):
+-        lhs, lhs_params = self.process_lhs(compiler, connection)
++        lhs, params = self.process_lhs(compiler, connection)
+         rhs, rhs_params = self.process_rhs(compiler, connection)
+-        params = (*lhs_params, *rhs_params)
++        params.extend(rhs_params)
+         return "mod(%s, 3) = %s" % (lhs, rhs), params
+ 
+ 
+@@ -250,39 +249,6 @@ class LookupTests(TestCase):
+             self.assertSequenceEqual(qs1, [a1])
+             self.assertSequenceEqual(qs2, [a1])
+ 
+-    def test_custom_lookup_with_subquery(self):
+-        class NotEqual(models.Lookup):
+-            lookup_name = "ne"
+-
+-            def as_sql(self, compiler, connection):
+-                lhs, lhs_params = self.process_lhs(compiler, connection)
+-                rhs, rhs_params = self.process_rhs(compiler, connection)
+-                # Although combining via (*lhs_params, *rhs_params) would be
+-                # more resilient, the "simple" way works too.
+-                params = lhs_params + rhs_params
+-                return "%s <> %s" % (lhs, rhs), params
+-
+-        author = Author.objects.create(name="Isabella")
+-
+-        with register_lookup(models.Field, NotEqual):
+-            qs = Author.objects.annotate(
+-                unknown_age=models.Subquery(
+-                    Author.objects.filter(age__isnull=True)
+-                    .order_by("name")
+-                    .values("name")[:1]
+-                )
+-            ).filter(unknown_age__ne="Plato")
+-            self.assertSequenceEqual(qs, [author])
+-
+-            qs = Author.objects.annotate(
+-                unknown_age=Lower(
+-                    Author.objects.filter(age__isnull=True)
+-                    .order_by("name")
+-                    .values("name")[:1]
+-                )
+-            ).filter(unknown_age__ne="plato")
+-            self.assertSequenceEqual(qs, [author])
+-
+     def test_custom_exact_lookup_none_rhs(self):
+         """
+         __exact=None is transformed to __isnull=True if a custom lookup class
+diff --git a/tests/expressions/tests.py b/tests/expressions/tests.py
+index ac06c212ea..5f61f65ac0 100644
+--- a/tests/expressions/tests.py
++++ b/tests/expressions/tests.py
+@@ -749,24 +749,6 @@ class BasicExpressionsTests(TestCase):
+         )
+         self.assertCountEqual(subquery_test2, [self.foobar_ltd])
+ 
+-    def test_lookups_subquery(self):
+-        smallest_company = Company.objects.order_by("num_employees").values("name")[:1]
+-        for lookup in CharField.get_lookups():
+-            if lookup == "isnull":
+-                continue  # not allowed, rhs must be a literal boolean.
+-            if (
+-                lookup == "in"
+-                and not connection.features.allow_sliced_subqueries_with_in
+-            ):
+-                continue
+-            if lookup == "range":
+-                rhs = (Subquery(smallest_company), Subquery(smallest_company))
+-            else:
+-                rhs = Subquery(smallest_company)
+-            with self.subTest(lookup=lookup):
+-                qs = Company.objects.filter(**{f"name__{lookup}": rhs})
+-                self.assertGreater(len(qs), 0)
+-
+     def test_uuid_pk_subquery(self):
+         u = UUIDPK.objects.create()
+         UUID.objects.create(uuid_fk=u)
+diff --git a/tests/migrations/test_operations.py b/tests/migrations/test_operations.py
+index ec4b772c13..0bf16cb481 100644
+--- a/tests/migrations/test_operations.py
++++ b/tests/migrations/test_operations.py
+@@ -2340,36 +2340,6 @@ class OperationTests(OperationTestBase):
+         pony = project_state.apps.get_model(app_label, "pony").objects.create(weight=1)
+         self.assertEqual(pony.pink, 3)
+ 
+-    @skipUnlessDBFeature("supports_expression_defaults")
+-    def test_alter_field_add_database_default_func(self):
+-        app_label = "test_alfladdf"
+-        project_state = self.set_up_test_model(app_label)
+-        operation = migrations.AlterField(
+-            "Pony", "weight", models.FloatField(db_default=Pi())
+-        )
+-        new_state = project_state.clone()
+-        operation.state_forwards(app_label, new_state)
+-        old_weight = project_state.models[app_label, "pony"].fields["weight"]
+-        self.assertIs(old_weight.default, models.NOT_PROVIDED)
+-        self.assertIs(old_weight.db_default, models.NOT_PROVIDED)
+-        new_weight = new_state.models[app_label, "pony"].fields["weight"]
+-        self.assertIs(new_weight.default, models.NOT_PROVIDED)
+-        self.assertIsInstance(new_weight.db_default, Pi)
+-        pony = project_state.apps.get_model(app_label, "pony").objects.create(weight=1)
+-        self.assertEqual(pony.weight, 1)
+-        # Alter field.
+-        with connection.schema_editor() as editor:
+-            operation.database_forwards(app_label, editor, project_state, new_state)
+-        pony = new_state.apps.get_model(app_label, "pony").objects.create()
+-        if not connection.features.can_return_columns_from_insert:
+-            pony.refresh_from_db()
+-        self.assertAlmostEqual(pony.weight, math.pi)
+-        # Reversal.
+-        with connection.schema_editor() as editor:
+-            operation.database_backwards(app_label, editor, new_state, project_state)
+-        pony = project_state.apps.get_model(app_label, "pony").objects.create(weight=1)
+-        self.assertEqual(pony.weight, 1)
+-
+     def test_alter_field_change_nullable_to_database_default_not_null(self):
+         """
+         The AlterField operation changing a null field to db_default.
+diff --git a/tests/prefetch_related/tests.py b/tests/prefetch_related/tests.py
+index 54b197ad83..5db383c746 100644
+--- a/tests/prefetch_related/tests.py
++++ b/tests/prefetch_related/tests.py
+@@ -2176,20 +2176,20 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             {self.related1, self.related2, self.related3},
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             {self.related1, self.related2, self.related3},
+         )
+         gp.authorwithage.favorite_authors.add(self.related4)
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             {self.related1, self.related2, self.related3, self.related4},
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             {self.related1, self.related2, self.related3, self.related4},
+         )
+@@ -2202,28 +2202,28 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+         gp.authorwithage.authorwithagechild.favorite_authors.add(self.related4)
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3, self.related4],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3, self.related4],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(),
+             [self.related1, self.related2, self.related3, self.related4],
+         )
+@@ -2234,17 +2234,17 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+         gp.authorwithage.favorite_authors.clear()
+-        self.assertSequenceEqual(gp.favorite_authors.all(), [])
+-        self.assertSequenceEqual(gp.authorwithage.favorite_authors.all(), [])
++        self.assertQuerySetEqual(gp.favorite_authors.all(), [])
++        self.assertQuerySetEqual(gp.authorwithage.favorite_authors.all(), [])
+ 
+     def test_remove_clears_prefetched_objects_in_grandparent(self):
+         gp = (
+@@ -2254,21 +2254,21 @@ class PrefetchRelatedMTICacheTests(TestCase):
+             .prefetch_related("favorite_authors")
+             .get(pk=self.m2m_child.pk)
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+-        self.assertCountEqual(
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(),
+             [self.related1, self.related2, self.related3],
+         )
+         gp.authorwithage.favorite_authors.clear()
+-        self.assertSequenceEqual(gp.favorite_authors.all(), [])
+-        self.assertSequenceEqual(gp.authorwithage.favorite_authors.all(), [])
+-        self.assertSequenceEqual(
++        self.assertQuerySetEqual(gp.favorite_authors.all(), [])
++        self.assertQuerySetEqual(gp.authorwithage.favorite_authors.all(), [])
++        self.assertQuerySetEqual(
+             gp.authorwithage.authorwithagechild.favorite_authors.all(), []
+         )
+diff --git a/tests/queries/test_q.py b/tests/queries/test_q.py
+index 1a62aca061..f37d7becac 100644
+--- a/tests/queries/test_q.py
++++ b/tests/queries/test_q.py
+@@ -1,5 +1,3 @@
+-from datetime import datetime
+-
+ from django.core.exceptions import FieldError
+ from django.db import connection
+ from django.db.models import (
+@@ -12,13 +10,8 @@ from django.db.models import (
+     Value,
+ )
+ from django.db.models.expressions import NegatedExpression, RawSQL
+-from django.db.models.functions import ExtractDay, Lower, TruncDate
+-from django.db.models.lookups import (
+-    Exact,
+-    IntegerFieldExact,
+-    IntegerLessThanOrEqual,
+-    IsNull,
+-)
++from django.db.models.functions import Lower
++from django.db.models.lookups import Exact, IsNull
+ from django.db.models.sql.where import NothingNode
+ from django.test import SimpleTestCase, TestCase
+ 
+@@ -299,59 +292,6 @@ class QTests(SimpleTestCase):
+                     expected_base_fields,
+                 )
+ 
+-    def test_replace_expressions(self):
+-        replacements = {F("timestamp"): Value(None)}
+-        self.assertEqual(
+-            Q(timestamp__date__day=25).replace_expressions(replacements),
+-            Q(timestamp__date__day=25),
+-        )
+-        replacements = {F("timestamp"): Value(datetime(2025, 10, 23))}
+-        self.assertEqual(
+-            Q(timestamp__date__day=13).replace_expressions(replacements),
+-            Q(
+-                IntegerFieldExact(
+-                    ExtractDay(TruncDate(Value(datetime(2025, 10, 23)))),
+-                    13,
+-                )
+-            ),
+-        )
+-        self.assertEqual(
+-            Q(timestamp__date__day__lte=25).replace_expressions(replacements),
+-            Q(
+-                IntegerLessThanOrEqual(
+-                    ExtractDay(TruncDate(Value(datetime(2025, 10, 23)))),
+-                    25,
+-                )
+-            ),
+-        )
+-        self.assertEqual(
+-            (
+-                Q(Q(timestamp__date__day__lte=25), timestamp__date__day=13)
+-            ).replace_expressions(replacements),
+-            (
+-                Q(
+-                    Q(
+-                        IntegerLessThanOrEqual(
+-                            ExtractDay(TruncDate(Value(datetime(2025, 10, 23)))),
+-                            25,
+-                        )
+-                    ),
+-                    IntegerFieldExact(
+-                        ExtractDay(TruncDate(Value(datetime(2025, 10, 23)))),
+-                        13,
+-                    ),
+-                )
+-            ),
+-        )
+-        self.assertEqual(
+-            Q(timestamp=None).replace_expressions(replacements),
+-            Q(IsNull(Value(datetime(2025, 10, 23)), True)),
+-        )
+-        self.assertEqual(
+-            Q(timestamp__date__day__invalid=25).replace_expressions(replacements),
+-            Q(timestamp__date__day__invalid=25),
+-        )
+-
+ 
+ class QCheckTests(TestCase):
+     def test_basic(self):

@@ -1,0 +1,184 @@
+diff --git a/django/contrib/gis/db/models/fields.py b/django/contrib/gis/db/models/fields.py
+index f73e26be5e..08186d8933 100644
+--- a/django/contrib/gis/db/models/fields.py
++++ b/django/contrib/gis/db/models/fields.py
+@@ -272,7 +272,9 @@ class GeometryField(BaseSpatialField):
+         of the spatial backend. For example, Oracle and MySQL require custom
+         selection formats in order to retrieve geometries in OGC WKB.
+         """
+-        return compiler.connection.ops.select % sql, params
++        if not compiler.query.subquery:
++            return compiler.connection.ops.select % sql, params
++        return sql, params
+ 
+ 
+ # The OpenGIS Geometry Type Fields
+diff --git a/django/db/backends/base/features.py b/django/db/backends/base/features.py
+index 70878f92a2..0009de7a60 100644
+--- a/django/db/backends/base/features.py
++++ b/django/db/backends/base/features.py
+@@ -288,6 +288,9 @@ class BaseDatabaseFeatures:
+     # field(s)?
+     allows_multiple_constraints_on_same_fields = True
+ 
++    # Does the backend support boolean expressions in the SELECT clause?
++    supports_boolean_expr_in_select_clause = True
++
+     def __init__(self, connection):
+         self.connection = connection
+ 
+diff --git a/django/db/backends/oracle/features.py b/django/db/backends/oracle/features.py
+index 2da11355ed..73a6e86686 100644
+--- a/django/db/backends/oracle/features.py
++++ b/django/db/backends/oracle/features.py
+@@ -58,3 +58,4 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_partial_indexes = False
+     supports_slicing_ordering_in_compound = True
+     allows_multiple_constraints_on_same_fields = False
++    supports_boolean_expr_in_select_clause = False
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 9d14caf4cb..5f85b47423 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -366,6 +366,13 @@ class BaseExpression:
+             if expr:
+                 yield from expr.flatten()
+ 
++    def select_format(self, compiler, sql, params):
++        """
++        Custom format for select clauses. For example, EXISTS expressions need
++        to be wrapped in CASE WHEN on Oracle.
++        """
++        return self.output_field.select_format(compiler, sql, params)
++
+     @cached_property
+     def identity(self):
+         constructor_signature = inspect.signature(self.__init__)
+@@ -1068,12 +1075,11 @@ class Exists(Subquery):
+             sql = 'NOT {}'.format(sql)
+         return sql, params
+ 
+-    def as_oracle(self, compiler, connection, template=None, **extra_context):
+-        # Oracle doesn't allow EXISTS() in the SELECT list, so wrap it with a
+-        # CASE WHEN expression. Change the template since the When expression
+-        # requires a left hand side (column) to compare against.
+-        sql, params = self.as_sql(compiler, connection, template, **extra_context)
+-        sql = 'CASE WHEN {} THEN 1 ELSE 0 END'.format(sql)
++    def select_format(self, compiler, sql, params):
++        # Wrap EXISTS() with a CASE WHEN expression if a database backend
++        # (e.g. Oracle) doesn't support boolean expression in the SELECT list.
++        if not compiler.connection.features.supports_boolean_expr_in_select_clause:
++            sql = 'CASE WHEN {} THEN 1 ELSE 0 END'.format(sql)
+         return sql, params
+ 
+ 
+@@ -1133,6 +1139,19 @@ class OrderBy(BaseExpression):
+             template = 'IF(ISNULL(%(expression)s),0,1), %(expression)s %(ordering)s '
+         return self.as_sql(compiler, connection, template=template)
+ 
++    def as_oracle(self, compiler, connection):
++        # Oracle doesn't allow ORDER BY EXISTS() unless it's wrapped in
++        # a CASE WHEN.
++        if isinstance(self.expression, Exists):
++            copy = self.copy()
++            # XXX: Use Case(When(self.lhs)) once support for boolean
++            # expressions is added to When.
++            exists_sql, params = compiler.compile(self.expression)
++            case_sql = 'CASE WHEN %s THEN 1 ELSE 0 END' % exists_sql
++            copy.expression = RawSQL(case_sql, params)
++            return copy.as_sql(compiler, connection)
++        return self.as_sql(compiler, connection)
++
+     def get_group_by_cols(self, alias=None):
+         cols = []
+         for source in self.get_source_expressions():
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index 186e217083..f76c1e391b 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -3,7 +3,7 @@ import math
+ from copy import copy
+ 
+ from django.core.exceptions import EmptyResultSet
+-from django.db.models.expressions import Func, Value
++from django.db.models.expressions import Exists, Func, RawSQL, Value
+ from django.db.models.fields import DateTimeField, Field, IntegerField
+ from django.db.models.query_utils import RegisterLookupMixin
+ from django.utils.datastructures import OrderedSet
+@@ -112,6 +112,23 @@ class Lookup:
+     def as_sql(self, compiler, connection):
+         raise NotImplementedError
+ 
++    def as_oracle(self, compiler, connection):
++        # Oracle doesn't allow EXISTS() to be compared to another expression
++        # unless it's wrapped in a CASE WHEN.
++        wrapped = False
++        exprs = []
++        for expr in (self.lhs, self.rhs):
++            if isinstance(expr, Exists):
++                # XXX: Use Case(When(self.lhs)) once support for boolean
++                # expressions is added to When.
++                sql, params = compiler.compile(expr)
++                sql = 'CASE WHEN %s THEN 1 ELSE 0 END' % sql
++                expr = RawSQL(sql, params)
++                wrapped = True
++            exprs.append(expr)
++        lookup = type(self)(*exprs) if wrapped else self
++        return lookup.as_sql(compiler, connection)
++
+     @cached_property
+     def contains_aggregate(self):
+         return self.lhs.contains_aggregate or getattr(self.rhs, 'contains_aggregate', False)
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 52ea717ca6..77e023b92f 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -17,8 +17,6 @@ from django.db.utils import DatabaseError, NotSupportedError
+ from django.utils.deprecation import RemovedInDjango31Warning
+ from django.utils.hashable import make_hashable
+ 
+-FORCE = object()
+-
+ 
+ class SQLCompiler:
+     def __init__(self, query, connection, using):
+@@ -244,10 +242,12 @@ class SQLCompiler:
+         ret = []
+         for col, alias in select:
+             try:
+-                sql, params = self.compile(col, select_format=True)
++                sql, params = self.compile(col)
+             except EmptyResultSet:
+                 # Select a predicate that's always False.
+                 sql, params = '0', ()
++            else:
++                sql, params = col.select_format(self, sql, params)
+             ret.append((col, (sql, params), alias))
+         return ret, klass_info, annotations
+ 
+@@ -402,14 +402,12 @@ class SQLCompiler:
+         self.quote_cache[name] = r
+         return r
+ 
+-    def compile(self, node, select_format=False):
++    def compile(self, node):
+         vendor_impl = getattr(node, 'as_' + self.connection.vendor, None)
+         if vendor_impl:
+             sql, params = vendor_impl(self, self.connection)
+         else:
+             sql, params = node.as_sql(self, self.connection)
+-        if select_format is FORCE or (select_format and not self.query.subquery):
+-            return node.output_field.select_format(self, sql, params)
+         return sql, params
+ 
+     def get_combinator_sql(self, combinator, all):
+@@ -1503,7 +1501,8 @@ class SQLAggregateCompiler(SQLCompiler):
+         """
+         sql, params = [], []
+         for annotation in self.query.annotation_select.values():
+-            ann_sql, ann_params = self.compile(annotation, select_format=FORCE)
++            ann_sql, ann_params = self.compile(annotation)
++            ann_sql, ann_params = annotation.select_format(self, ann_sql, ann_params)
+             sql.append(ann_sql)
+             params.extend(ann_params)
+         self.col_count = len(self.query.annotation_select)

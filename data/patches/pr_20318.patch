@@ -1,0 +1,14 @@
+diff --git a/tests/delete/models.py b/tests/delete/models.py
+index d8f81827be..c754b41a91 100644
+--- a/tests/delete/models.py
++++ b/tests/delete/models.py
+@@ -48,6 +48,9 @@ class RelatedDbOptionGrandParent(models.Model):
+ class RelatedDbOptionParent(models.Model):
+     p = models.ForeignKey(RelatedDbOptionGrandParent, models.DB_CASCADE, null=True)
+ 
++    class Meta:
++        required_db_features = {"supports_on_delete_db_cascade"}
++
+ 
+ class CascadeDbModel(models.Model):
+     name = models.CharField(max_length=30)

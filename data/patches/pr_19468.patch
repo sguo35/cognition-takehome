@@ -1,0 +1,2284 @@
+diff --git a/django/contrib/admin/static/admin/img/LICENSE b/django/contrib/admin/static/admin/img/LICENSE
+new file mode 100644
+index 0000000000..a4faaa1dfa
+--- /dev/null
++++ b/django/contrib/admin/static/admin/img/LICENSE
+@@ -0,0 +1,20 @@
++The MIT License (MIT)
++
++Copyright (c) 2014 Code Charm Ltd
++
++Permission is hereby granted, free of charge, to any person obtaining a copy of
++this software and associated documentation files (the "Software"), to deal in
++the Software without restriction, including without limitation the rights to
++use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
++the Software, and to permit persons to whom the Software is furnished to do so,
++subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
++FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
++COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
++IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
++CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+diff --git a/django/contrib/admin/static/admin/img/README.md b/django/contrib/admin/static/admin/img/README.md
+deleted file mode 100644
+index 74756a4b4e..0000000000
+--- a/django/contrib/admin/static/admin/img/README.md
++++ /dev/null
+@@ -1,78 +0,0 @@
+-# Information about icons in this directoy
+-
+-## License
+-
+-All icons in this directory are provided by
+-[Font Awesome Free](https://fontawesome.com), version 6.7.2.
+-
+-- The icons are licensed under the [Creative Commons Attribution 4.0
+-  International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/)
+-  license.
+-- This license allows you to use, modify, and distribute the icons, provided
+-  proper attribution is given.
+-
+-## Usage
+-
+-- You may use, modify, and distribute the icons in this repository in
+-  compliance with the [Creative Commons Attribution 4.0 International
+-  (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/) license.
+-
+-## Modifications
+-
+-- These icons have been resized, recolored, or otherwise modified to fit the
+-  requirements of this project.
+-
+-- These modifications alter the appearance of the original icons but remain
+-  covered under the terms of the
+-  [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) license.
+-
+-## Contributing SVG Icons
+-
+-To ensure visual consistency, traceability, and proper license attribution,
+-follow these guidelines when adding or modifying icons.
+-
+-## ⚠️ Important: Changing Font Awesome Version
+-
+-If you update to a different Font Awesome version, you must **update all SVG
+-files** and **comments inside the files** to reflect the new version number and
+-licensing URL accordingly. For example:
+-
+-* Original:
+-```xml
+-<!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-```
+-* Updated:
+-```xml
+-<!--!Font Awesome Free X.Y.Z by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright YYYY Fonticons, Inc.-->
+-```
+-
+-## Adding a new icon
+-
+-1. Use only [Font Awesome Free Icons](https://fontawesome.com/icons).
+-2. Save the icon as a .svg file in this directory.
+-3. Include the following attribution comment at the top of the file (do not change it):
+-```xml
+-<!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-```
+-4. Right before the `<path>` element, add the following metadata comment, using the correct values:
+-```xml
+-<!--
+-  Icon Name: [icon-name]
+-  Icon Family: [classic | sharp | brands | etc.]
+-  Icon Style: [solid | regular | light | thin | duotone | etc.]
+--->
+-```
+-
+-### Example SVG Structure
+-
+-```xml
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: plus
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#5fa225" stroke="#5fa225" stroke-width="30" d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 144L48 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l144 0 0 144c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144 144 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-144 0 0-144z"/>
+-</svg>
+-```
+diff --git a/django/contrib/admin/static/admin/img/README.txt b/django/contrib/admin/static/admin/img/README.txt
+new file mode 100644
+index 0000000000..bf81f35bee
+--- /dev/null
++++ b/django/contrib/admin/static/admin/img/README.txt
+@@ -0,0 +1,7 @@
++All icons are taken from Font Awesome (https://fontawesome.com/) project.
++The Font Awesome font is licensed under the SIL OFL 1.1:
++- https://scripts.sil.org/OFL
++
++SVG icons source: https://github.com/encharm/Font-Awesome-SVG-PNG
++Font-Awesome-SVG-PNG is licensed under the MIT license (see file license
++in current folder).
+diff --git a/django/contrib/admin/static/admin/img/calendar-icons.svg b/django/contrib/admin/static/admin/img/calendar-icons.svg
+index 7845abbdc9..04c02741ad 100644
+--- a/django/contrib/admin/static/admin/img/calendar-icons.svg
++++ b/django/contrib/admin/static/admin/img/calendar-icons.svg
+@@ -1,44 +1,63 @@
++<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+ <svg
+-  width="15"
+-  height="30"
+-  viewBox="0 0 512 1024"
+-  version="1.1"
+-  id="svg5"
+-  xmlns:xlink="http://www.w3.org/1999/xlink"
+-  xmlns="http://www.w3.org/2000/svg">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <defs id="defs2">
+-    <g id="previous">
+-      <!--
+-      Icon Name: circle-chevron-left
+-      Icon Family: classic
+-      Icon Style: solid
+-      -->
++   width="15"
++   height="30"
++   viewBox="0 0 1792 3584"
++   version="1.1"
++   id="svg5"
++   sodipodi:docname="calendar-icons.svg"
++   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"
++   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
++   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
++   xmlns:xlink="http://www.w3.org/1999/xlink"
++   xmlns="http://www.w3.org/2000/svg"
++   xmlns:svg="http://www.w3.org/2000/svg">
++  <sodipodi:namedview
++     id="namedview5"
++     pagecolor="#ffffff"
++     bordercolor="#666666"
++     borderopacity="1.0"
++     inkscape:showpageshadow="2"
++     inkscape:pageopacity="0.0"
++     inkscape:pagecheckerboard="0"
++     inkscape:deskcolor="#d1d1d1"
++     showgrid="false"
++     inkscape:zoom="13.3"
++     inkscape:cx="15.526316"
++     inkscape:cy="20.977444"
++     inkscape:window-width="1920"
++     inkscape:window-height="1011"
++     inkscape:window-x="0"
++     inkscape:window-y="0"
++     inkscape:window-maximized="1"
++     inkscape:current-layer="svg5" />
++  <defs
++     id="defs2">
++    <g
++       id="previous">
+       <path
+-          d="M512 256A256 256 0 1 0 0 256a256 256 0 1 0 512 0zM271 135c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-87 87 87 87c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0L167 273c-9.4-9.4-9.4-24.6 0-33.9L271 135z"
+-          id="path2" />
++         d="m 1037,1395 102,-102 q 19,-19 19,-45 0,-26 -19,-45 L 832,896 1139,589 q 19,-19 19,-45 0,-26 -19,-45 L 1037,397 q -19,-19 -45,-19 -26,0 -45,19 L 493,851 q -19,19 -19,45 0,26 19,45 l 454,454 q 19,19 45,19 26,0 45,-19 z m 627,-499 q 0,209 -103,385.5 Q 1458,1458 1281.5,1561 1105,1664 896,1664 687,1664 510.5,1561 334,1458 231,1281.5 128,1105 128,896 128,687 231,510.5 334,334 510.5,231 687,128 896,128 1105,128 1281.5,231 1458,334 1561,510.5 1664,687 1664,896 Z"
++         id="path1" />
+     </g>
+-    <g id="next">
+-      <!--
+-      Icon Name: circle-chevron-right
+-      Icon Family: classic
+-      Icon Style: solid
+-      -->
++    <g
++       id="next">
+       <path
+-          d="M0 256a256 256 0 1 0 512 0A256 256 0 1 0 0 256zM241 377c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l87-87-87-87c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0L345 239c9.4 9.4 9.4 24.6 0 33.9L241 377z"
+-          id="path1" />
++         d="m 845,1395 454,-454 q 19,-19 19,-45 0,-26 -19,-45 L 845,397 q -19,-19 -45,-19 -26,0 -45,19 L 653,499 q -19,19 -19,45 0,26 19,45 l 307,307 -307,307 q -19,19 -19,45 0,26 19,45 l 102,102 q 19,19 45,19 26,0 45,-19 z m 819,-499 q 0,209 -103,385.5 Q 1458,1458 1281.5,1561 1105,1664 896,1664 687,1664 510.5,1561 334,1458 231,1281.5 128,1105 128,896 128,687 231,510.5 334,334 510.5,231 687,128 896,128 1105,128 1281.5,231 1458,334 1561,510.5 1664,687 1664,896 Z"
++         id="path2" />
+     </g>
+   </defs>
+   <use
+-      xlink:href="#next"
+-      x="0"
+-      y="512"
+-      fill="#000000"
+-      id="use5" />
++     xlink:href="#next"
++     x="0"
++     y="5376"
++     fill="#000000"
++     id="use5"
++     transform="translate(0,-3584)" />
+   <use
+-      xlink:href="#previous"
+-      x="0"
+-      y="0"
+-      fill="#333333"
+-      id="use2" />
++     xlink:href="#previous"
++     x="0"
++     y="0"
++     fill="#333333"
++     id="use2"
++     style="fill:#000000;fill-opacity:1" />
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-addlink.svg b/django/contrib/admin/static/admin/img/icon-addlink.svg
+index 20fb814749..8d5c6a3a9f 100644
+--- a/django/contrib/admin/static/admin/img/icon-addlink.svg
++++ b/django/contrib/admin/static/admin/img/icon-addlink.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: plus
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#5fa225" stroke="#5fa225" stroke-width="30" d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 144L48 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l144 0 0 144c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144 144 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-144 0 0-144z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#5fa225" d="M1600 796v192q0 40-28 68t-68 28h-416v416q0 40-28 68t-68 28h-192q-40 0-68-28t-28-68v-416h-416q-40 0-68-28t-28-68v-192q0-40 28-68t68-28h416v-416q0-40 28-68t68-28h192q40 0 68 28t28 68v416h416q40 0 68 28t28 68z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-alert.svg b/django/contrib/admin/static/admin/img/icon-alert.svg
+index a6365f5ac8..e51ea83f5b 100644
+--- a/django/contrib/admin/static/admin/img/icon-alert.svg
++++ b/django/contrib/admin/static/admin/img/icon-alert.svg
+@@ -1,9 +1,3 @@
+-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="14" height="14">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: triangle-exclamation
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#efb80b" d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/>
++<svg width="14" height="14" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#efb80b" d="M1024 1375v-190q0-14-9.5-23.5t-22.5-9.5h-192q-13 0-22.5 9.5t-9.5 23.5v190q0 14 9.5 23.5t22.5 9.5h192q13 0 22.5-9.5t9.5-23.5zm-2-374l18-459q0-12-10-19-13-11-24-11h-220q-11 0-24 11-10 7-10 21l17 457q0 10 10 16.5t24 6.5h185q14 0 23.5-6.5t10.5-16.5zm-14-934l768 1408q35 63-2 126-17 29-46.5 46t-63.5 17h-1536q-34 0-63.5-17t-46.5-46q-37-63-2-126l768-1408q17-31 47-49t65-18 65 18 47 49z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-calendar.svg b/django/contrib/admin/static/admin/img/icon-calendar.svg
+index 827ca5d214..97910a9949 100644
+--- a/django/contrib/admin/static/admin/img/icon-calendar.svg
++++ b/django/contrib/admin/static/admin/img/icon-calendar.svg
+@@ -1,15 +1,9 @@
+-<svg width="16" height="32" viewBox="0 0 448 1024" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
++<svg width="16" height="32" viewBox="0 0 1792 3584" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+   <defs>
+     <g id="icon">
+-      <!--
+-        Icon Name: calendar-days
+-        Icon Family: classic
+-        Icon Style: regular
+-      -->
+-      <path d="M152 24c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40L64 64C28.7 64 0 92.7 0 128l0 16 0 48L0 448c0 35.3 28.7 64 64 64l320 0c35.3 0 64-28.7 64-64l0-256 0-48 0-16c0-35.3-28.7-64-64-64l-40 0 0-40c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40L152 64l0-40zM48 192l80 0 0 56-80 0 0-56zm0 104l80 0 0 64-80 0 0-64zm128 0l96 0 0 64-96 0 0-64zm144 0l80 0 0 64-80 0 0-64zm80-48l-80 0 0-56 80 0 0 56zm0 160l0 40c0 8.8-7.2 16-16 16l-64 0 0-56 80 0zm-128 0l0 56-96 0 0-56 96 0zm-144 0l0 56-64 0c-8.8 0-16-7.2-16-16l0-40 80 0zM272 248l-96 0 0-56 96 0 0 56z"/>
++      <path d="M192 1664h288v-288h-288v288zm352 0h320v-288h-320v288zm-352-352h288v-320h-288v320zm352 0h320v-320h-320v320zm-352-384h288v-288h-288v288zm736 736h320v-288h-320v288zm-384-736h320v-288h-320v288zm768 736h288v-288h-288v288zm-384-352h320v-320h-320v320zm-352-864v-288q0-13-9.5-22.5t-22.5-9.5h-64q-13 0-22.5 9.5t-9.5 22.5v288q0 13 9.5 22.5t22.5 9.5h64q13 0 22.5-9.5t9.5-22.5zm736 864h288v-320h-288v320zm-384-384h320v-288h-320v288zm384 0h288v-288h-288v288zm32-480v-288q0-13-9.5-22.5t-22.5-9.5h-64q-13 0-22.5 9.5t-9.5 22.5v288q0 13 9.5 22.5t22.5 9.5h64q13 0 22.5-9.5t9.5-22.5zm384-64v1280q0 52-38 90t-90 38h-1408q-52 0-90-38t-38-90v-1280q0-52 38-90t90-38h128v-96q0-66 47-113t113-47h64q66 0 113 47t47 113v96h384v-96q0-66 47-113t113-47h64q66 0 113 47t47 113v96h128q52 0 90 38t38 90z"/>
+     </g>
+   </defs>
+   <use xlink:href="#icon" x="0" y="0" fill="#447e9b" />
+-  <use xlink:href="#icon" x="0" y="512" fill="#003366" />
++  <use xlink:href="#icon" x="0" y="1792" fill="#003366" />
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-changelink.svg b/django/contrib/admin/static/admin/img/icon-changelink.svg
+index 631670240a..592b093bc3 100644
+--- a/django/contrib/admin/static/admin/img/icon-changelink.svg
++++ b/django/contrib/admin/static/admin/img/icon-changelink.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: pencil
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#b48c08" d="M410.3 231l11.3-11.3-33.9-33.9-62.1-62.1L291.7 89.8l-11.3 11.3-22.6 22.6L58.6 322.9c-10.4 10.4-18 23.3-22.2 37.4L1 480.7c-2.5 8.4-.2 17.5 6.1 23.7s15.3 8.5 23.7 6.1l120.3-35.4c14.1-4.2 27-11.8 37.4-22.2L387.7 253.7 410.3 231zM160 399.4l-9.1 22.7c-4 3.1-8.5 5.4-13.3 6.9L59.4 452l23-78.1c1.4-4.9 3.8-9.4 6.9-13.3l22.7-9.1 0 32c0 8.8 7.2 16 16 16l32 0zM362.7 18.7L348.3 33.2 325.7 55.8 314.3 67.1l33.9 33.9 62.1 62.1 33.9 33.9 11.3-11.3 22.6-22.6 14.5-14.5c25-25 25-65.5 0-90.5L453.3 18.7c-25-25-65.5-25-90.5 0zm-47.4 168l-144 144c-6.2 6.2-16.4 6.2-22.6 0s-6.2-16.4 0-22.6l144-144c6.2-6.2 16.4-6.2 22.6 0s6.2 16.4 0 22.6z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#b48c08" d="M491 1536l91-91-235-235-91 91v107h128v128h107zm523-928q0-22-22-22-10 0-17 7l-542 542q-7 7-7 17 0 22 22 22 10 0 17-7l542-542q7-7 7-17zm-54-192l416 416-832 832h-416v-416zm683 96q0 53-37 90l-166 166-416-416 166-165q36-38 90-38 53 0 91 38l235 234q37 39 37 91z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-clock.svg b/django/contrib/admin/static/admin/img/icon-clock.svg
+index 51f4db46ec..bf9985d3f4 100644
+--- a/django/contrib/admin/static/admin/img/icon-clock.svg
++++ b/django/contrib/admin/static/admin/img/icon-clock.svg
+@@ -1,15 +1,9 @@
+-<svg width="16" height="32" viewBox="0 0 512 1024" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+- <defs>
++<svg width="16" height="32" viewBox="0 0 1792 3584" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
++  <defs>
+     <g id="icon">
+-      <!--
+-        Icon Name: clock
+-        Icon Family: classic
+-        Icon Style: regular
+-      -->
+-      <path d="M464 256A208 208 0 1 1 48 256a208 208 0 1 1 416 0zM0 256a256 256 0 1 0 512 0A256 256 0 1 0 0 256zM232 120l0 136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2 280 120c0-13.3-10.7-24-24-24s-24 10.7-24 24z"/>
++      <path d="M1024 544v448q0 14-9 23t-23 9h-320q-14 0-23-9t-9-23v-64q0-14 9-23t23-9h224v-352q0-14 9-23t23-9h64q14 0 23 9t9 23zm416 352q0-148-73-273t-198-198-273-73-273 73-198 198-73 273 73 273 198 198 273 73 273-73 198-198 73-273zm224 0q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+     </g>
+   </defs>
+-  <use xlink:href="#icon" x="0" y="0" fill="#447e9b"/>
+-  <use xlink:href="#icon" x="0" y="512" fill="#003366" />
++  <use xlink:href="#icon" x="0" y="0" fill="#447e9b" />
++  <use xlink:href="#icon" x="0" y="1792" fill="#003366" />
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-deletelink.svg b/django/contrib/admin/static/admin/img/icon-deletelink.svg
+index eac19d7507..4059b15544 100644
+--- a/django/contrib/admin/static/admin/img/icon-deletelink.svg
++++ b/django/contrib/admin/static/admin/img/icon-deletelink.svg
+@@ -1,11 +1,3 @@
+-<svg width="14" height="14" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <g>
+-      <!--
+-        Icon Name: xmark
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-    <path fill="#dd4646" stroke="#dd4646" d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
+-  </g>
++<svg width="14" height="14" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#dd4646" d="M1490 1322q0 40-28 68l-136 136q-28 28-68 28t-68-28l-294-294-294 294q-28 28-68 28t-68-28l-136-136q-28-28-28-68t28-68l294-294-294-294q-28-28-28-68t28-68l136-136q28-28 68-28t68 28l294 294 294-294q28-28 68-28t68 28l136 136q28 28 28 68t-28 68l-294 294 294 294q28 28 28 68z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-hidelink.svg b/django/contrib/admin/static/admin/img/icon-hidelink.svg
+index 9462691c8d..2a8b404b60 100644
+--- a/django/contrib/admin/static/admin/img/icon-hidelink.svg
++++ b/django/contrib/admin/static/admin/img/icon-hidelink.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: eye-slash
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#2b70bf" d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c8.4-19.3 10.6-41.4 4.8-63.3c-11.1-41.5-47.8-69.4-88.6-71.1c-5.8-.2-9.2 6.1-7.4 11.7c2.1 6.4 3.3 13.2 3.3 20.3c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zM373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5L373 389.9z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#2b70bf" d="m555 1335 78-141q-87-63-136-159t-49-203q0-121 61-225-229 117-381 353 167 258 427 375zm389-759q0-20-14-34t-34-14q-125 0-214.5 89.5T592 832q0 20 14 34t34 14 34-14 14-34q0-86 61-147t147-61q20 0 34-14t14-34zm363-191q0 7-1 9-105 188-315 566t-316 567l-49 89q-10 16-28 16-12 0-134-70-16-10-16-28 0-12 44-87-143-65-263.5-173T20 1029Q0 998 0 960t20-69q153-235 380-371t496-136q89 0 180 17l54-97q10-16 28-16 5 0 18 6t31 15.5 33 18.5 31.5 18.5T1291 358q16 10 16 27zm37 447q0 139-79 253.5T1056 1250l280-502q8 45 8 84zm448 128q0 35-20 69-39 64-109 145-150 172-347.5 267T896 1536l74-132q212-18 392.5-137T1664 960q-115-179-282-294l63-112q95 64 182.5 153T1772 891q20 34 20 69z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-no.svg b/django/contrib/admin/static/admin/img/icon-no.svg
+index 27089244ce..2e0d3832c9 100644
+--- a/django/contrib/admin/static/admin/img/icon-no.svg
++++ b/django/contrib/admin/static/admin/img/icon-no.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: circle-xmark
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#dd4646" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#dd4646" d="M1277 1122q0-26-19-45l-181-181 181-181q19-19 19-45 0-27-19-46l-90-90q-19-19-46-19-26 0-45 19l-181 181-181-181q-19-19-45-19-27 0-46 19l-90 90q-19 19-19 46 0 26 19 45l181 181-181 181q-19 19-19 45 0 27 19 46l90 90q19 19 46 19 26 0 45-19l181-181 181 181q19 19 45 19 27 0 46-19l90-90q19-19 19-46zm387-226q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-unknown-alt.svg b/django/contrib/admin/static/admin/img/icon-unknown-alt.svg
+index a7a51e7a34..1c6b99fc09 100644
+--- a/django/contrib/admin/static/admin/img/icon-unknown-alt.svg
++++ b/django/contrib/admin/static/admin/img/icon-unknown-alt.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: circle-question
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#ffffff" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM169.8 165.3c7.9-22.3 29.1-37.3 52.8-37.3l58.3 0c34.9 0 63.1 28.3 63.1 63.1c0 22.6-12.1 43.5-31.7 54.8L280 264.4c-.2 13-10.9 23.6-24 23.6c-13.3 0-24-10.7-24-24l0-13.5c0-8.6 4.6-16.5 12.1-20.8l44.3-25.4c4.7-2.7 7.6-7.7 7.6-13.1c0-8.4-6.8-15.1-15.1-15.1l-58.3 0c-3.4 0-6.4 2.1-7.5 5.3l-.4 1.2c-4.4 12.5-18.2 19-30.6 14.6s-19-18.2-14.6-30.6l.4-1.2zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#ffffff" d="M1024 1376v-192q0-14-9-23t-23-9h-192q-14 0-23 9t-9 23v192q0 14 9 23t23 9h192q14 0 23-9t9-23zm256-672q0-88-55.5-163t-138.5-116-170-41q-243 0-371 213-15 24 8 42l132 100q7 6 19 6 16 0 25-12 53-68 86-92 34-24 86-24 48 0 85.5 26t37.5 59q0 38-20 61t-68 45q-63 28-115.5 86.5t-52.5 125.5v36q0 14 9 23t23 9h192q14 0 23-9t9-23q0-19 21.5-49.5t54.5-49.5q32-18 49-28.5t46-35 44.5-48 28-60.5 12.5-81zm384 192q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-unknown.svg b/django/contrib/admin/static/admin/img/icon-unknown.svg
+index 3acf303143..50b4f97276 100644
+--- a/django/contrib/admin/static/admin/img/icon-unknown.svg
++++ b/django/contrib/admin/static/admin/img/icon-unknown.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: circle-question
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#666666" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM169.8 165.3c7.9-22.3 29.1-37.3 52.8-37.3l58.3 0c34.9 0 63.1 28.3 63.1 63.1c0 22.6-12.1 43.5-31.7 54.8L280 264.4c-.2 13-10.9 23.6-24 23.6c-13.3 0-24-10.7-24-24l0-13.5c0-8.6 4.6-16.5 12.1-20.8l44.3-25.4c4.7-2.7 7.6-7.7 7.6-13.1c0-8.4-6.8-15.1-15.1-15.1l-58.3 0c-3.4 0-6.4 2.1-7.5 5.3l-.4 1.2c-4.4 12.5-18.2 19-30.6 14.6s-19-18.2-14.6-30.6l.4-1.2zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#666666" d="M1024 1376v-192q0-14-9-23t-23-9h-192q-14 0-23 9t-9 23v192q0 14 9 23t23 9h192q14 0 23-9t9-23zm256-672q0-88-55.5-163t-138.5-116-170-41q-243 0-371 213-15 24 8 42l132 100q7 6 19 6 16 0 25-12 53-68 86-92 34-24 86-24 48 0 85.5 26t37.5 59q0 38-20 61t-68 45q-63 28-115.5 86.5t-52.5 125.5v36q0 14 9 23t23 9h192q14 0 23-9t9-23q0-19 21.5-49.5t54.5-49.5q32-18 49-28.5t46-35 44.5-48 28-60.5 12.5-81zm384 192q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-viewlink.svg b/django/contrib/admin/static/admin/img/icon-viewlink.svg
+index 40c86be0f7..a1ca1d3f4e 100644
+--- a/django/contrib/admin/static/admin/img/icon-viewlink.svg
++++ b/django/contrib/admin/static/admin/img/icon-viewlink.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: eye
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#2b70bf" d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM144 256a144 144 0 1 1 288 0 144 144 0 1 1 -288 0zm144-64c0 35.3-28.7 64-64 64c-7.1 0-13.9-1.2-20.3-3.3c-5.5-1.8-11.9 1.6-11.7 7.4c.3 6.9 1.3 13.8 3.2 20.7c13.7 51.2 66.4 81.6 117.6 67.9s81.6-66.4 67.9-117.6c-11.1-41.5-47.8-69.4-88.6-71.1c-5.8-.2-9.2 6.1-7.4 11.7c2.1 6.4 3.3 13.2 3.3 20.3z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#2b70bf" d="M1664 960q-152-236-381-353 61 104 61 225 0 185-131.5 316.5t-316.5 131.5-316.5-131.5-131.5-316.5q0-121 61-225-229 117-381 353 133 205 333.5 326.5t434.5 121.5 434.5-121.5 333.5-326.5zm-720-384q0-20-14-34t-34-14q-125 0-214.5 89.5t-89.5 214.5q0 20 14 34t34 14 34-14 14-34q0-86 61-147t147-61q20 0 34-14t14-34zm848 384q0 34-20 69-140 230-376.5 368.5t-499.5 138.5-499.5-139-376.5-368q-20-35-20-69t20-69q140-229 376.5-368t499.5-139 499.5 139 376.5 368q20 35 20 69z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/icon-yes.svg b/django/contrib/admin/static/admin/img/icon-yes.svg
+index 4ee7cbae90..5883d877e8 100644
+--- a/django/contrib/admin/static/admin/img/icon-yes.svg
++++ b/django/contrib/admin/static/admin/img/icon-yes.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: circle-check
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#70bf2b" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM369 209L241 337c-9.4 9.4-24.6 9.4-33.9 0l-64-64c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l47 47L335 175c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#70bf2b" d="M1412 734q0-28-18-46l-91-90q-19-19-45-19t-45 19l-408 407-226-226q-19-19-45-19t-45 19l-91 90q-18 18-18 46 0 27 18 45l362 362q19 19 45 19 27 0 46-19l543-543q18-18 18-45zm252 162q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/inline-delete.svg b/django/contrib/admin/static/admin/img/inline-delete.svg
+index 93e7e9d9bd..875115056e 100644
+--- a/django/contrib/admin/static/admin/img/inline-delete.svg
++++ b/django/contrib/admin/static/admin/img/inline-delete.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-      Icon Name: circle-xmark
+-      Icon Family: classic
+-      Icon Style: solid
+-  -->
+-  <path fill="#999999" d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM175 175c9.4-9.4 24.6-9.4 33.9 0l47 47 47-47c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-47 47 47 47c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-47-47-47 47c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l47-47-47-47c-9.4-9.4-9.4-24.6 0-33.9z"/>
++<svg viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#999999" d="M1277 1122q0-26-19-45l-181-181 181-181q19-19 19-45 0-27-19-46l-90-90q-19-19-46-19-26 0-45 19l-181 181-181-181q-19-19-45-19-27 0-46 19l-90 90q-19 19-19 46 0 26 19 45l181 181-181 181q-19 19-19 45 0 27 19 46l90 90q19 19 46 19 26 0 45-19l181-181 181 181q19 19 45 19 27 0 46-19l90-90q19-19 19-46zm387-226q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/search.svg b/django/contrib/admin/static/admin/img/search.svg
+index 75c21a5134..c8c69b2acc 100644
+--- a/django/contrib/admin/static/admin/img/search.svg
++++ b/django/contrib/admin/static/admin/img/search.svg
+@@ -1,9 +1,3 @@
+-<svg width="15" height="15" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-      Icon Name: magnifying-glass
+-      Icon Family: classic
+-      Icon Style: solid
+-  -->
+-  <path fill="#555555" d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352a144 144 0 1 0 0-288 144 144 0 1 0 0 288z"/>
++<svg width="15" height="15" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#555555" d="M1216 832q0-185-131.5-316.5t-316.5-131.5-316.5 131.5-131.5 316.5 131.5 316.5 316.5 131.5 316.5-131.5 131.5-316.5zm512 832q0 52-38 90t-90 38q-54 0-90-38l-343-342q-179 124-399 124-143 0-273.5-55.5t-225-150-150-225-55.5-273.5 55.5-273.5 150-225 225-150 273.5-55.5 273.5 55.5 225 150 150 225 55.5 273.5q0 220-124 399l343 343q37 37 37 90z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/selector-icons.svg b/django/contrib/admin/static/admin/img/selector-icons.svg
+index 6ed1d55864..926b8e21b5 100644
+--- a/django/contrib/admin/static/admin/img/selector-icons.svg
++++ b/django/contrib/admin/static/admin/img/selector-icons.svg
+@@ -1,65 +1,34 @@
+-<svg width="16" height="192" viewBox="0 0 512 6144" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
++<svg width="16" height="192" viewBox="0 0 1792 21504" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+   <defs>
+     <g id="up">
+-      <!--
+-        Icon Name: circle-arrow-up
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zM385 215c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0l-71-71L280 392c0 13.3-10.7 24-24 24s-24-10.7-24-24l0-214.1-71 71c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9L239 103c9.4-9.4 24.6-9.4 33.9 0L385 215z"/>
++      <path d="M1412 895q0-27-18-45l-362-362-91-91q-18-18-45-18t-45 18l-91 91-362 362q-18 18-18 45t18 45l91 91q18 18 45 18t45-18l189-189v502q0 26 19 45t45 19h128q26 0 45-19t19-45v-502l189 189q19 19 45 19t45-19l91-91q18-18 18-45zm252 1q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+     </g>
+     <g id="down">
+-      <!--
+-        Icon Name: circle-arrow-down
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M256 0a256 256 0 1 0 0 512A256 256 0 1 0 256 0zM127 297c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l71 71L232 120c0-13.3 10.7-24 24-24s24 10.7 24 24l0 214.1 71-71c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9L273 409c-9.4 9.4-24.6 9.4-33.9 0L127 297z"/>
+-    </g>
+-    <g id="right">
+-      <!--
+-        Icon Name: circle-arrow-right
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M0 256a256 256 0 1 0 512 0A256 256 0 1 0 0 256zM297 385c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l71-71L120 280c-13.3 0-24-10.7-24-24s10.7-24 24-24l214.1 0-71-71c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0L409 239c9.4 9.4 9.4 24.6 0 33.9L297 385z"/>
++      <path d="M1412 897q0-27-18-45l-91-91q-18-18-45-18t-45 18l-189 189v-502q0-26-19-45t-45-19h-128q-26 0-45 19t-19 45v502l-189-189q-19-19-45-19t-45 19l-91 91q-18 18-18 45t18 45l362 362 91 91q18 18 45 18t45-18l91-91 362-362q18-18 18-45zm252-1q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+     </g>
+     <g id="left">
+-      <!--
+-        Icon Name: circle-arrow-left
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M512 256A256 256 0 1 0 0 256a256 256 0 1 0 512 0zM215 127c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-71 71L392 232c13.3 0 24 10.7 24 24s-10.7 24-24 24l-214.1 0 71 71c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0L103 273c-9.4-9.4-9.4-24.6 0-33.9L215 127z"/>
++      <path d="M1408 960v-128q0-26-19-45t-45-19h-502l189-189q19-19 19-45t-19-45l-91-91q-18-18-45-18t-45 18l-362 362-91 91q-18 18-18 45t18 45l91 91 362 362q18 18 45 18t45-18l91-91q18-18 18-45t-18-45l-189-189h502q26 0 45-19t19-45zm256-64q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
++    </g>
++    <g id="right">
++      <path d="M1413 896q0-27-18-45l-91-91-362-362q-18-18-45-18t-45 18l-91 91q-18 18-18 45t18 45l189 189h-502q-26 0-45 19t-19 45v128q0 26 19 45t45 19h502l-189 189q-19 19-19 45t19 45l91 91q18 18 45 18t45-18l362-362 91-91q18-18 18-45zm251 0q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+     </g>
+     <g id="clearall">
+-      <!--
+-        Icon Name: circle-chevron-left
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M512 256A256 256 0 1 0 0 256a256 256 0 1 0 512 0zM271 135c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-87 87 87 87c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0L167 273c-9.4-9.4-9.4-24.6 0-33.9L271 135z"/>
++      <path transform="translate(336, 336) scale(0.75)" d="M1037 1395l102-102q19-19 19-45t-19-45l-307-307 307-307q19-19 19-45t-19-45l-102-102q-19-19-45-19t-45 19l-454 454q-19 19-19 45t19 45l454 454q19 19 45 19t45-19zm627-499q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+     </g>
+     <g id="chooseall">
+-      <!--
+-        Icon Name: circle-chevron-right
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M0 256a256 256 0 1 0 512 0A256 256 0 1 0 0 256zM241 377c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l87-87-87-87c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0L345 239c9.4 9.4 9.4 24.6 0 33.9L241 377z"/>
++      <path transform="translate(336, 336) scale(0.75)" d="M845 1395l454-454q19-19 19-45t-19-45l-454-454q-19-19-45-19t-45 19l-102 102q-19 19-19 45t19 45l307 307-307 307q-19 19-19 45t19 45l102 102q19 19 45 19t45-19zm819-499q0 209-103 385.5t-279.5 279.5-385.5 103-385.5-103-279.5-279.5-103-385.5 103-385.5 279.5-279.5 385.5-103 385.5 103 279.5 279.5 103 385.5z"/>
+     </g>
+   </defs>
+   <use xlink:href="#up" x="0" y="0" fill="#666666" />
+-  <use xlink:href="#up" x="0" y="512" fill="#447e9b" />
+-  <use xlink:href="#down" x="0" y="1024" fill="#666666" />
+-  <use xlink:href="#down" x="0" y="1536" fill="#447e9b" />
+-  <use xlink:href="#left" x="0" y="2048" fill="#666666" />
+-  <use xlink:href="#left" x="0" y="2560" fill="#447e9b" />
+-  <use xlink:href="#right" x="0" y="3072" fill="#666666" />
+-  <use xlink:href="#right" x="0" y="3584" fill="#447e9b" />
+-  <use xlink:href="#clearall" x="0" y="4096" fill="#666666" />
+-  <use xlink:href="#clearall" x="0" y="4608" fill="#447e9b" />
+-  <use xlink:href="#chooseall" x="0" y="5120" fill="#666666" />
+-  <use xlink:href="#chooseall" x="0" y="5632" fill="#447e9b" />
++  <use xlink:href="#up" x="0" y="1792" fill="#447e9b" />
++  <use xlink:href="#down" x="0" y="3584" fill="#666666" />
++  <use xlink:href="#down" x="0" y="5376" fill="#447e9b" />
++  <use xlink:href="#left" x="0" y="7168" fill="#666666" />
++  <use xlink:href="#left" x="0" y="8960" fill="#447e9b" />
++  <use xlink:href="#right" x="0" y="10752" fill="#666666" />
++  <use xlink:href="#right" x="0" y="12544" fill="#447e9b" />
++  <use xlink:href="#clearall" x="0" y="14336" fill="#666666" />
++  <use xlink:href="#clearall" x="0" y="16128" fill="#447e9b" />
++  <use xlink:href="#chooseall" x="0" y="17920" fill="#666666" />
++  <use xlink:href="#chooseall" x="0" y="19712" fill="#447e9b" />
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/sorting-icons.svg b/django/contrib/admin/static/admin/img/sorting-icons.svg
+index c3baa4ab31..7c31ec9114 100644
+--- a/django/contrib/admin/static/admin/img/sorting-icons.svg
++++ b/django/contrib/admin/static/admin/img/sorting-icons.svg
+@@ -1,35 +1,19 @@
+-<svg width="14" height="84" viewBox="0 0 512 3072" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
++<svg width="14" height="84" viewBox="0 0 1792 10752" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+   <defs>
+     <g id="sort">
+-      <!--
+-        Icon Name: sort
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M137.4 41.4c12.5-12.5 32.8-12.5 45.3 0l128 128c9.2 9.2 11.9 22.9 6.9 34.9s-16.6 19.8-29.6 19.8L32 224c-12.9 0-24.6-7.8-29.6-19.8s-2.2-25.7 6.9-34.9l128-128zm0 429.3l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128c-12.5 12.5-32.8 12.5-45.3 0z"/>
++      <path d="M1408 1088q0 26-19 45l-448 448q-19 19-45 19t-45-19l-448-448q-19-19-19-45t19-45 45-19h896q26 0 45 19t19 45zm0-384q0 26-19 45t-45 19h-896q-26 0-45-19t-19-45 19-45l448-448q19-19 45-19t45 19l448 448q19 19 19 45z"/>
+     </g>
+     <g id="ascending">
+-      <!--
+-        Icon Name: sort-up
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M182.6 41.4c-12.5-12.5-32.8-12.5-45.3 0l-128 128c-9.2 9.2-11.9 22.9-6.9 34.9s16.6 19.8 29.6 19.8l256 0c12.9 0 24.6-7.8 29.6-19.8s2.2-25.7-6.9-34.9l-128-128z"/>
++      <path d="M1408 1216q0 26-19 45t-45 19h-896q-26 0-45-19t-19-45 19-45l448-448q19-19 45-19t45 19l448 448q19 19 19 45z"/>
+     </g>
+     <g id="descending">
+-      <!--
+-        Icon Name: sort-down
+-        Icon Family: classic
+-        Icon Style: solid
+-      -->
+-      <path d="M182.6 470.6c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-9.2-9.2-11.9-22.9-6.9-34.9s16.6-19.8 29.6-19.8l256 0c12.9 0 24.6 7.8 29.6 19.8s2.2 25.7-6.9 34.9l-128 128z"/>
++      <path d="M1408 704q0 26-19 45l-448 448q-19 19-45 19t-45-19l-448-448q-19-19-19-45t19-45 45-19h896q26 0 45 19t19 45z"/>
+     </g>
+   </defs>
+   <use xlink:href="#sort" x="0" y="0" fill="#999999" />
+-  <use xlink:href="#sort" x="0" y="512" fill="#447e9b" />
+-  <use xlink:href="#ascending" x="0" y="1024" fill="#999999" />
+-  <use xlink:href="#ascending" x="0" y="1536" fill="#447e9b" />
+-  <use xlink:href="#descending" x="0" y="2048" fill="#999999" />
+-  <use xlink:href="#descending" x="0" y="2560" fill="#447e9b" />
++  <use xlink:href="#sort" x="0" y="1792" fill="#447e9b" />
++  <use xlink:href="#ascending" x="0" y="3584" fill="#999999" />
++  <use xlink:href="#ascending" x="0" y="5376" fill="#447e9b" />
++  <use xlink:href="#descending" x="0" y="7168" fill="#999999" />
++  <use xlink:href="#descending" x="0" y="8960" fill="#447e9b" />
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/tooltag-add.svg b/django/contrib/admin/static/admin/img/tooltag-add.svg
+index 49cce19291..1ca64ae5b0 100644
+--- a/django/contrib/admin/static/admin/img/tooltag-add.svg
++++ b/django/contrib/admin/static/admin/img/tooltag-add.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: plus
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#ffffff" stroke="#ffffff" stroke-width="30" d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 144L48 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l144 0 0 144c0 17.7 14.3 32 32 32s32-14.3 32-32l0-144 144 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-144 0 0-144z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#ffffff" d="M1600 736v192q0 40-28 68t-68 28h-416v416q0 40-28 68t-68 28h-192q-40 0-68-28t-28-68v-416h-416q-40 0-68-28t-28-68v-192q0-40 28-68t68-28h416v-416q0-40 28-68t68-28h192q40 0 68 28t28 68v416h416q40 0 68 28t28 68z"/>
+ </svg>
+diff --git a/django/contrib/admin/static/admin/img/tooltag-arrowright.svg b/django/contrib/admin/static/admin/img/tooltag-arrowright.svg
+index 55ed8e5019..b664d61937 100644
+--- a/django/contrib/admin/static/admin/img/tooltag-arrowright.svg
++++ b/django/contrib/admin/static/admin/img/tooltag-arrowright.svg
+@@ -1,9 +1,3 @@
+-<svg width="13" height="13" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512">
+-  <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+-  <!--
+-    Icon Name: chevron-right
+-    Icon Family: classic
+-    Icon Style: solid
+-  -->
+-  <path fill="#ffffff" stroke="#ffffff" stroke-width="30" d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/>
++<svg width="13" height="13" viewBox="0 0 1792 1792" xmlns="http://www.w3.org/2000/svg">
++  <path fill="#ffffff" d="M1363 877l-742 742q-19 19-45 19t-45-19l-166-166q-19-19-19-45t19-45l531-531-531-531q-19-19-19-45t19-45l166-166q19-19 45-19t45 19l742 742q19 19 19 45t-19 45z"/>
+ </svg>
+diff --git a/django/contrib/admin/templates/admin/change_list.html b/django/contrib/admin/templates/admin/change_list.html
+index 162560dabc..b0b4c31619 100644
+--- a/django/contrib/admin/templates/admin/change_list.html
++++ b/django/contrib/admin/templates/admin/change_list.html
+@@ -74,7 +74,7 @@
+       </div>
+       {% block filters %}
+         {% if cl.has_filters %}
+-          <search id="changelist-filter" aria-labelledby="changelist-filter-header">
++          <nav id="changelist-filter" aria-labelledby="changelist-filter-header">
+             <h2 id="changelist-filter-header">{% translate 'Filter' %}</h2>
+             {% if cl.is_facets_optional or cl.has_active_filters %}<div id="changelist-filter-extra-actions">
+               {% if cl.is_facets_optional %}<h3>
+@@ -86,7 +86,7 @@
+               </h3>{% endif %}
+             </div>{% endif %}
+             {% for spec in cl.filter_specs %}{% admin_list_filter cl spec %}{% endfor %}
+-          </search>
++          </nav>
+         {% endif %}
+       {% endblock %}
+     </div>
+diff --git a/django/contrib/admin/templates/admin/search_form.html b/django/contrib/admin/templates/admin/search_form.html
+index 259c200965..447b8039af 100644
+--- a/django/contrib/admin/templates/admin/search_form.html
++++ b/django/contrib/admin/templates/admin/search_form.html
+@@ -1,8 +1,6 @@
+ {% load i18n static %}
+ {% if cl.search_fields %}
+-<div id="toolbar">
+-<h2 id="changelist-search-form" class="visually-hidden">{% blocktranslate with name=cl.opts.verbose_name_plural %}Search {{ name }}{% endblocktranslate %}</h2>
+-<form id="changelist-search" method="get" role="search" aria-labelledby="changelist-search-form">
++<div id="toolbar"><form id="changelist-search" method="get" role="search">
+ <div><!-- DIV needed for valid HTML -->
+ <label for="searchbar"><img src="{% static "admin/img/search.svg" %}" alt="Search"></label>
+ <input type="text" size="40" name="{{ search_var }}" value="{{ cl.query }}" id="searchbar"{% if cl.search_help_text %} aria-describedby="searchbar_helptext"{% endif %}>
+diff --git a/django/contrib/humanize/templatetags/humanize.py b/django/contrib/humanize/templatetags/humanize.py
+index 7e2e3b5fed..f471f59389 100644
+--- a/django/contrib/humanize/templatetags/humanize.py
++++ b/django/contrib/humanize/templatetags/humanize.py
+@@ -1,6 +1,6 @@
+ import re
+ from datetime import UTC, date, datetime
+-from decimal import Decimal, InvalidOperation
++from decimal import Decimal
+ 
+ from django import template
+ from django.template import defaultfilters
+@@ -66,15 +66,14 @@ def ordinal(value):
+ @register.filter(is_safe=True)
+ def intcomma(value, use_l10n=True):
+     """
+-    Convert an integer or float (or a string representation of either) to a
+-    string containing commas every three digits. Format localization is
+-    respected. For example, 3000 becomes '3,000' and 45000 becomes '45,000'.
++    Convert an integer to a string containing commas every three digits.
++    For example, 3000 becomes '3,000' and 45000 becomes '45,000'.
+     """
+     if use_l10n:
+         try:
+             if not isinstance(value, (float, Decimal)):
+-                value = Decimal(value)
+-        except (TypeError, ValueError, InvalidOperation):
++                value = int(value)
++        except (TypeError, ValueError):
+             return intcomma(value, False)
+         else:
+             return number_format(value, use_l10n=True, force_grouping=True)
+diff --git a/django/db/backends/base/features.py b/django/db/backends/base/features.py
+index d3b148dc3d..4ad248108a 100644
+--- a/django/db/backends/base/features.py
++++ b/django/db/backends/base/features.py
+@@ -347,8 +347,6 @@ class BaseDatabaseFeatures:
+     json_key_contains_list_matching_requires_list = False
+     # Does the backend support JSONObject() database function?
+     has_json_object_function = True
+-    # Does the backend support negative JSON array indexing?
+-    supports_json_negative_indexing = True
+ 
+     # Does the backend support column collations?
+     supports_collation_on_charfield = True
+diff --git a/django/db/backends/base/operations.py b/django/db/backends/base/operations.py
+index c426a2b90a..fea73bc1e4 100644
+--- a/django/db/backends/base/operations.py
++++ b/django/db/backends/base/operations.py
+@@ -792,32 +792,3 @@ class BaseDatabaseOperations:
+     def format_debug_sql(self, sql):
+         # Hook for backends (e.g. NoSQL) to customize formatting.
+         return sqlparse.format(sql, reindent=True, keyword_case="upper")
+-
+-    def format_json_path_numeric_index(self, num):
+-        """
+-        Hook for backends to customize array indexing in JSON paths.
+-        """
+-        return "[%s]" % num
+-
+-    def compile_json_path(self, key_transforms, include_root=True):
+-        """
+-        Hook for backends to customize all aspects of JSON path construction.
+-        """
+-        path = ["$"] if include_root else []
+-        for key_transform in key_transforms:
+-            try:
+-                num = int(key_transform)
+-            except ValueError:  # Non-integer.
+-                path.append(".")
+-                path.append(json.dumps(key_transform))
+-            else:
+-                if (
+-                    num < 0
+-                    and not self.connection.features.supports_json_negative_indexing
+-                ):
+-                    raise NotSupportedError(
+-                        "Using negative JSON array indices is not supported on this "
+-                        "database backend."
+-                    )
+-                path.append(self.format_json_path_numeric_index(num))
+-        return "".join(path)
+diff --git a/django/db/backends/mysql/features.py b/django/db/backends/mysql/features.py
+index d0749eb5e6..535a7174b7 100644
+--- a/django/db/backends/mysql/features.py
++++ b/django/db/backends/mysql/features.py
+@@ -58,8 +58,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_stored_generated_columns = True
+     supports_virtual_generated_columns = True
+ 
+-    supports_json_negative_indexing = False
+-
+     @cached_property
+     def minimum_database_version(self):
+         if self.connection.mysql_is_mariadb:
+diff --git a/django/db/backends/oracle/features.py b/django/db/backends/oracle/features.py
+index b355e7136c..a21b8490c8 100644
+--- a/django/db/backends/oracle/features.py
++++ b/django/db/backends/oracle/features.py
+@@ -73,7 +73,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     requires_compound_order_by_subquery = True
+     allows_multiple_constraints_on_same_fields = False
+     supports_json_field_contains = False
+-    supports_json_negative_indexing = False
+     supports_collation_on_textfield = False
+     test_now_utc_template = "CURRENT_TIMESTAMP AT TIME ZONE 'UTC'"
+     django_test_expected_failures = {
+diff --git a/django/db/backends/sqlite3/operations.py b/django/db/backends/sqlite3/operations.py
+index 2a5179755b..340bd28ef8 100644
+--- a/django/db/backends/sqlite3/operations.py
++++ b/django/db/backends/sqlite3/operations.py
+@@ -441,6 +441,3 @@ class DatabaseOperations(BaseDatabaseOperations):
+ 
+     def force_group_by(self):
+         return ["GROUP BY TRUE"] if Database.sqlite_version_info < (3, 39) else []
+-
+-    def format_json_path_numeric_index(self, num):
+-        return "[#%s]" % num if num < 0 else super().format_json_path_numeric_index(num)
+diff --git a/django/db/migrations/serializer.py b/django/db/migrations/serializer.py
+index cfc2657261..094ebb413a 100644
+--- a/django/db/migrations/serializer.py
++++ b/django/db/migrations/serializer.py
+@@ -93,29 +93,19 @@ class DecimalSerializer(BaseSerializer):
+         return repr(self.value), {"from decimal import Decimal"}
+ 
+ 
+-class DeconstructibleSerializer(BaseSerializer):
++class DeconstructableSerializer(BaseSerializer):
+     @staticmethod
+     def serialize_deconstructed(path, args, kwargs):
+-        name, imports = DeconstructibleSerializer._serialize_path(path)
++        name, imports = DeconstructableSerializer._serialize_path(path)
+         strings = []
+         for arg in args:
+             arg_string, arg_imports = serializer_factory(arg).serialize()
+             strings.append(arg_string)
+             imports.update(arg_imports)
+-        non_ident_kwargs = {}
+         for kw, arg in sorted(kwargs.items()):
+-            if kw.isidentifier():
+-                arg_string, arg_imports = serializer_factory(arg).serialize()
+-                imports.update(arg_imports)
+-                strings.append("%s=%s" % (kw, arg_string))
+-            else:
+-                non_ident_kwargs[kw] = arg
+-        if non_ident_kwargs:
+-            # Serialize non-identifier keyword arguments as a dict.
+-            kw_string, kw_imports = serializer_factory(non_ident_kwargs).serialize()
+-            strings.append(f"**{kw_string}")
+-            imports.update(kw_imports)
+-
++            arg_string, arg_imports = serializer_factory(arg).serialize()
++            imports.update(arg_imports)
++            strings.append("%s=%s" % (kw, arg_string))
+         return "%s(%s)" % (name, ", ".join(strings)), imports
+ 
+     @staticmethod
+@@ -207,11 +197,23 @@ class FunctionTypeSerializer(BaseSerializer):
+ 
+ class FunctoolsPartialSerializer(BaseSerializer):
+     def serialize(self):
+-        partial_name = self.value.__class__.__name__
+-        return DeconstructibleSerializer.serialize_deconstructed(
+-            f"functools.{partial_name}",
+-            (self.value.func, *self.value.args),
+-            self.value.keywords,
++        # Serialize functools.partial() arguments
++        func_string, func_imports = serializer_factory(self.value.func).serialize()
++        args_string, args_imports = serializer_factory(self.value.args).serialize()
++        keywords_string, keywords_imports = serializer_factory(
++            self.value.keywords
++        ).serialize()
++        # Add any imports needed by arguments
++        imports = {"import functools", *func_imports, *args_imports, *keywords_imports}
++        return (
++            "functools.%s(%s, *%s, **%s)"
++            % (
++                self.value.__class__.__name__,
++                func_string,
++                args_string,
++                keywords_string,
++            ),
++            imports,
+         )
+ 
+ 
+@@ -229,13 +231,13 @@ class IterableSerializer(BaseSerializer):
+         return value % (", ".join(strings)), imports
+ 
+ 
+-class ModelFieldSerializer(DeconstructibleSerializer):
++class ModelFieldSerializer(DeconstructableSerializer):
+     def serialize(self):
+         attr_name, path, args, kwargs = self.value.deconstruct()
+         return self.serialize_deconstructed(path, args, kwargs)
+ 
+ 
+-class ModelManagerSerializer(DeconstructibleSerializer):
++class ModelManagerSerializer(DeconstructableSerializer):
+     def serialize(self):
+         as_manager, manager_path, qs_path, args, kwargs = self.value.deconstruct()
+         if as_manager:
+@@ -395,7 +397,7 @@ def serializer_factory(value):
+         return TypeSerializer(value)
+     # Anything that knows how to deconstruct itself.
+     if hasattr(value, "deconstruct"):
+-        return DeconstructibleSerializer(value)
++        return DeconstructableSerializer(value)
+     for type_, serializer_cls in Serializer._registry.items():
+         if isinstance(value, type_):
+             return serializer_cls(value)
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 72ba0471a4..eaedd48748 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -2115,13 +2115,93 @@ class Model(AltersData, metaclass=ModelBase):
+ 
+     @classmethod
+     def _check_indexes(cls, databases):
++        """Check fields, names, and conditions of indexes."""
+         errors = []
++        references = set()
++        for index in cls._meta.indexes:
++            # Index name can't start with an underscore or a number, restricted
++            # for cross-database compatibility with Oracle.
++            if index.name[0] == "_" or index.name[0].isdigit():
++                errors.append(
++                    checks.Error(
++                        "The index name '%s' cannot start with an underscore "
++                        "or a number." % index.name,
++                        obj=cls,
++                        id="models.E033",
++                    ),
++                )
++            if len(index.name) > index.max_name_length:
++                errors.append(
++                    checks.Error(
++                        "The index name '%s' cannot be longer than %d "
++                        "characters." % (index.name, index.max_name_length),
++                        obj=cls,
++                        id="models.E034",
++                    ),
++                )
++            if index.contains_expressions:
++                for expression in index.expressions:
++                    references.update(
++                        ref[0] for ref in cls._get_expr_references(expression)
++                    )
+         for db in databases:
+             if not router.allow_migrate_model(db, cls):
+                 continue
+             connection = connections[db]
+-            for index in cls._meta.indexes:
+-                errors.extend(index.check(cls, connection))
++            if not (
++                connection.features.supports_partial_indexes
++                or "supports_partial_indexes" in cls._meta.required_db_features
++            ) and any(index.condition is not None for index in cls._meta.indexes):
++                errors.append(
++                    checks.Warning(
++                        "%s does not support indexes with conditions."
++                        % connection.display_name,
++                        hint=(
++                            "Conditions will be ignored. Silence this warning "
++                            "if you don't care about it."
++                        ),
++                        obj=cls,
++                        id="models.W037",
++                    )
++                )
++            if not (
++                connection.features.supports_covering_indexes
++                or "supports_covering_indexes" in cls._meta.required_db_features
++            ) and any(index.include for index in cls._meta.indexes):
++                errors.append(
++                    checks.Warning(
++                        "%s does not support indexes with non-key columns."
++                        % connection.display_name,
++                        hint=(
++                            "Non-key columns will be ignored. Silence this "
++                            "warning if you don't care about it."
++                        ),
++                        obj=cls,
++                        id="models.W040",
++                    )
++                )
++            if not (
++                connection.features.supports_expression_indexes
++                or "supports_expression_indexes" in cls._meta.required_db_features
++            ) and any(index.contains_expressions for index in cls._meta.indexes):
++                errors.append(
++                    checks.Warning(
++                        "%s does not support indexes on expressions."
++                        % connection.display_name,
++                        hint=(
++                            "An index won't be created. Silence this warning "
++                            "if you don't care about it."
++                        ),
++                        obj=cls,
++                        id="models.W043",
++                    )
++                )
++        fields = [
++            field for index in cls._meta.indexes for field, _ in index.fields_orders
++        ]
++        fields += [include for index in cls._meta.indexes for include in index.include]
++        fields += references
++        errors.extend(cls._check_local_fields(fields, "indexes"))
+         return errors
+ 
+     @classmethod
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index d544caf3e5..2fc1abb032 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -148,6 +148,19 @@ class JSONField(CheckFieldDefaultMixin, Field):
+         )
+ 
+ 
++def compile_json_path(key_transforms, include_root=True):
++    path = ["$"] if include_root else []
++    for key_transform in key_transforms:
++        try:
++            num = int(key_transform)
++        except ValueError:  # non-integer
++            path.append(".")
++            path.append(json.dumps(key_transform))
++        else:
++            path.append("[%s]" % num)
++    return "".join(path)
++
++
+ class DataContains(FieldGetDbPrepValueMixin, PostgresOperatorLookup):
+     lookup_name = "contains"
+     postgres_operator = "@>"
+@@ -181,7 +194,7 @@ class ContainedBy(FieldGetDbPrepValueMixin, PostgresOperatorLookup):
+ class HasKeyLookup(PostgresOperatorLookup):
+     logical_operator = None
+ 
+-    def compile_json_path_final_key(self, connection, key_transform):
++    def compile_json_path_final_key(self, key_transform):
+         # Compile the final key without interpreting ints as array elements.
+         return ".%s" % json.dumps(key_transform)
+ 
+@@ -191,7 +204,7 @@ class HasKeyLookup(PostgresOperatorLookup):
+             lhs_sql, lhs_params, lhs_key_transforms = self.lhs.preprocess_lhs(
+                 compiler, connection
+             )
+-            lhs_json_path = connection.ops.compile_json_path(lhs_key_transforms)
++            lhs_json_path = compile_json_path(lhs_key_transforms)
+         else:
+             lhs_sql, lhs_params = self.process_lhs(compiler, connection)
+             lhs_json_path = "$"
+@@ -205,10 +218,8 @@ class HasKeyLookup(PostgresOperatorLookup):
+             else:
+                 rhs_key_transforms = [key]
+             *rhs_key_transforms, final_key = rhs_key_transforms
+-            rhs_json_path = connection.ops.compile_json_path(
+-                rhs_key_transforms, include_root=False
+-            )
+-            rhs_json_path += self.compile_json_path_final_key(connection, final_key)
++            rhs_json_path = compile_json_path(rhs_key_transforms, include_root=False)
++            rhs_json_path += self.compile_json_path_final_key(final_key)
+             yield lhs_sql, lhs_params, lhs_json_path + rhs_json_path
+ 
+     def _combine_sql_parts(self, parts):
+@@ -285,8 +296,8 @@ class HasAnyKeys(HasKeys):
+ 
+ 
+ class HasKeyOrArrayIndex(HasKey):
+-    def compile_json_path_final_key(self, connection, key_transform):
+-        return connection.ops.compile_json_path([key_transform], include_root=False)
++    def compile_json_path_final_key(self, key_transform):
++        return compile_json_path([key_transform], include_root=False)
+ 
+ 
+ class CaseInsensitiveMixin:
+@@ -367,12 +378,12 @@ class KeyTransform(Transform):
+ 
+     def as_mysql(self, compiler, connection):
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-        json_path = connection.ops.compile_json_path(key_transforms)
++        json_path = compile_json_path(key_transforms)
+         return "JSON_EXTRACT(%s, %%s)" % lhs, (*params, json_path)
+ 
+     def as_oracle(self, compiler, connection):
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-        json_path = connection.ops.compile_json_path(key_transforms)
++        json_path = compile_json_path(key_transforms)
+         if connection.features.supports_primitives_in_json_field:
+             sql = (
+                 "COALESCE("
+@@ -408,7 +419,7 @@ class KeyTransform(Transform):
+ 
+     def as_sqlite(self, compiler, connection):
+         lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-        json_path = connection.ops.compile_json_path(key_transforms)
++        json_path = compile_json_path(key_transforms)
+         datatype_values = ",".join(
+             [repr(datatype) for datatype in connection.ops.jsonfield_datatype_values]
+         )
+@@ -430,7 +441,7 @@ class KeyTextTransform(KeyTransform):
+             return "JSON_UNQUOTE(%s)" % sql, params
+         else:
+             lhs, params, key_transforms = self.preprocess_lhs(compiler, connection)
+-            json_path = connection.ops.compile_json_path(key_transforms)
++            json_path = compile_json_path(key_transforms)
+             return "(%s ->> %%s)" % lhs, (*params, json_path)
+ 
+     @classmethod
+diff --git a/django/db/models/indexes.py b/django/db/models/indexes.py
+index 176f719fe5..7bea0a663a 100644
+--- a/django/db/models/indexes.py
++++ b/django/db/models/indexes.py
+@@ -1,6 +1,5 @@
+ from types import NoneType
+ 
+-from django.core import checks
+ from django.db.backends.utils import names_digest, split_identifier
+ from django.db.models.expressions import Col, ExpressionList, F, Func, OrderBy
+ from django.db.models.functions import Collate
+@@ -83,92 +82,6 @@ class Index:
+     def contains_expressions(self):
+         return bool(self.expressions)
+ 
+-    def check(self, model, connection):
+-        """Check fields, names, and conditions of indexes."""
+-        errors = []
+-        # Index name can't start with an underscore or a number (restricted
+-        # for cross-database compatibility with Oracle)
+-        if self.name[0] == "_" or self.name[0].isdigit():
+-            errors.append(
+-                checks.Error(
+-                    "The index name '%s' cannot start with an underscore "
+-                    "or a number." % self.name,
+-                    obj=model,
+-                    id="models.E033",
+-                ),
+-            )
+-        if len(self.name) > self.max_name_length:
+-            errors.append(
+-                checks.Error(
+-                    "The index name '%s' cannot be longer than %d "
+-                    "characters." % (self.name, self.max_name_length),
+-                    obj=model,
+-                    id="models.E034",
+-                ),
+-            )
+-        references = set()
+-        if self.contains_expressions:
+-            for expression in self.expressions:
+-                references.update(
+-                    ref[0] for ref in model._get_expr_references(expression)
+-                )
+-        errors.extend(
+-            model._check_local_fields(
+-                {*self.fields, *self.include, *references}, "indexes"
+-            )
+-        )
+-        # Database-feature checks:
+-        required_db_features = model._meta.required_db_features
+-        if not (
+-            connection.features.supports_partial_indexes
+-            or "supports_partial_indexes" in required_db_features
+-        ) and any(self.condition is not None for index in model._meta.indexes):
+-            errors.append(
+-                checks.Warning(
+-                    "%s does not support indexes with conditions."
+-                    % connection.display_name,
+-                    hint=(
+-                        "Conditions will be ignored. Silence this warning "
+-                        "if you don't care about it."
+-                    ),
+-                    obj=model,
+-                    id="models.W037",
+-                )
+-            )
+-        if not (
+-            connection.features.supports_covering_indexes
+-            or "supports_covering_indexes" in required_db_features
+-        ) and any(index.include for index in model._meta.indexes):
+-            errors.append(
+-                checks.Warning(
+-                    "%s does not support indexes with non-key columns."
+-                    % connection.display_name,
+-                    hint=(
+-                        "Non-key columns will be ignored. Silence this "
+-                        "warning if you don't care about it."
+-                    ),
+-                    obj=model,
+-                    id="models.W040",
+-                )
+-            )
+-        if not (
+-            connection.features.supports_expression_indexes
+-            or "supports_expression_indexes" in required_db_features
+-        ) and any(index.contains_expressions for index in model._meta.indexes):
+-            errors.append(
+-                checks.Warning(
+-                    "%s does not support indexes on expressions."
+-                    % connection.display_name,
+-                    hint=(
+-                        "An index won't be created. Silence this warning "
+-                        "if you don't care about it."
+-                    ),
+-                    obj=model,
+-                    id="models.W043",
+-                )
+-            )
+-        return errors
+-
+     def _get_condition_sql(self, model, schema_editor):
+         if self.condition is None:
+             return None
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 13043835dd..3d3bbfd38a 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -322,25 +322,17 @@ class RoutePattern(CheckURLMixin):
+         self.name = name
+ 
+     def match(self, path):
+-        # Only use regex overhead if there are converters.
+-        if self.converters:
+-            if match := self.regex.search(path):
+-                # RoutePattern doesn't allow non-named groups so args are ignored.
+-                kwargs = match.groupdict()
+-                for key, value in kwargs.items():
+-                    converter = self.converters[key]
+-                    try:
+-                        kwargs[key] = converter.to_python(value)
+-                    except ValueError:
+-                        return None
+-                return path[match.end() :], (), kwargs
+-        # If this is an endpoint, the path should be exactly the same as the route.
+-        elif self._is_endpoint:
+-            if self._route == path:
+-                return "", (), {}
+-        # If this isn't an endpoint, the path should start with the route.
+-        elif path.startswith(self._route):
+-            return path.removeprefix(self._route), (), {}
++        match = self.regex.search(path)
++        if match:
++            # RoutePattern doesn't allow non-named groups so args are ignored.
++            kwargs = match.groupdict()
++            for key, value in kwargs.items():
++                converter = self.converters[key]
++                try:
++                    kwargs[key] = converter.to_python(value)
++                except ValueError:
++                    return None
++            return path[match.end() :], (), kwargs
+         return None
+ 
+     def check(self):
+diff --git a/docs/internals/contributing/bugs-and-features.txt b/docs/internals/contributing/bugs-and-features.txt
+index 53ff3596cc..ad667e3c58 100644
+--- a/docs/internals/contributing/bugs-and-features.txt
++++ b/docs/internals/contributing/bugs-and-features.txt
+@@ -10,16 +10,11 @@ Reporting bugs and requesting features
+     not public. For further details, please see :doc:`our security
+     policies </internals/security>`.
+ 
+-.. _reporting-bugs:
+-
+-Reporting bugs
+-==============
+-
+-Before reporting a bug on the `ticket tracker
+-<https://code.djangoproject.com/>`_ consider these points:
++Otherwise, before reporting a bug or requesting a new feature on the
++`ticket tracker <https://code.djangoproject.com/>`_, consider these points:
+ 
+-* Check that someone hasn't already filed the bug report by `searching`_ or
+-  running `custom queries`_ in the ticket tracker.
++* Check that someone hasn't already filed the bug or feature request by
++  `searching`_ or running `custom queries`_ in the ticket tracker.
+ 
+ * Don't use the ticket system to ask support questions. Use the `Django Forum`_
+   or the `Django Discord server`_ for that.
+@@ -31,6 +26,11 @@ Before reporting a bug on the `ticket tracker
+   likely to get lost. If a particular ticket is controversial, please move the
+   discussion to the `Django Forum`_.
+ 
++.. _reporting-bugs:
++
++Reporting bugs
++==============
++
+ Well-written bug reports are *incredibly* helpful. However, there's a certain
+ amount of overhead involved in working with any bug tracking system so your
+ help in keeping our ticket tracker as useful as possible is appreciated. In
+@@ -57,11 +57,11 @@ particular:
+ To understand the lifecycle of your ticket once you have created it, refer to
+ :doc:`triaging-tickets`.
+ 
+-Reporting user interface bugs
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++Reporting user interface bugs and features
++==========================================
+ 
+-If your bug impacts anything visual in nature, there are a few additional
+-guidelines to follow:
++If your bug or feature request touches on anything visual in nature, there
++are a few additional guidelines to follow:
+ 
+ * Include screenshots in your ticket which are the visual equivalent of a
+   minimal test case. Show off the issue, not the crazy customizations
+@@ -82,28 +82,22 @@ guidelines to follow:
+ * Make sure to set the UI/UX flag on the ticket so interested parties can
+   find your ticket.
+ 
+-.. _requesting-features:
+-
+ Requesting features
+ ===================
+ 
+ We're always trying to make Django better, and your feature requests are a key
+ part of that. Here are some tips on how to make a request most effectively:
+ 
+-* Evaluate whether the feature idea requires changes in Django's core. If your
++* Make sure the feature actually requires changes in Django's core. If your
+   idea can be developed as an independent application or module — for
+   instance, you want to support another database engine — we'll probably
+   suggest that you develop it independently. Then, if your project gathers
+   sufficient community support, we may consider it for inclusion in Django.
+ 
+-* Propose the feature in the `new feature ideas`_ GitHub project (not in the
+-  ticket tracker) by creating a new item in the **Idea** column. This is where
+-  the community and the :ref:`Steering Council <steering-council>` evaluate new
+-  ideas for the Django ecosystem. This step is especially important for large
+-  or complex proposals. We prefer to discuss any significant changes to
+-  Django's core before any development begins. In some cases, a feature may be
+-  better suited as a third-party package, where it can evolve independently of
+-  Django's release cycle.
++* First request the feature on the `Django Forum`_, not in the ticket tracker.
++  It'll get read more closely and reach a larger audience. This is even more
++  important for large-scale feature requests. We like to discuss any big
++  changes to Django's core before actually working on them.
+ 
+ * Describe clearly and concisely what the missing feature is and how you'd
+   like to see it implemented. Include example code (non-functional is OK)
+@@ -113,6 +107,9 @@ part of that. Here are some tips on how to make a request most effectively:
+   others understand where it fits in, and if there are already other ways of
+   achieving the same thing.
+ 
++If there's a consensus agreement on the feature, then it's appropriate to
++create a ticket. Include a link to the discussion in the ticket description.
++
+ See also: :ref:`documenting-new-features`.
+ 
+ Requesting performance optimizations
+@@ -129,28 +126,8 @@ benchmarks.
+ How we make decisions
+ =====================
+ 
+-Whenever possible, we aim for rough consensus. Emoji reactions are used on
+-issues within the `new feature ideas`_ GitHub project to track community
+-feedback. The following meanings are assigned to each reaction:
+-
+-* 👍: I support this feature and would use it
+-* 👎: I oppose this feature or believe it would cause issues for me or Django
+-* 😕: I have no strong opinion on this feature
+-* 🎉: This feature seems like a straightforward and beneficial addition
+-
+-The :ref:`Steering Council <steering-council>` will regularly review the ideas
+-in the project, moving those with community support through the following
+-stages:
+-
+-* Idea
+-* Approved - Idea refinement - Team creation
+-* In progress
+-* Working solution - Review - Feedback
+-* Needs maintainer (Django only)
+-* Done
+-
+-Occasionally, discussions on feature ideas or the direction of Django may take
+-place on the Django Forum. These discussions may include informal votes, which
++Whenever possible, we strive for a rough consensus. To that end, we'll often
++have informal votes on the Django Forum about a feature. In these votes we
+ follow the voting style invented by Apache and used on Python itself, where
+ votes are given as +1, +0, -0, or -1.
+ Roughly translated, these votes mean:
+@@ -167,8 +144,27 @@ Roughly translated, these votes mean:
+ Although these votes are informal, they'll be taken very seriously. After a
+ suitable voting period, if an obvious consensus arises we'll follow the votes.
+ 
++However, consensus is not always possible. If consensus cannot be reached, or
++if the discussion toward a consensus fizzles out without a concrete decision,
++the decision may be deferred to the :ref:`steering council <steering-council>`.
++
++Internally, the steering council will use the same voting mechanism. A
++proposition will be considered carried if:
++
++* There are at least three "+1" votes from members of the steering council.
++
++* There is no "-1" vote from any member of the steering council.
++
++Votes should be submitted within a week.
++
++Since this process allows any steering council member to veto a proposal, a
++"-1" vote should be accompanied by an explanation of what it would take to
++convert that "-1" into at least a "+0".
++
++Votes on technical matters should be announced and held in public on the
++`Django Forum`_.
++
+ .. _searching: https://code.djangoproject.com/search
+ .. _custom queries: https://code.djangoproject.com/query
+ .. _Django Forum: https://forum.djangoproject.com/
+ .. _Django Discord server: https://chat.djangoproject.com
+-.. _new feature ideas: https://github.com/orgs/django/projects/24/
+diff --git a/docs/internals/contributing/index.txt b/docs/internals/contributing/index.txt
+index 0749bc9a6e..de53ece43e 100644
+--- a/docs/internals/contributing/index.txt
++++ b/docs/internals/contributing/index.txt
+@@ -107,13 +107,8 @@ Explore additional avenues of contributing to Django beyond coding. Django's
+ `ticket tracker`_ is the central hub for managing issues, improvements, and
+ contributions to Django. It's a valuable resource where you can report bugs you
+ encounter or assist in triaging existing tickets to ensure a smooth development
+-workflow.
+-
+-Django also has a :ref:`process for suggesting ideas <requesting-features>`
+-where you can join the community in discussing ideas for new features.
+-
+-Explore the ways you can make a difference below, and join us in making Django
+-better for everyone.
++workflow. Explore the ways you can make a difference below, and join us in
++making Django better for everyone.
+ 
+ .. toctree::
+    :maxdepth: 2
+diff --git a/docs/internals/contributing/triaging-tickets.txt b/docs/internals/contributing/triaging-tickets.txt
+index c0d87dcb7c..ba5ab690c0 100644
+--- a/docs/internals/contributing/triaging-tickets.txt
++++ b/docs/internals/contributing/triaging-tickets.txt
+@@ -3,10 +3,11 @@ Triaging tickets
+ ================
+ 
+ Django uses Trac_ for managing the work on the code base. Trac is a
+-community-tended garden of the bugs people have found and the features Django
+-has decided to add. As in any garden, sometimes there are weeds to be pulled
+-and sometimes there are flowers and vegetables that need picking. We need your
+-help to sort out one from the other, and in the end, we all benefit together.
++community-tended garden of the bugs people have found and the features people
++would like to see added. As in any garden, sometimes there are weeds to be
++pulled and sometimes there are flowers and vegetables that need picking. We need
++your help to sort out one from the other, and in the end, we all benefit
++together.
+ 
+ Like all gardens, we can aspire to perfection, but in reality there's no such
+ thing. Even in the most pristine garden there are still snails and insects.
+@@ -32,10 +33,10 @@ without **you**!
+ Triage workflow
+ ===============
+ 
+-Unfortunately, not all reports in the ticket tracker provide all the
+-:doc:`required details<bugs-and-features>`. A number of tickets have proposed
+-solutions, but those don't necessarily meet all the requirements :ref:`adhering
+-to the guidelines for contributing <patch-style>`.
++Unfortunately, not all bug reports and feature requests in the ticket tracker
++provide all the :doc:`required details<bugs-and-features>`. A number of
++tickets have proposed solutions, but those don't necessarily meet all the
++requirements :ref:`adhering to the guidelines for contributing <patch-style>`.
+ 
+ One way to help out is to *triage* tickets that have been created by other
+ users.
+@@ -101,8 +102,8 @@ Unreviewed
+ ----------
+ 
+ The ticket has not been reviewed by anyone who felt qualified to make a
+-judgment about whether the ticket contained a valid issue or ought to be closed
+-for any of the various reasons.
++judgment about whether the ticket contained a valid issue, a viable feature,
++or ought to be closed for any of the various reasons.
+ 
+ Accepted
+ --------
+@@ -117,12 +118,11 @@ Beyond that there are several considerations:
+   means you could safely start writing a fix for it. This is generally more
+   true for the case of accepted bugs than accepted features. A ticket for a bug
+   that has been accepted means that the issue has been verified by at least one
+-  triager as a legitimate bug - and should probably be fixed if possible.
+-
+-  For new features, accepted tickets should only exist after the idea has gone
+-  through the appropriate :ref:`process for suggesting new features
+-  <requesting-features>` and received community and :ref:`Steering Council
+-  <steering-council>` approval, or been accepted in a DEP.
++  triager as a legitimate bug - and should probably be fixed if possible. An
++  accepted new feature may only mean that one triager thought the feature would
++  be good to have, but this alone does not represent a consensus view or imply
++  with any certainty that a patch will be accepted for that feature. Seek more
++  feedback before writing an extensive contribution if you are in doubt.
+ 
+ * **Accepted + Has Patch**
+ 
+@@ -154,10 +154,12 @@ Someday/Maybe
+ -------------
+ 
+ This stage isn't shown on the diagram. It's used sparingly to keep track of
+-long-term changes.
++high-level ideas or long-term feature requests.
+ 
+ These tickets are uncommon and overall less useful since they don't describe
+-concrete actionable issues.
++concrete actionable issues. They are enhancement requests that we might
++consider adding someday to the framework if an excellent patch is submitted.
++They are not a high priority.
+ 
+ Other triage attributes
+ =======================
+diff --git a/docs/internals/contributing/writing-code/submitting-patches.txt b/docs/internals/contributing/writing-code/submitting-patches.txt
+index fe354a0ba1..424cc8b944 100644
+--- a/docs/internals/contributing/writing-code/submitting-patches.txt
++++ b/docs/internals/contributing/writing-code/submitting-patches.txt
+@@ -36,8 +36,7 @@ and time availability), claim it by following these steps:
+   reset it using the `password reset page`_.
+ 
+ * If a ticket for this issue doesn't exist yet, create one in our
+-  `ticket tracker`_. Remember that proposals for new features should follow
+-  the :ref:`process for suggesting new features <requesting-features>`.
++  `ticket tracker`_.
+ 
+ * If a ticket for this issue already exists, make sure nobody else has
+   claimed it. To do this, look at the "Owned by" section of the ticket.
+@@ -155,20 +154,11 @@ or introduces breaking changes.
+ 
+ The following are different approaches for gaining feedback from the community.
+ 
+-The new feature ideas tracker
+------------------------------
+-
+-If you have an idea for a new feature, please create a new proposal (or join an
+-existing discussion) following the :ref:`process for suggesting new features
+-<requesting-features>`. You should explain the need for the change, go into
+-details of the approach and discuss alternatives.
+-
+ The Django Forum
+ ----------------
+ 
+-You can propose a change (that is not a new feature idea) on the
+-`Django Forum`_. You should explain the need for the change, go into details of
+-the approach and discuss alternatives.
++You can propose a change on the `Django Forum`_. You should explain the need
++for the change, go into details of the approach and discuss alternatives.
+ 
+ Please include a link to such discussions in your contributions.
+ 
+@@ -184,8 +174,8 @@ third-party package first. You can iterate on the public API much faster, while
+ also validating the need for the feature.
+ 
+ Once this package becomes stable and there are clear benefits of incorporating
+-aspects into Django core, the next step is to propose its inclusion by
+-following the :ref:`process for suggesting new features <requesting-features>`.
++aspects into Django core, starting a discussion on the `Django Forum`_ would be
++the next step.
+ 
+ Django Enhancement Proposal (DEP)
+ ---------------------------------
+@@ -197,10 +187,9 @@ specifications of features, along with rationales. DEPs are also the primary
+ mechanism for proposing and collecting community input on major new features.
+ 
+ Before considering writing a DEP, it is recommended to first open a discussion
+-following the :ref:`process for suggesting new features <requesting-features>`.
+-This allows the community to provide feedback and helps refine the proposal.
+-Once the DEP is ready the :ref:`Steering Council <steering-council>` votes on
+-whether to accept it.
++on the `Django Forum`_. This allows the community to provide feedback and helps
++refine the proposal. Once the DEP is ready the :ref:`Steering Council
++<steering-council>` votes on whether to accept it.
+ 
+ Some examples of DEPs that have been approved and fully implemented:
+ 
+diff --git a/docs/intro/contributing.txt b/docs/intro/contributing.txt
+index 65789bdc78..6b3249b823 100644
+--- a/docs/intro/contributing.txt
++++ b/docs/intro/contributing.txt
+@@ -7,8 +7,7 @@ Introduction
+ 
+ Interested in giving back to the community a little? Maybe you've found a bug
+ in Django that you'd like to see fixed, or maybe there's a small feature you
+-want added (but remember that proposals for new features should follow the
+-:ref:`process for suggesting new features <requesting-features>`).
++want added.
+ 
+ Contributing back to Django itself is the best way to see your own concerns
+ addressed. This may seem daunting at first, but it's a well-traveled path with
+@@ -265,11 +264,11 @@ __ https://djangoci.com
+     <running-unit-tests-settings>`. When making UI changes, you will need to
+     :ref:`run the Selenium tests <running-selenium-tests>`.
+ 
+-Working on an approved new feature
+-==================================
++Working on a feature
++====================
+ 
+-For this tutorial, we'll work on a "fake accepted ticket" as a case study. Here
+-are the imaginary details:
++For this tutorial, we'll work on a "fake ticket" as a case study. Here are the
++imaginary details:
+ 
+ .. admonition:: Ticket #99999 -- Allow making toast
+ 
+diff --git a/docs/ref/contrib/admin/index.txt b/docs/ref/contrib/admin/index.txt
+index 1f4e5eafbb..d15b44d083 100644
+--- a/docs/ref/contrib/admin/index.txt
++++ b/docs/ref/contrib/admin/index.txt
+@@ -2658,6 +2658,7 @@ It is possible to use an inline with generically related objects. Let's say
+ you have the following models::
+ 
+     from django.contrib.contenttypes.fields import GenericForeignKey
++    from django.contrib.contenttypes.models import ContentType
+     from django.db import models
+ 
+ 
+diff --git a/docs/ref/contrib/postgres/fields.txt b/docs/ref/contrib/postgres/fields.txt
+index 983b4234c9..65bff7f9e6 100644
+--- a/docs/ref/contrib/postgres/fields.txt
++++ b/docs/ref/contrib/postgres/fields.txt
+@@ -47,8 +47,8 @@ may be a good choice for the :ref:`range fields <range-fields>` and
+         with the exception of those handling relational data
+         (:class:`~django.db.models.ForeignKey`,
+         :class:`~django.db.models.OneToOneField` and
+-        :class:`~django.db.models.ManyToManyField`) and file fields
+-        (:class:`~django.db.models.FileField` and
++        :class:`~django.db.models.ManyToManyField`) and file fields (
++        :class:`~django.db.models.FileField` and
+         :class:`~django.db.models.ImageField`).
+ 
+         It is possible to nest array fields - you can specify an instance of
+diff --git a/docs/ref/request-response.txt b/docs/ref/request-response.txt
+index 9846a3a4b5..632e222998 100644
+--- a/docs/ref/request-response.txt
++++ b/docs/ref/request-response.txt
+@@ -351,14 +351,14 @@ Methods
+ 
+     Returns the ``path``, plus an appended query string, if applicable.
+ 
+-    Example: ``"/minfo/music/bands/the_beatles/?print=true"``
++    Example: ``"/music/bands/the_beatles/?print=true"``
+ 
+ .. method:: HttpRequest.get_full_path_info()
+ 
+     Like :meth:`get_full_path`, but uses :attr:`path_info` instead of
+     :attr:`path`.
+ 
+-    Example: ``"/music/bands/the_beatles/?print=true"``
++    Example: ``"/minfo/music/bands/the_beatles/?print=true"``
+ 
+ .. method:: HttpRequest.build_absolute_uri(location=None)
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 7dd9a1dc51..341da6fd68 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -43,8 +43,7 @@ Minor features
+ :mod:`django.contrib.admin`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* The Font Awesome Free icon set (version 6.7.2) is now used for the admin
+-  interface icons.
++* ...
+ 
+ :mod:`django.contrib.admindocs`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+@@ -182,9 +181,6 @@ Migrations
+ 
+ * Migrations now support serialization of :class:`zoneinfo.ZoneInfo` instances.
+ 
+-* Serialization of deconstructible objects now supports keyword arguments with
+-  names that are not valid Python identifiers.
+-
+ Models
+ ~~~~~~
+ 
+@@ -209,9 +205,6 @@ Models
+ * :meth:`.QuerySet.raw` now supports models with a
+   :class:`~django.db.models.CompositePrimaryKey`.
+ 
+-* :class:`~django.db.models.JSONField` now supports
+-  :ref:`negative array indexing <key-index-and-path-transforms>` on SQLite.
+-
+ Pagination
+ ~~~~~~~~~~
+ 
+diff --git a/docs/spelling_wordlist b/docs/spelling_wordlist
+index 6028f103e4..e9441c62d9 100644
+--- a/docs/spelling_wordlist
++++ b/docs/spelling_wordlist
+@@ -113,7 +113,6 @@ databrowse
+ datafile
+ datetimes
+ declaratively
+-deconstructible
+ deduplicates
+ deduplication
+ deepcopy
+diff --git a/docs/topics/db/queries.txt b/docs/topics/db/queries.txt
+index eb5b323abb..a6819daf01 100644
+--- a/docs/topics/db/queries.txt
++++ b/docs/topics/db/queries.txt
+@@ -1092,8 +1092,6 @@ Unless you are sure you wish to work with SQL ``NULL`` values, consider setting
+ 
+ .. fieldlookup:: jsonfield.key
+ 
+-.. _key-index-and-path-transforms:
+-
+ Key, index, and path transforms
+ -------------------------------
+ 
+@@ -1136,22 +1134,6 @@ array:
+     >>> Dog.objects.filter(data__owner__other_pets__0__name="Fishy")
+     <QuerySet [<Dog: Rufus>]>
+ 
+-If the key is a negative integer, it cannot be used in a filter keyword
+-directly, but you can still use dictionary unpacking to use it in a query:
+-
+-.. code-block:: pycon
+-
+-    >>> Dog.objects.filter(**{"data__owner__other_pets__-1__name": "Fishy"})
+-    <QuerySet [<Dog: Rufus>]>
+-
+-.. admonition:: MySQL, MariaDB, and Oracle
+-
+-    Negative JSON array indices are not supported.
+-
+-.. versionchanged:: 6.0
+-
+-    SQLite support for negative JSON array indices was added.
+-
+ If the key you wish to query by clashes with the name of another lookup, use
+ the :lookup:`contains <jsonfield.contains>` lookup instead.
+ 
+diff --git a/tests/admin_changelist/tests.py b/tests/admin_changelist/tests.py
+index 7203daa6b0..6003ce47d8 100644
+--- a/tests/admin_changelist/tests.py
++++ b/tests/admin_changelist/tests.py
+@@ -1745,12 +1745,7 @@ class ChangeListTests(TestCase):
+         response = m.changelist_view(request)
+         self.assertContains(
+             response,
+-            '<h2 id="changelist-search-form" class="visually-hidden">Search bands</h2>',
+-        )
+-        self.assertContains(
+-            response,
+-            '<form id="changelist-search" method="get" role="search" '
+-            'aria-labelledby="changelist-search-form">',
++            '<form id="changelist-search" method="get" role="search">',
+         )
+ 
+     def test_search_bar_total_link_preserves_options(self):
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index aad05220ed..ebdb637df4 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -1594,7 +1594,6 @@ class ManageRunserver(SimpleTestCase):
+         call_command(self.cmd, addrport="7000")
+         self.assertServerSettings("127.0.0.1", "7000")
+ 
+-    @mock.patch.dict(os.environ, {"DJANGO_RUNSERVER_HIDE_WARNING": "anything-but-true"})
+     def test_zero_ip_addr(self):
+         self.cmd.addr = "0"
+         self.cmd._raw_ipv6 = False
+@@ -1613,7 +1612,6 @@ class ManageRunserver(SimpleTestCase):
+             self.output.getvalue(),
+         )
+ 
+-    @mock.patch.dict(os.environ, {"DJANGO_RUNSERVER_HIDE_WARNING": "anything-but-true"})
+     def test_on_bind(self):
+         self.cmd.addr = "127.0.0.1"
+         self.cmd._raw_ipv6 = False
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index 9ea603423c..13af96c004 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -875,8 +875,7 @@ class AdminViewBasicTest(AdminViewBasicTestCase):
+         response = self.client.get(reverse("admin:admin_views_thing_changelist"))
+         self.assertContains(
+             response,
+-            '<search id="changelist-filter" '
+-            'aria-labelledby="changelist-filter-header">',
++            '<nav id="changelist-filter" aria-labelledby="changelist-filter-header">',
+             msg_prefix="Expected filter not found in changelist view",
+         )
+         self.assertNotContains(
+@@ -931,8 +930,7 @@ class AdminViewBasicTest(AdminViewBasicTestCase):
+         response = self.client.get(changelist_url)
+         self.assertContains(
+             response,
+-            '<search id="changelist-filter" '
+-            'aria-labelledby="changelist-filter-header">',
++            '<nav id="changelist-filter" aria-labelledby="changelist-filter-header">',
+         )
+         filters = {
+             "chap__id__exact": {
+@@ -1072,8 +1070,7 @@ class AdminViewBasicTest(AdminViewBasicTestCase):
+         )
+         self.assertContains(
+             response,
+-            '<search id="changelist-filter" '
+-            'aria-labelledby="changelist-filter-header">',
++            '<nav id="changelist-filter" aria-labelledby="changelist-filter-header">',
+         )
+         self.assertContains(
+             response,
+diff --git a/tests/humanize_tests/tests.py b/tests/humanize_tests/tests.py
+index 7a44c6d89b..19393b590e 100644
+--- a/tests/humanize_tests/tests.py
++++ b/tests/humanize_tests/tests.py
+@@ -196,8 +196,8 @@ class HumanizeTests(SimpleTestCase):
+             None,
+             "1,234,567",
+             "-1,234,567",
+-            "1,234,567.12",
+-            "-1,234,567.12",
++            "１,２３４,５６７.１２",
++            "-１,２３４,５６７.１２",
+             "the quick brown fox jumped over the lazy dog",
+         )
+         with translation.override("en"):
+@@ -238,7 +238,7 @@ class HumanizeTests(SimpleTestCase):
+             "-１２３４５６７.１２",
+             "the quick brown fox jumped over the lazy dog",
+         )
+-        result_list_en = (
++        result_list = (
+             "100",
+             "-100",
+             "1,000",
+@@ -268,49 +268,13 @@ class HumanizeTests(SimpleTestCase):
+             None,
+             "1,234,567",
+             "-1,234,567",
+-            "1,234,567.12",
+-            "-1,234,567.12",
+-            "the quick brown fox jumped over the lazy dog",
+-        )
+-        result_list_de = (
+-            "100",
+-            "-100",
+-            "1.000",
+-            "-1.000",
+-            "10.123",
+-            "-10.123",
+-            "10.311",
+-            "-10.311",
+-            "1.000.000",
+-            "-1.000.000",
+-            "1.234.567,25",
+-            "-1.234.567,25",
+-            "100",
+-            "-100",
+-            "1.000",
+-            "-1.000",
+-            "10.123",
+-            "-10.123",
+-            "10.311",
+-            "-10.311",
+-            "1.000.000",
+-            "-1.000.000",
+-            "1.234.567,1234567",
+-            "-1.234.567,1234567",
+-            "1.234.567,1234567",
+-            "-1.234.567,1234567",
+-            None,
+-            "1.234.567",
+-            "-1.234.567",
+-            "1.234.567,12",
+-            "-1.234.567,12",
++            "１,２３４,５６７.１２",
++            "-１,２３４,５６７.１２",
+             "the quick brown fox jumped over the lazy dog",
+         )
+         with self.settings(USE_THOUSAND_SEPARATOR=False):
+             with translation.override("en"):
+-                self.humanize_tester(test_list, result_list_en, "intcomma")
+-            with translation.override("de"):
+-                self.humanize_tester(test_list, result_list_de, "intcomma")
++                self.humanize_tester(test_list, result_list, "intcomma")
+ 
+     def test_intcomma_without_number_grouping(self):
+         # Regression for #17414
+diff --git a/tests/invalid_models_tests/test_models.py b/tests/invalid_models_tests/test_models.py
+index faa0db9da7..c44fe56f89 100644
+--- a/tests/invalid_models_tests/test_models.py
++++ b/tests/invalid_models_tests/test_models.py
+@@ -175,7 +175,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["missing_field"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to the nonexistent field 'missing_field'.",
+@@ -193,7 +193,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["m2m"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to a ManyToManyField 'm2m', but "
+@@ -215,7 +215,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["field2", "field1"], name="name")]
+ 
+         self.assertEqual(
+-            Bar.check(databases=self.databases),
++            Bar.check(),
+             [
+                 Error(
+                     "'indexes' refers to field 'field1' which is not local to "
+@@ -244,7 +244,7 @@ class IndexesTests(TestCase):
+                     models.Index(fields=["foo_1_id", "foo_2"], name="index_name")
+                 ]
+ 
+-        self.assertEqual(Bar.check(databases=self.databases), [])
++        self.assertEqual(Bar.check(), [])
+ 
+     def test_pointing_to_composite_primary_key(self):
+         class Model(models.Model):
+@@ -256,7 +256,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["pk", "name"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to a CompositePrimaryKey 'pk', but "
+@@ -276,7 +276,7 @@ class IndexesTests(TestCase):
+                 ]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "The index name '%sindex_name' cannot start with an "
+@@ -296,7 +296,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["id"], name=index_name)]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "The index name '%s' cannot be longer than 30 characters."
+@@ -499,7 +499,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(fields=["name"], include=["pk"], name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to a CompositePrimaryKey 'pk', but "
+@@ -539,7 +539,6 @@ class IndexesTests(TestCase):
+ 
+         self.assertEqual(Model.check(databases=self.databases), [])
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_complex_expression_custom_lookup(self):
+         class Model(models.Model):
+             height = models.IntegerField()
+@@ -555,16 +554,15 @@ class IndexesTests(TestCase):
+                 ]
+ 
+         with register_lookup(models.IntegerField, Abs):
+-            self.assertEqual(Model.check(databases=self.databases), [])
++            self.assertEqual(Model.check(), [])
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_missing_field(self):
+         class Model(models.Model):
+             class Meta:
+                 indexes = [models.Index(Lower("missing_field").desc(), name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to the nonexistent field 'missing_field'.",
+@@ -574,7 +572,6 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_missing_field_nested(self):
+         class Model(models.Model):
+             class Meta:
+@@ -583,7 +580,7 @@ class IndexesTests(TestCase):
+                 ]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to the nonexistent field 'missing_field'.",
+@@ -593,7 +590,6 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_m2m_field(self):
+         class Model(models.Model):
+             m2m = models.ManyToManyField("self")
+@@ -602,7 +598,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(Lower("m2m"), name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to a ManyToManyField 'm2m', but "
+@@ -613,7 +609,6 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_non_local_field(self):
+         class Foo(models.Model):
+             field1 = models.CharField(max_length=15)
+@@ -623,7 +618,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(Lower("field1"), name="name")]
+ 
+         self.assertEqual(
+-            Bar.check(databases=self.databases),
++            Bar.check(),
+             [
+                 Error(
+                     "'indexes' refers to field 'field1' which is not local to "
+@@ -635,7 +630,6 @@ class IndexesTests(TestCase):
+             ],
+         )
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_fk(self):
+         class Foo(models.Model):
+             pass
+@@ -649,9 +643,8 @@ class IndexesTests(TestCase):
+                     models.Index(Lower("foo_1_id"), Lower("foo_2"), name="index_name"),
+                 ]
+ 
+-        self.assertEqual(Bar.check(databases=self.databases), [])
++        self.assertEqual(Bar.check(), [])
+ 
+-    @skipUnlessDBFeature("supports_expression_indexes")
+     def test_func_index_pointing_to_composite_primary_key(self):
+         class Model(models.Model):
+             pk = models.CompositePrimaryKey("version", "name")
+@@ -662,7 +655,7 @@ class IndexesTests(TestCase):
+                 indexes = [models.Index(Abs("pk"), name="name")]
+ 
+         self.assertEqual(
+-            Model.check(databases=self.databases),
++            Model.check(),
+             [
+                 Error(
+                     "'indexes' refers to a CompositePrimaryKey 'pk', but "
+diff --git a/tests/migrations/test_writer.py b/tests/migrations/test_writer.py
+index 29f472b85b..6afee23da2 100644
+--- a/tests/migrations/test_writer.py
++++ b/tests/migrations/test_writer.py
+@@ -41,13 +41,6 @@ class DeconstructibleInstances:
+         return ("DeconstructibleInstances", [], {})
+ 
+ 
+-@deconstructible
+-class DeconstructibleArbitrary:
+-    def __init__(self, *args, **kwargs):
+-        self.args = args
+-        self.kwargs = kwargs
+-
+-
+ class Money(decimal.Decimal):
+     def deconstruct(self):
+         return (
+@@ -300,18 +293,6 @@ class WriterTests(SimpleTestCase):
+         self.assertEqual(value.null, new_value.null)
+         self.assertEqual(value.unique, new_value.unique)
+ 
+-    def assertSerializedFunctoolsPartialEqual(
+-        self, value, expected_string, expected_imports
+-    ):
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertEqual(string, expected_string)
+-        self.assertEqual(imports, expected_imports)
+-        result = self.serialize_round_trip(value)
+-        self.assertEqual(result.func, value.func)
+-        self.assertEqual(result.args, value.args)
+-        self.assertEqual(result.keywords, value.keywords)
+-        return result
+-
+     def test_serialize_numbers(self):
+         self.assertSerializedEqual(1)
+         self.assertSerializedEqual(1.2)
+@@ -907,59 +888,19 @@ class WriterTests(SimpleTestCase):
+         self.assertSerializedEqual(datetime.timedelta(minutes=42))
+ 
+     def test_serialize_functools_partial(self):
+-        value = functools.partial(datetime.timedelta)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_posarg(self):
+-        value = functools.partial(datetime.timedelta, 1)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, 1)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_kwarg(self):
+-        value = functools.partial(datetime.timedelta, seconds=2)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, seconds=2)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_mixed(self):
+         value = functools.partial(datetime.timedelta, 1, seconds=2)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, 1, seconds=2)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_non_identifier_keyword(self):
+-        value = functools.partial(datetime.timedelta, **{"kebab-case": 1})
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, **{'kebab-case': 1})",
+-            {"import datetime", "import functools"},
+-        )
++        result = self.serialize_round_trip(value)
++        self.assertEqual(result.func, value.func)
++        self.assertEqual(result.args, value.args)
++        self.assertEqual(result.keywords, value.keywords)
+ 
+     def test_serialize_functools_partialmethod(self):
+         value = functools.partialmethod(datetime.timedelta, 1, seconds=2)
+-        string, imports = MigrationWriter.serialize(value)
+-        result = self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partialmethod(datetime.timedelta, 1, seconds=2)",
+-            {"import datetime", "import functools"},
+-        )
++        result = self.serialize_round_trip(value)
+         self.assertIsInstance(result, functools.partialmethod)
++        self.assertEqual(result.func, value.func)
++        self.assertEqual(result.args, value.args)
++        self.assertEqual(result.keywords, value.keywords)
+ 
+     def test_serialize_type_none(self):
+         self.assertSerializedEqual(NoneType)
+@@ -1202,24 +1143,6 @@ class WriterTests(SimpleTestCase):
+             "models.CharField(default=migrations.test_writer.DeconstructibleInstances)",
+         )
+ 
+-    def test_serialize_non_identifier_keyword_args(self):
+-        instance = DeconstructibleArbitrary(
+-            **{"kebab-case": 1, "my_list": [1, 2, 3], "123foo": {"456bar": set()}},
+-            regular="kebab-case",
+-            **{"simple": 1, "complex": 3.1416},
+-        )
+-        string, imports = MigrationWriter.serialize(instance)
+-        self.assertEqual(
+-            string,
+-            "migrations.test_writer.DeconstructibleArbitrary(complex=3.1416, "
+-            "my_list=[1, 2, 3], regular='kebab-case', simple=1, "
+-            "**{'123foo': {'456bar': set()}, 'kebab-case': 1})",
+-        )
+-        self.assertEqual(imports, {"import migrations.test_writer"})
+-        result = self.serialize_round_trip(instance)
+-        self.assertEqual(result.args, instance.args)
+-        self.assertEqual(result.kwargs, instance.kwargs)
+-
+     def test_register_serializer(self):
+         class ComplexSerializer(BaseSerializer):
+             def serialize(self):
+diff --git a/tests/model_fields/test_jsonfield.py b/tests/model_fields/test_jsonfield.py
+index 16ab8887a9..1788933774 100644
+--- a/tests/model_fields/test_jsonfield.py
++++ b/tests/model_fields/test_jsonfield.py
+@@ -785,21 +785,6 @@ class TestQuerying(TestCase):
+             [self.objs[5]],
+         )
+ 
+-    @skipIfDBFeature("supports_json_negative_indexing")
+-    def test_unsupported_negative_lookup(self):
+-        msg = (
+-            "Using negative JSON array indices is not supported on this database "
+-            "backend."
+-        )
+-        with self.assertRaisesMessage(NotSupportedError, msg):
+-            NullableJSONModel.objects.filter(**{"value__-2": 1}).get()
+-
+-    @skipUnlessDBFeature("supports_json_negative_indexing")
+-    def test_shallow_list_negative_lookup(self):
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(**{"value__-2": 1}), [self.objs[5]]
+-        )
+-
+     def test_shallow_obj_lookup(self):
+         self.assertCountEqual(
+             NullableJSONModel.objects.filter(value__a="b"),
+@@ -832,26 +817,12 @@ class TestQuerying(TestCase):
+             [self.objs[5]],
+         )
+ 
+-    @skipUnlessDBFeature("supports_json_negative_indexing")
+-    def test_deep_negative_lookup_array(self):
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(**{"value__-1__0": 2}),
+-            [self.objs[5]],
+-        )
+-
+     def test_deep_lookup_mixed(self):
+         self.assertSequenceEqual(
+             NullableJSONModel.objects.filter(value__d__1__f="g"),
+             [self.objs[4]],
+         )
+ 
+-    @skipUnlessDBFeature("supports_json_negative_indexing")
+-    def test_deep_negative_lookup_mixed(self):
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(**{"value__d__-1__f": "g"}),
+-            [self.objs[4]],
+-        )
+-
+     def test_deep_lookup_transform(self):
+         self.assertCountEqual(
+             NullableJSONModel.objects.filter(value__c__gt=2),
+diff --git a/tests/requests_tests/tests.py b/tests/requests_tests/tests.py
+index e4540de6ee..eb158bc862 100644
+--- a/tests/requests_tests/tests.py
++++ b/tests/requests_tests/tests.py
+@@ -53,20 +53,20 @@ class RequestsTests(SimpleTestCase):
+ 
+     def test_httprequest_full_path(self):
+         request = HttpRequest()
+-        request.path_info = "/;some/?awful/=path/foo:bar/"
+-        request.path = "/prefix" + request.path_info
++        request.path = "/;some/?awful/=path/foo:bar/"
++        request.path_info = "/prefix" + request.path
+         request.META["QUERY_STRING"] = ";some=query&+query=string"
+         expected = "/%3Bsome/%3Fawful/%3Dpath/foo:bar/?;some=query&+query=string"
+-        self.assertEqual(request.get_full_path_info(), expected)
+-        self.assertEqual(request.get_full_path(), "/prefix" + expected)
++        self.assertEqual(request.get_full_path(), expected)
++        self.assertEqual(request.get_full_path_info(), "/prefix" + expected)
+ 
+     def test_httprequest_full_path_with_query_string_and_fragment(self):
+         request = HttpRequest()
+-        request.path_info = "/foo#bar"
+-        request.path = "/prefix" + request.path_info
++        request.path = "/foo#bar"
++        request.path_info = "/prefix" + request.path
+         request.META["QUERY_STRING"] = "baz#quux"
+-        self.assertEqual(request.get_full_path_info(), "/foo%23bar?baz#quux")
+-        self.assertEqual(request.get_full_path(), "/prefix/foo%23bar?baz#quux")
++        self.assertEqual(request.get_full_path(), "/foo%23bar?baz#quux")
++        self.assertEqual(request.get_full_path_info(), "/prefix/foo%23bar?baz#quux")
+ 
+     def test_httprequest_repr(self):
+         request = HttpRequest()
+diff --git a/tests/requirements/py3.txt b/tests/requirements/py3.txt
+index aece34a0f8..8a6db24e48 100644
+--- a/tests/requirements/py3.txt
++++ b/tests/requirements/py3.txt
+@@ -1,6 +1,6 @@
+ aiosmtpd >= 1.4.5
+ asgiref >= 3.8.1
+-argon2-cffi >= 23.1.0; sys.platform != 'win32' or python_version < '3.14'
++argon2-cffi >= 23.1.0
+ bcrypt >= 4.1.1
+ black >= 25.1.0
+ docutils >= 0.19
+diff --git a/tests/urlpatterns/test_resolvers.py b/tests/urlpatterns/test_resolvers.py
+index 99b2f9154c..cb831bbe1c 100644
+--- a/tests/urlpatterns/test_resolvers.py
++++ b/tests/urlpatterns/test_resolvers.py
+@@ -13,12 +13,6 @@ class RoutePatternTests(SimpleTestCase):
+     def test_str(self):
+         self.assertEqual(str(RoutePattern(_("translated/"))), "translated/")
+ 
+-    def test_has_converters(self):
+-        self.assertEqual(len(RoutePattern("translated/").converters), 0)
+-        self.assertEqual(len(RoutePattern(_("translated/")).converters), 0)
+-        self.assertEqual(len(RoutePattern("translated/<int:foo>").converters), 1)
+-        self.assertEqual(len(RoutePattern(_("translated/<int:foo>")).converters), 1)
+-
+ 
+ class ResolverCacheTests(SimpleTestCase):
+     @override_settings(ROOT_URLCONF="urlpatterns.path_urls")

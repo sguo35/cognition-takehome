@@ -1,0 +1,120 @@
+diff --git a/django/views/debug.py b/django/views/debug.py
+index f7e141d1c6..5a1b4aee91 100644
+--- a/django/views/debug.py
++++ b/django/views/debug.py
+@@ -11,7 +11,7 @@ from django.conf import settings
+ from django.http import Http404, HttpResponse, HttpResponseNotFound
+ from django.template import Context, Engine, TemplateDoesNotExist
+ from django.template.defaultfilters import pprint
+-from django.urls import URLResolver, resolve
++from django.urls import resolve
+ from django.utils import timezone
+ from django.utils.datastructures import MultiValueDict
+ from django.utils.encoding import force_str
+@@ -635,20 +635,6 @@ def technical_404_response(request, exception):
+         ):
+             return default_urlconf(request)
+ 
+-    patterns_with_debug_info = []
+-    for urlpattern in tried or ():
+-        patterns = []
+-        for inner_pattern in urlpattern:
+-            wrapper = {"tried": inner_pattern}
+-            if isinstance(inner_pattern, URLResolver):
+-                wrapper["debug_key"] = "namespace"
+-                wrapper["debug_val"] = inner_pattern.namespace
+-            else:
+-                wrapper["debug_key"] = "name"
+-                wrapper["debug_val"] = inner_pattern.name
+-            patterns.append(wrapper)
+-        patterns_with_debug_info.append(patterns)
+-
+     urlconf = getattr(request, "urlconf", settings.ROOT_URLCONF)
+     if isinstance(urlconf, types.ModuleType):
+         urlconf = urlconf.__name__
+@@ -661,8 +647,7 @@ def technical_404_response(request, exception):
+             "urlconf": urlconf,
+             "root_urlconf": settings.ROOT_URLCONF,
+             "request_path": error_url,
+-            "urlpatterns": tried,  # Unused, left for compatibility.
+-            "urlpatterns_debug": patterns_with_debug_info,
++            "urlpatterns": tried,
+             "resolved": resolved,
+             "reason": str(exception),
+             "request": request,
+diff --git a/django/views/templates/technical_404.html b/django/views/templates/technical_404.html
+index 73abb22af4..f8d4e92c08 100644
+--- a/django/views/templates/technical_404.html
++++ b/django/views/templates/technical_404.html
+@@ -46,18 +46,18 @@
+   </header>
+ 
+   <main id="info">
+-    {% if urlpatterns_debug %}
++    {% if urlpatterns %}
+       <p>
+       Using the URLconf defined in <code>{{ urlconf }}</code>,
+       Django tried these URL patterns, in this order:
+       </p>
+       <ol>
+-        {% for pattern in urlpatterns_debug %}
++        {% for pattern in urlpatterns %}
+           <li>
+             {% for pat in pattern %}
+               <code>
+-                {{ pat.tried.pattern }}
+-                {% if forloop.last and pat.debug_val %}[{{ pat.debug_key }}='{{ pat.debug_val }}']{% endif %}
++                {{ pat.pattern }}
++                {% if forloop.last and pat.name %}[name='{{ pat.name }}']{% endif %}
+               </code>
+             {% endfor %}
+           </li>
+diff --git a/docs/howto/writing-migrations.txt b/docs/howto/writing-migrations.txt
+index d092aec6e8..3a818a0fda 100644
+--- a/docs/howto/writing-migrations.txt
++++ b/docs/howto/writing-migrations.txt
+@@ -336,7 +336,7 @@ model, the default migration will delete the existing table and create a new
+ one, losing the existing relations. To avoid this, you can use
+ :class:`.SeparateDatabaseAndState` to rename the existing table to the new
+ table name while telling the migration autodetector that the new model has
+-been created. You can check the existing table name through
++been created. You can check the existing table name and constraint name through
+ :djadmin:`sqlmigrate` or :djadmin:`dbshell`. You can check the new table name
+ with the through model's ``_meta.db_table`` property. Your new ``through``
+ model should use the same names for the ``ForeignKey``\s as Django did. Also if
+@@ -394,6 +394,14 @@ For example, if we had a ``Book`` model with a ``ManyToManyField`` linking to
+                                 ),
+                             ),
+                         ],
++                        options={
++                            "constraints": [
++                                models.UniqueConstraint(
++                                    fields=["author", "book"],
++                                    name="unique_author_book",
++                                )
++                            ],
++                        },
+                     ),
+                     migrations.AlterField(
+                         model_name="book",
+diff --git a/tests/view_tests/tests/test_debug.py b/tests/view_tests/tests/test_debug.py
+index 439faff84e..8e36ab7eb1 100644
+--- a/tests/view_tests/tests/test_debug.py
++++ b/tests/view_tests/tests/test_debug.py
+@@ -423,16 +423,6 @@ class DebugViewTests(SimpleTestCase):
+             response, "<h1>The install worked successfully! Congratulations!</h1>"
+         )
+ 
+-    @override_settings(ROOT_URLCONF="view_tests.default_urls")
+-    def test_default_urlconf_technical_404(self):
+-        response = self.client.get("/favicon.ico")
+-        self.assertContains(
+-            response,
+-            "<code>\nadmin/\n[namespace='admin']\n</code>",
+-            status_code=404,
+-            html=True,
+-        )
+-
+     @override_settings(ROOT_URLCONF="view_tests.regression_21530_urls")
+     def test_regression_21530(self):
+         """

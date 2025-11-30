@@ -1,0 +1,226 @@
+diff --git a/django/db/migrations/state.py b/django/db/migrations/state.py
+index fb0b3093c1..92716aa5d6 100644
+--- a/django/db/migrations/state.py
++++ b/django/db/migrations/state.py
+@@ -1,5 +1,4 @@
+ import copy
+-import typing
+ from collections import defaultdict
+ from contextlib import contextmanager
+ from functools import partial
+@@ -970,7 +969,6 @@ class ModelState:
+             bases = tuple(
+                 (apps.get_model(base) if isinstance(base, str) else base)
+                 for base in self.bases
+-                if base != typing.Generic
+             )
+         except LookupError:
+             raise InvalidBasesError(
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 3d3bbfd38a..13043835dd 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -322,17 +322,25 @@ class RoutePattern(CheckURLMixin):
+         self.name = name
+ 
+     def match(self, path):
+-        match = self.regex.search(path)
+-        if match:
+-            # RoutePattern doesn't allow non-named groups so args are ignored.
+-            kwargs = match.groupdict()
+-            for key, value in kwargs.items():
+-                converter = self.converters[key]
+-                try:
+-                    kwargs[key] = converter.to_python(value)
+-                except ValueError:
+-                    return None
+-            return path[match.end() :], (), kwargs
++        # Only use regex overhead if there are converters.
++        if self.converters:
++            if match := self.regex.search(path):
++                # RoutePattern doesn't allow non-named groups so args are ignored.
++                kwargs = match.groupdict()
++                for key, value in kwargs.items():
++                    converter = self.converters[key]
++                    try:
++                        kwargs[key] = converter.to_python(value)
++                    except ValueError:
++                        return None
++                return path[match.end() :], (), kwargs
++        # If this is an endpoint, the path should be exactly the same as the route.
++        elif self._is_endpoint:
++            if self._route == path:
++                return "", (), {}
++        # If this isn't an endpoint, the path should start with the route.
++        elif path.startswith(self._route):
++            return path.removeprefix(self._route), (), {}
+         return None
+ 
+     def check(self):
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/__init__.py b/tests/migrations/migrations_test_apps/with_generic_model/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py
+deleted file mode 100644
+index efb998918a..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py
++++ /dev/null
+@@ -1,40 +0,0 @@
+-import typing
+-
+-from django.db import migrations, models
+-
+-
+-class Migration(migrations.Migration):
+-    initial = True
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="GenericModel",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(typing.Generic, models.Model),
+-        ),
+-        migrations.CreateModel(
+-            name="GenericModelPEP695",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(models.Model, typing.Generic),
+-        ),
+-    ]
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py
+deleted file mode 100644
+index 7d40eec5bf..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py
++++ /dev/null
+@@ -1,31 +0,0 @@
+-from django.db import migrations, models
+-
+-from ..models import Child
+-
+-
+-class Migration(migrations.Migration):
+-
+-    dependencies = [
+-        ("with_generic_model", "0001_initial"),
+-    ]
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="CustomGenericModel",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(
+-                Child,
+-                models.Model,
+-            ),
+-        ),
+-    ]
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/__init__.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/models.py b/tests/migrations/migrations_test_apps/with_generic_model/models.py
+deleted file mode 100644
+index 2cedbe2f5b..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/models.py
++++ /dev/null
+@@ -1,36 +0,0 @@
+-import typing
+-
+-from django.db import models
+-
+-T = typing.TypeVar("T")
+-
+-
+-class GenericModel(typing.Generic[T], models.Model):
+-    """A model inheriting from typing.Generic."""
+-
+-
+-class GenericModelPEP695[T](models.Model):
+-    """A model inheriting from typing.Generic via the PEP 695 syntax."""
+-
+-
+-# Example from Python docs:
+-# https://typing.python.org/en/latest/spec/generics.html#arbitrary-generic-types-as-base-classes
+-T1 = typing.TypeVar("T1")
+-T2 = typing.TypeVar("T2")
+-T3 = typing.TypeVar("T3")
+-
+-
+-class Parent1(typing.Generic[T1, T2]):
+-    pass
+-
+-
+-class Parent2(typing.Generic[T1, T2]):
+-    pass
+-
+-
+-class Child(Parent1[T1, T3], Parent2[T2, T3]):
+-    pass
+-
+-
+-class CustomGenericModel(Child[T1, T3, T2], models.Model):
+-    """A model inheriting from a custom subclass of typing.Generic."""
+diff --git a/tests/migrations/test_commands.py b/tests/migrations/test_commands.py
+index f1373eca1e..00f97c5f3a 100644
+--- a/tests/migrations/test_commands.py
++++ b/tests/migrations/test_commands.py
+@@ -1551,14 +1551,6 @@ class MigrateTests(MigrationTestBase):
+             recorder.record_unapplied("migrations2", "0002_second")
+             recorder.record_unapplied("migrations2", "0001_squashed_0002")
+ 
+-    @override_settings(
+-        INSTALLED_APPS=[
+-            "migrations.migrations_test_apps.with_generic_model",
+-        ]
+-    )
+-    def test_migrate_model_inherit_generic(self):
+-        call_command("migrate", verbosity=0)
+-
+ 
+ class MakeMigrationsTests(MigrationTestBase):
+     """
+diff --git a/tests/urlpatterns/test_resolvers.py b/tests/urlpatterns/test_resolvers.py
+index cb831bbe1c..99b2f9154c 100644
+--- a/tests/urlpatterns/test_resolvers.py
++++ b/tests/urlpatterns/test_resolvers.py
+@@ -13,6 +13,12 @@ class RoutePatternTests(SimpleTestCase):
+     def test_str(self):
+         self.assertEqual(str(RoutePattern(_("translated/"))), "translated/")
+ 
++    def test_has_converters(self):
++        self.assertEqual(len(RoutePattern("translated/").converters), 0)
++        self.assertEqual(len(RoutePattern(_("translated/")).converters), 0)
++        self.assertEqual(len(RoutePattern("translated/<int:foo>").converters), 1)
++        self.assertEqual(len(RoutePattern(_("translated/<int:foo>")).converters), 1)
++
+ 
+ class ResolverCacheTests(SimpleTestCase):
+     @override_settings(ROOT_URLCONF="urlpatterns.path_urls")

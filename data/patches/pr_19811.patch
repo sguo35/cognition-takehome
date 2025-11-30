@@ -1,0 +1,13 @@
+diff --git a/docs/releases/security.txt b/docs/releases/security.txt
+index b25e2a2135..637c4695f0 100644
+--- a/docs/releases/security.txt
++++ b/docs/releases/security.txt
+@@ -39,7 +39,7 @@ process. These are listed below.
+ September 3, 2025 - :cve:`2025-57833`
+ -------------------------------------
+ 
+-Potential SQL injection in FilteredRelation column aliases.
++Potential SQL injection in ``FilteredRelation`` column aliases.
+ `Full description
+ <https://www.djangoproject.com/weblog/2025/sep/03/security-releases/>`__
+ 

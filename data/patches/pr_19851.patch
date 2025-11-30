@@ -1,0 +1,22 @@
+diff --git a/docs/internals/contributing/writing-code/submitting-patches.txt b/docs/internals/contributing/writing-code/submitting-patches.txt
+index 0dd1fd2041..c8de8828fe 100644
+--- a/docs/internals/contributing/writing-code/submitting-patches.txt
++++ b/docs/internals/contributing/writing-code/submitting-patches.txt
+@@ -282,7 +282,7 @@ previous behavior, or standalone items that are unnecessary or unused when the
+ deprecation ends. For example::
+ 
+     import warnings
+-    from django.utils.deprecation import RemovedInDjangoXXWarning
++    from django.utils.deprecation import RemovedInDjangoXXWarning, django_file_prefixes
+ 
+ 
+     # RemovedInDjangoXXWarning.
+@@ -295,7 +295,7 @@ deprecation ends. For example::
+         warnings.warn(
+             "foo() is deprecated.",
+             category=RemovedInDjangoXXWarning,
+-            stacklevel=2,
++            stacklevel=django_file_prefixes(),
+         )
+         old_private_helper()
+         ...

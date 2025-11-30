@@ -1,0 +1,56 @@
+diff --git a/django/db/backends/oracle/base.py b/django/db/backends/oracle/base.py
+index bf79f7a6e3..48fa01ebee 100644
+--- a/django/db/backends/oracle/base.py
++++ b/django/db/backends/oracle/base.py
+@@ -433,7 +433,7 @@ class OracleParam:
+                 param = 0
+         if hasattr(param, "bind_parameter"):
+             self.force_bytes = param.bind_parameter(cursor)
+-        elif isinstance(param, (Database.Binary, datetime.timedelta)):
++        elif isinstance(param, (bytes, datetime.timedelta)):
+             self.force_bytes = param
+         else:
+             # To transmit to the database, we need Unicode if supported
+diff --git a/django/db/backends/oracle/operations.py b/django/db/backends/oracle/operations.py
+index e5da5928f9..1da4fe6127 100644
+--- a/django/db/backends/oracle/operations.py
++++ b/django/db/backends/oracle/operations.py
+@@ -273,12 +273,12 @@ END;
+         return value
+ 
+     def convert_datefield_value(self, value, expression, connection):
+-        if isinstance(value, Database.Timestamp):
++        if isinstance(value, datetime.datetime):
+             value = value.date()
+         return value
+ 
+     def convert_timefield_value(self, value, expression, connection):
+-        if isinstance(value, Database.Timestamp):
++        if isinstance(value, datetime.datetime):
+             value = value.time()
+         return value
+ 
+diff --git a/django/db/backends/oracle/utils.py b/django/db/backends/oracle/utils.py
+index fd7deab9a2..bd167528da 100644
+--- a/django/db/backends/oracle/utils.py
++++ b/django/db/backends/oracle/utils.py
+@@ -24,7 +24,7 @@ class BoundVar:
+         "BooleanField": int,
+         "FloatField": Database.DB_TYPE_BINARY_DOUBLE,
+         "DateTimeField": Database.DB_TYPE_TIMESTAMP,
+-        "DateField": Database.Date,
++        "DateField": datetime.date,
+         "DecimalField": decimal.Decimal,
+     }
+ 
+diff --git a/docs/releases/5.2.8.txt b/docs/releases/5.2.8.txt
+index fd35dd6af5..ef18d08022 100644
+--- a/docs/releases/5.2.8.txt
++++ b/docs/releases/5.2.8.txt
+@@ -9,5 +9,4 @@ Django 5.2.8 fixes several bugs in 5.2.7.
+ Bugfixes
+ ========
+ 
+-* ...
+-
++* Added compatibility for ``oracledb`` 3.4.0 (:ticket:`36646`).

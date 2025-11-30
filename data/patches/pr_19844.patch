@@ -1,0 +1,92 @@
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 0de5787f42..bd79e4bf36 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1416,11 +1416,14 @@ class QuerySet(AltersData):
+     def values_list(self, *fields, flat=False, named=False):
+         if flat and named:
+             raise TypeError("'flat' and 'named' can't be used together.")
+-        if flat and len(fields) > 1:
+-            raise TypeError(
+-                "'flat' is not valid when values_list is called with more than one "
+-                "field."
+-            )
++        if flat:
++            if len(fields) > 1:
++                raise TypeError(
++                    "'flat' is not valid when values_list is called with more than one "
++                    "field."
++                )
++            elif not fields:
++                fields = [self.model._meta.concrete_fields[0].attname]
+ 
+         field_names = {f: False for f in fields if not hasattr(f, "resolve_expression")}
+         _fields = []
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index 6932eca0c8..e013666fc4 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -327,6 +327,25 @@ class LookupTests(TestCase):
+     def test_values(self):
+         # values() returns a list of dictionaries instead of object instances,
+         # and you can specify which fields you want to retrieve.
++        self.assertSequenceEqual(
++            Article.objects.filter(id__in=(self.a5.id, self.a6.id)).values(),
++            [
++                {
++                    "id": self.a5.id,
++                    "headline": "Article 5",
++                    "pub_date": datetime(2005, 8, 1, 9, 0),
++                    "author_id": self.au2.id,
++                    "slug": "a5",
++                },
++                {
++                    "id": self.a6.id,
++                    "headline": "Article 6",
++                    "pub_date": datetime(2005, 8, 1, 8, 0),
++                    "author_id": self.au2.id,
++                    "slug": "a6",
++                },
++            ],
++        )
+         self.assertSequenceEqual(
+             Article.objects.values("headline"),
+             [
+@@ -522,6 +541,37 @@ class LookupTests(TestCase):
+         # returned as a list of tuples, rather than a list of dictionaries.
+         # Within each tuple, the order of the elements is the same as the order
+         # of fields in the values_list() call.
++        self.assertSequenceEqual(
++            Article.objects.filter(id__in=(self.a5.id, self.a6.id)).values_list(),
++            [
++                (
++                    self.a5.id,
++                    "Article 5",
++                    datetime(2005, 8, 1, 9, 0),
++                    self.au2.id,
++                    "a5",
++                ),
++                (
++                    self.a6.id,
++                    "Article 6",
++                    datetime(2005, 8, 1, 8, 0),
++                    self.au2.id,
++                    "a6",
++                ),
++            ],
++        )
++        self.assertSequenceEqual(
++            Article.objects.values_list(flat=True),
++            [
++                self.a5.id,
++                self.a6.id,
++                self.a4.id,
++                self.a2.id,
++                self.a3.id,
++                self.a7.id,
++                self.a1.id,
++            ],
++        )
+         self.assertSequenceEqual(
+             Article.objects.values_list("headline"),
+             [

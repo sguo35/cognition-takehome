@@ -1,0 +1,1160 @@
+diff --git a/django/contrib/admin/helpers.py b/django/contrib/admin/helpers.py
+index bd37f519cd..969167f0e2 100644
+--- a/django/contrib/admin/helpers.py
++++ b/django/contrib/admin/helpers.py
+@@ -173,7 +173,6 @@ class AdminField:
+         self.is_first = is_first  # Whether this field is first on the line
+         self.is_checkbox = isinstance(self.field.field.widget, forms.CheckboxInput)
+         self.is_readonly = False
+-        self.is_fieldset = self.field.field.widget.use_fieldset
+ 
+     def label_tag(self):
+         classes = []
+@@ -186,14 +185,12 @@ class AdminField:
+         if not self.is_first:
+             classes.append("inline")
+         attrs = {"class": " ".join(classes)} if classes else {}
+-        tag = "legend" if self.is_fieldset else None
+         # checkboxes should not have a label suffix as the checkbox appears
+         # to the left of the label.
+         return self.field.label_tag(
+             contents=mark_safe(contents),
+             attrs=attrs,
+             label_suffix="" if self.is_checkbox else None,
+-            tag=tag,
+         )
+ 
+     def errors(self):
+diff --git a/django/contrib/admin/static/admin/css/forms.css b/django/contrib/admin/static/admin/css/forms.css
+index 057c5258f2..cf96331dea 100644
+--- a/django/contrib/admin/static/admin/css/forms.css
++++ b/django/contrib/admin/static/admin/css/forms.css
+@@ -36,13 +36,12 @@ form .form-row p {
+ 
+ /* FORM LABELS */
+ 
+-legend, label {
++label {
+     font-weight: normal;
+     color: var(--body-quiet-color);
+     font-size: 0.8125rem;
+ }
+ 
+-.required legend, legend.required,
+ .required label, label.required {
+     font-weight: bold;
+ }
+@@ -92,20 +91,6 @@ fieldset .inline-heading,
+ 
+ /* ALIGNED FIELDSETS */
+ 
+-.aligned fieldset {
+-    width: 100%;
+-    border-top: none;
+-}
+-
+-.aligned fieldset > div {
+-    width: 100%;
+-}
+-
+-.aligned legend {
+-    float: left;
+-}
+-
+-.aligned legend,
+ .aligned label {
+     display: block;
+     padding: 4px 10px 0 0;
+@@ -153,10 +138,6 @@ form .aligned div.radiolist {
+     padding: 0;
+ }
+ 
+-form .aligned fieldset div.help {
+-    margin-left: 0;
+-}
+-
+ form .aligned p.help,
+ form .aligned div.help {
+     margin-top: 0;
+diff --git a/django/contrib/admin/static/admin/css/responsive.css b/django/contrib/admin/static/admin/css/responsive.css
+index fbf0d88b40..bf6cd6a56c 100644
+--- a/django/contrib/admin/static/admin/css/responsive.css
++++ b/django/contrib/admin/static/admin/css/responsive.css
+@@ -170,7 +170,6 @@ input[type="submit"], button {
+ 
+     /* Forms */
+ 
+-    legend,
+     label {
+         font-size: 1rem;
+     }
+@@ -485,7 +484,6 @@ input[type="submit"], button {
+         padding-top: 15px;
+     }
+ 
+-    .aligned legend,
+     .aligned label {
+         width: 100%;
+         min-width: auto;
+diff --git a/django/contrib/admin/static/admin/css/widgets.css b/django/contrib/admin/static/admin/css/widgets.css
+index ea967018fb..6a61821254 100644
+--- a/django/contrib/admin/static/admin/css/widgets.css
++++ b/django/contrib/admin/static/admin/css/widgets.css
+@@ -301,10 +301,6 @@ p.datetime {
+     font-weight: bold;
+ }
+ 
+-p.datetime label {
+-    display: inline;
+-}
+-
+ .datetime span {
+     white-space: nowrap;
+     font-weight: normal;
+diff --git a/django/contrib/admin/static/admin/js/SelectFilter2.js b/django/contrib/admin/static/admin/js/SelectFilter2.js
+index 2100280220..970b511b0c 100644
+--- a/django/contrib/admin/static/admin/js/SelectFilter2.js
++++ b/django/contrib/admin/static/admin/js/SelectFilter2.js
+@@ -15,8 +15,7 @@ Requires core.js and SelectBox.js.
+             const from_box = document.getElementById(field_id);
+             from_box.id += '_from'; // change its ID
+             from_box.className = 'filtered';
+-            from_box.setAttribute('aria-labelledby', field_id + '_from_label');
+-            from_box.setAttribute('aria-describedby', `${field_id}_helptext ${field_id}_choose_helptext`);
++            from_box.setAttribute('aria-labelledby', field_id + '_from_title');
+ 
+             for (const p of from_box.parentNode.getElementsByTagName('p')) {
+                 if (p.classList.contains("info")) {
+@@ -43,20 +42,12 @@ Requires core.js and SelectBox.js.
+             const selector_available_title = quickElement('div', selector_available);
+             selector_available_title.id = field_id + '_from_title';
+             selector_available_title.className = 'selector-available-title';
+-            quickElement(
+-                'label',
+-                selector_available_title,
+-                interpolate(gettext('Available %s') + ' ', [field_name]),
+-                'id',
+-                field_id + '_from_label',
+-                'for',
+-                field_id + '_from'
+-            );
++            quickElement('label', selector_available_title, interpolate(gettext('Available %s') + ' ', [field_name]), 'for', field_id + '_from');
+             quickElement(
+                 'p',
+                 selector_available_title,
+                 interpolate(gettext('Choose %s by selecting them and then select the "Choose" arrow button.'), [field_name]),
+-                'id', `${field_id}_choose_helptext`, 'class', 'helptext'
++                'class', 'helptext'
+             );
+ 
+             const filter_p = quickElement('p', selector_available, '', 'id', field_id + '_filter');
+@@ -111,20 +102,12 @@ Requires core.js and SelectBox.js.
+             const selector_chosen_title = quickElement('div', selector_chosen);
+             selector_chosen_title.className = 'selector-chosen-title';
+             selector_chosen_title.id = field_id + '_to_title';
+-            quickElement(
+-                'label',
+-                selector_chosen_title,
+-                interpolate(gettext('Chosen %s') + ' ', [field_name]),
+-                'id',
+-                field_id + '_to_label',
+-                'for',
+-                field_id + '_to'
+-            );
++            quickElement('label', selector_chosen_title, interpolate(gettext('Chosen %s') + ' ', [field_name]), 'for', field_id + '_to');
+             quickElement(
+                 'p',
+                 selector_chosen_title,
+                 interpolate(gettext('Remove %s by selecting them and then select the "Remove" arrow button.'), [field_name]),
+-                'id', `${field_id}_remove_helptext`, 'class', 'helptext'
++                'class', 'helptext'
+             );
+             
+             const filter_selected_p = quickElement('p', selector_chosen, '', 'id', field_id + '_filter_selected');
+@@ -151,8 +134,7 @@ Requires core.js and SelectBox.js.
+                 'multiple', '',
+                 'size', from_box.size,
+                 'name', from_box.name,
+-                'aria-labelledby', field_id + '_to_label',
+-                'aria-describedby', `${field_id}_helptext ${field_id}_remove_helptext`,
++                'aria-labelledby', field_id + '_to_title',
+                 'class', 'filtered'
+             );
+             const warning_footer = quickElement('div', selector_chosen, '', 'class', 'list-footer-display');
+diff --git a/django/contrib/admin/static/admin/js/admin/DateTimeShortcuts.js b/django/contrib/admin/static/admin/js/admin/DateTimeShortcuts.js
+index 6251614863..8168172a97 100644
+--- a/django/contrib/admin/static/admin/js/admin/DateTimeShortcuts.js
++++ b/django/contrib/admin/static/admin/js/admin/DateTimeShortcuts.js
+@@ -91,10 +91,7 @@
+             message = interpolate(message, [timezoneOffset]);
+ 
+             const warning = document.createElement('div');
+-            const id = inp.id;
+-            const field_id = inp.closest('p.datetime') ? id.slice(0, id.lastIndexOf("_")) : id;
+             warning.classList.add('help', warningClass);
+-            warning.id = `${field_id}_timezone_warning_helptext`;
+             warning.textContent = message;
+             inp.parentNode.appendChild(warning);
+         },
+diff --git a/django/contrib/admin/templates/admin/auth/user/change_password.html b/django/contrib/admin/templates/admin/auth/user/change_password.html
+index 01c357d8c7..ce20c8ac44 100644
+--- a/django/contrib/admin/templates/admin/auth/user/change_password.html
++++ b/django/contrib/admin/templates/admin/auth/user/change_password.html
+@@ -40,7 +40,7 @@
+ 
+ <div class="form-row">
+   {{ form.usable_password.errors }}
+-  <fieldset class="flex-container">{{ form.usable_password.legend_tag }} {{ form.usable_password }}</fieldset>
++  <div class="flex-container">{{ form.usable_password.label_tag }} {{ form.usable_password }}</div>
+   {% if form.usable_password.help_text %}
+   <div class="help"{% if form.usable_password.id_for_label %} id="{{ form.usable_password.id_for_label }}_helptext"{% endif %}>
+     <p>{{ form.usable_password.help_text|safe }}</p>
+diff --git a/django/contrib/admin/templates/admin/includes/fieldset.html b/django/contrib/admin/templates/admin/includes/fieldset.html
+index aa8d94b41d..9c9b31965a 100644
+--- a/django/contrib/admin/templates/admin/includes/fieldset.html
++++ b/django/contrib/admin/templates/admin/includes/fieldset.html
+@@ -11,14 +11,13 @@
+         <div class="form-row{% if line.fields|length == 1 and line.errors %} errors{% endif %}{% if not line.has_visible_field %} hidden{% endif %}{% for field in line %}{% if field.field.name %} field-{{ field.field.name }}{% endif %}{% endfor %}">
+             {% if line.fields|length == 1 %}{{ line.errors }}{% else %}<div class="flex-container form-multiline">{% endif %}
+             {% for field in line %}
+-                {% if field.is_fieldset %}<fieldset class="flex-container"{% if field.field.help_text %} aria-describedby="{{ field.field.id_for_label }}_helptext"{% endif %}>{{ field.label_tag }}{% endif %}
+                 <div>
+                     {% if not line.fields|length == 1 and not field.is_readonly %}{{ field.errors }}{% endif %}
+                         <div class="flex-container{% if not line.fields|length == 1 %} fieldBox{% if field.field.name %} field-{{ field.field.name }}{% endif %}{% if not field.is_readonly and field.errors %} errors{% endif %}{% if field.field.is_hidden %} hidden{% endif %}{% endif %}{% if field.is_checkbox %} checkbox-row{% endif %}">
+                             {% if field.is_checkbox %}
+-                                {{ field.field }}{% if not field.is_fieldset %}{{ field.label_tag }}{% endif %}
++                                {{ field.field }}{{ field.label_tag }}
+                             {% else %}
+-                                {% if not field.is_fieldset %}{{ field.label_tag }}{% endif %}
++                                {{ field.label_tag }}
+                                 {% if field.is_readonly %}
+                                     <div class="readonly">{{ field.contents }}</div>
+                                 {% else %}
+@@ -32,7 +31,6 @@
+                         </div>
+                     {% endif %}
+                 </div>
+-                {% if field.is_fieldset %}</fieldset>{% endif %}
+             {% endfor %}
+             {% if not line.fields|length == 1 %}</div>{% endif %}
+         </div>
+diff --git a/django/contrib/admin/templates/admin/widgets/split_datetime.html b/django/contrib/admin/templates/admin/widgets/split_datetime.html
+index ac73fa361f..7fc7bf6833 100644
+--- a/django/contrib/admin/templates/admin/widgets/split_datetime.html
++++ b/django/contrib/admin/templates/admin/widgets/split_datetime.html
+@@ -1,4 +1,4 @@
+ <p class="datetime">
+-  <label {% if widget.attrs.id %}for="{{ widget.subwidgets.0.attrs.id }}"{% endif %}>{{ date_label }}</label> {% with widget=widget.subwidgets.0 %}{% include widget.template_name %}{% endwith %}<br>
+-  <label {% if widget.attrs.id %}for="{{ widget.subwidgets.1.attrs.id }}"{% endif %}>{{ time_label }}</label> {% with widget=widget.subwidgets.1 %}{% include widget.template_name %}{% endwith %}
++  {{ date_label }} {% with widget=widget.subwidgets.0 %}{% include widget.template_name %}{% endwith %}<br>
++  {{ time_label }} {% with widget=widget.subwidgets.1 %}{% include widget.template_name %}{% endwith %}
+ </p>
+diff --git a/django/contrib/admin/widgets.py b/django/contrib/admin/widgets.py
+index 124f3307af..a601fc2667 100644
+--- a/django/contrib/admin/widgets.py
++++ b/django/contrib/admin/widgets.py
+@@ -49,16 +49,7 @@ class FilteredSelectMultiple(forms.SelectMultiple):
+         return context
+ 
+ 
+-class DateTimeWidgetContextMixin:
+-    def get_context(self, name, value, attrs):
+-        context = super().get_context(name, value, attrs)
+-        context["widget"]["attrs"][
+-            "aria-describedby"
+-        ] = f"id_{name}_timezone_warning_helptext"
+-        return context
+-
+-
+-class BaseAdminDateWidget(DateTimeWidgetContextMixin, forms.DateInput):
++class BaseAdminDateWidget(forms.DateInput):
+     class Media:
+         js = [
+             "admin/js/calendar.js",
+@@ -74,7 +65,7 @@ class AdminDateWidget(BaseAdminDateWidget):
+     template_name = "admin/widgets/date.html"
+ 
+ 
+-class BaseAdminTimeWidget(DateTimeWidgetContextMixin, forms.TimeInput):
++class BaseAdminTimeWidget(forms.TimeInput):
+     class Media:
+         js = [
+             "admin/js/calendar.js",
+@@ -107,13 +98,8 @@ class AdminSplitDateTime(forms.SplitDateTimeWidget):
+         context = super().get_context(name, value, attrs)
+         context["date_label"] = _("Date:")
+         context["time_label"] = _("Time:")
+-        for widget in context["widget"]["subwidgets"]:
+-            widget["attrs"]["aria-describedby"] = f"id_{name}_timezone_warning_helptext"
+         return context
+ 
+-    def id_for_label(self, id_):
+-        return id_
+-
+ 
+ class AdminRadioSelect(forms.RadioSelect):
+     template_name = "admin/widgets/radio.html"
+@@ -296,7 +282,6 @@ class RelatedFieldWidgetWrapper(forms.Widget):
+         self.can_view_related = not multiple and can_view_related
+         # To check if the related object is registered with this AdminSite.
+         self.admin_site = admin_site
+-        self.use_fieldset = True
+ 
+     def __deepcopy__(self, memo):
+         obj = copy.copy(self)
+diff --git a/django/contrib/auth/__init__.py b/django/contrib/auth/__init__.py
+index c738a2b07a..b8011c832f 100644
+--- a/django/contrib/auth/__init__.py
++++ b/django/contrib/auth/__init__.py
+@@ -408,5 +408,5 @@ def update_session_auth_hash(request, user):
+ async def aupdate_session_auth_hash(request, user):
+     """See update_session_auth_hash()."""
+     await request.session.acycle_key()
+-    if hasattr(user, "get_session_auth_hash") and await request.auser() == user:
++    if hasattr(user, "get_session_auth_hash") and request.user == user:
+         await request.session.aset(HASH_SESSION_KEY, user.get_session_auth_hash())
+diff --git a/django/contrib/auth/apps.py b/django/contrib/auth/apps.py
+index eeba5b7e13..ad6f816809 100644
+--- a/django/contrib/auth/apps.py
++++ b/django/contrib/auth/apps.py
+@@ -1,12 +1,12 @@
+ from django.apps import AppConfig
+ from django.core import checks
+ from django.db.models.query_utils import DeferredAttribute
+-from django.db.models.signals import post_migrate, pre_migrate
++from django.db.models.signals import post_migrate
+ from django.utils.translation import gettext_lazy as _
+ 
+ from . import get_user_model
+ from .checks import check_middleware, check_models_permissions, check_user_model
+-from .management import create_permissions, rename_permissions
++from .management import create_permissions
+ from .signals import user_logged_in
+ 
+ 
+@@ -20,11 +20,6 @@ class AuthConfig(AppConfig):
+             create_permissions,
+             dispatch_uid="django.contrib.auth.management.create_permissions",
+         )
+-        pre_migrate.connect(
+-            rename_permissions,
+-            dispatch_uid="django.contrib.auth.management.rename_permissions",
+-        )
+-
+         last_login_field = getattr(get_user_model(), "last_login", None)
+         # Register the handler only if UserModel.last_login is a field.
+         if isinstance(last_login_field, DeferredAttribute):
+diff --git a/django/contrib/auth/management/__init__.py b/django/contrib/auth/management/__init__.py
+index 40ada52e29..e816357b2b 100644
+--- a/django/contrib/auth/management/__init__.py
++++ b/django/contrib/auth/management/__init__.py
+@@ -9,9 +9,7 @@ from django.apps import apps as global_apps
+ from django.contrib.auth import get_permission_codename
+ from django.contrib.contenttypes.management import create_contenttypes
+ from django.core import exceptions
+-from django.db import DEFAULT_DB_ALIAS, migrations, router, transaction
+-from django.db.utils import IntegrityError
+-from django.utils.text import camel_case_to_spaces
++from django.db import DEFAULT_DB_ALIAS, router
+ 
+ 
+ def _get_all_permissions(opts):
+@@ -110,84 +108,6 @@ def create_permissions(
+             print("Adding permission '%s'" % perm)
+ 
+ 
+-class RenamePermission(migrations.RunPython):
+-    def __init__(self, app_label, old_model, new_model):
+-        self.app_label = app_label
+-        self.old_model = old_model
+-        self.new_model = new_model
+-        super(RenamePermission, self).__init__(
+-            self.rename_forward, self.rename_backward
+-        )
+-
+-    def _rename(self, apps, schema_editor, old_model, new_model):
+-        ContentType = apps.get_model("contenttypes", "ContentType")
+-        # Use the live Permission model instead of the frozen one, since frozen
+-        # models do not retain foreign key constraints.
+-        from django.contrib.auth.models import Permission
+-
+-        db = schema_editor.connection.alias
+-        ctypes = ContentType.objects.filter(
+-            app_label=self.app_label, model__icontains=old_model.lower()
+-        )
+-        for permission in Permission.objects.filter(
+-            content_type_id__in=ctypes.values("id")
+-        ):
+-            prefix = permission.codename.split("_")[0]
+-            default_verbose_name = camel_case_to_spaces(new_model)
+-
+-            new_codename = f"{prefix}_{new_model.lower()}"
+-            new_name = f"Can {prefix} {default_verbose_name}"
+-
+-            if permission.codename != new_codename or permission.name != new_name:
+-                permission.codename = new_codename
+-                permission.name = new_name
+-                try:
+-                    with transaction.atomic(using=db):
+-                        permission.save(update_fields={"name", "codename"})
+-                except IntegrityError:
+-                    pass
+-
+-    def rename_forward(self, apps, schema_editor):
+-        self._rename(apps, schema_editor, self.old_model, self.new_model)
+-
+-    def rename_backward(self, apps, schema_editor):
+-        self._rename(apps, schema_editor, self.new_model, self.old_model)
+-
+-
+-def rename_permissions(
+-    plan,
+-    verbosity=2,
+-    interactive=True,
+-    using=DEFAULT_DB_ALIAS,
+-    apps=global_apps,
+-    **kwargs,
+-):
+-    """
+-    Insert a `RenamePermissionType` operation after every planned `RenameModel`
+-    operation.
+-    """
+-    try:
+-        Permission = apps.get_model("auth", "Permission")
+-    except LookupError:
+-        return
+-    else:
+-        if not router.allow_migrate_model(using, Permission):
+-            return
+-
+-    for migration, backward in plan:
+-        inserts = []
+-        for index, operation in enumerate(migration.operations):
+-            if isinstance(operation, migrations.RenameModel):
+-                operation = RenamePermission(
+-                    migration.app_label,
+-                    operation.old_name,
+-                    operation.new_name,
+-                )
+-                inserts.append((index + 1, operation))
+-        for inserted, (index, operation) in enumerate(inserts):
+-            migration.operations.insert(inserted + index, operation)
+-
+-
+ def get_system_username():
+     """
+     Return the current system user's username, or an empty string if the
+diff --git a/django/forms/widgets.py b/django/forms/widgets.py
+index b77e57abce..5a25b66e9a 100644
+--- a/django/forms/widgets.py
++++ b/django/forms/widgets.py
+@@ -530,7 +530,6 @@ class ClearableFileInput(FileInput):
+     input_text = _("Change")
+     template_name = "django/forms/widgets/clearable_file_input.html"
+     checked = False
+-    use_fieldset = True
+ 
+     def clear_checkbox_name(self, name):
+         """
+diff --git a/django/middleware/cache.py b/django/middleware/cache.py
+index 10fff365af..8c42a52b4a 100644
+--- a/django/middleware/cache.py
++++ b/django/middleware/cache.py
+@@ -100,8 +100,17 @@ class UpdateCacheMiddleware(MiddlewareMixin):
+         ):
+             return response
+ 
+-        # Don't cache a response with 'Cache-Control: private'
+-        if "private" in response.get("Cache-Control", ()):
++        # Don't cache responses when the Cache-Control header is set to
++        # private, no-cache, or no-store.
++        cache_control = response.get("Cache-Control", ())
++        if any(
++            directive in cache_control
++            for directive in (
++                "private",
++                "no-cache",
++                "no-store",
++            )
++        ):
+             return response
+ 
+         # Page timeout takes precedence over the "max-age" and the default
+diff --git a/docs/intro/_images/admin05t.png b/docs/intro/_images/admin05t.png
+index de66ee7746..0007fae910 100644
+Binary files a/docs/intro/_images/admin05t.png and b/docs/intro/_images/admin05t.png differ
+diff --git a/docs/intro/_images/admin07.png b/docs/intro/_images/admin07.png
+index b591e82217..d13b0e9ef8 100644
+Binary files a/docs/intro/_images/admin07.png and b/docs/intro/_images/admin07.png differ
+diff --git a/docs/intro/_images/admin08t.png b/docs/intro/_images/admin08t.png
+index b77fdc03c6..824bf562e2 100644
+Binary files a/docs/intro/_images/admin08t.png and b/docs/intro/_images/admin08t.png differ
+diff --git a/docs/ref/clickjacking.txt b/docs/ref/clickjacking.txt
+index 0c8dc0339d..12c7afc8c4 100644
+--- a/docs/ref/clickjacking.txt
++++ b/docs/ref/clickjacking.txt
+@@ -15,7 +15,7 @@ have loaded in a hidden frame or iframe.
+ An example of clickjacking
+ ==========================
+ 
+-Suppose an online store has a page where a logged-in user can click "Buy Now" to
++Suppose an online store has a page where a logged in user can click "Buy Now" to
+ purchase an item. A user has chosen to stay logged into the store all the time
+ for convenience. An attacker site might create an "I Like Ponies" button on one
+ of their own pages, and load the store's page in a transparent iframe such that
+diff --git a/docs/ref/contrib/gis/forms-api.txt b/docs/ref/contrib/gis/forms-api.txt
+index 472132cfbc..c05cef65d0 100644
+--- a/docs/ref/contrib/gis/forms-api.txt
++++ b/docs/ref/contrib/gis/forms-api.txt
+@@ -157,7 +157,7 @@ Widget classes
+ 
+     .. attribute:: base_layer
+ 
+-        .. versionadded:: 6.0
++       .. versionadded:: 6.0
+ 
+         ``nasaWorldview``
+ 
+diff --git a/docs/releases/5.0.txt b/docs/releases/5.0.txt
+index de6d67284a..1cc5695d5a 100644
+--- a/docs/releases/5.0.txt
++++ b/docs/releases/5.0.txt
+@@ -628,8 +628,8 @@ Miscellaneous
+ 
+ * ``FORMS_URLFIELD_ASSUME_HTTPS`` transitional setting is deprecated.
+ 
+-* Support for calling ``format_html()`` without passing args or kwargs is
+-  deprecated.
++* Support for calling ``format_html()`` without passing args or kwargs will be
++  removed.
+ 
+ * Support for ``cx_Oracle`` is deprecated in favor of `oracledb`_ 1.3.2+ Python
+   driver.
+diff --git a/docs/topics/cache.txt b/docs/topics/cache.txt
+index dbfa2c8c1e..3f8c00d160 100644
+--- a/docs/topics/cache.txt
++++ b/docs/topics/cache.txt
+@@ -783,7 +783,7 @@ uniquely identify the cache fragment:
+ 
+     {% load cache %}
+     {% cache 500 sidebar request.user.username %}
+-        .. sidebar for logged-in user ..
++        .. sidebar for logged in user ..
+     {% endcache %}
+ 
+ If :setting:`USE_I18N` is set to ``True`` the per-site middleware cache will
+diff --git a/docs/topics/security.txt b/docs/topics/security.txt
+index 272206da54..1044e64e7e 100644
+--- a/docs/topics/security.txt
++++ b/docs/topics/security.txt
+@@ -75,7 +75,7 @@ control.
+ 
+ :ref:`CSRF protection works <how-csrf-works>` by checking for a secret in each
+ POST request. This ensures that a malicious user cannot "replay" a form POST to
+-your website and have another logged-in user unwittingly submit that form. The
++your website and have another logged in user unwittingly submit that form. The
+ malicious user would have to know the secret, which is user specific (using a
+ cookie).
+ 
+diff --git a/js_tests/admin/DateTimeShortcuts.test.js b/js_tests/admin/DateTimeShortcuts.test.js
+index 6cb534610c..9a8cb8d311 100644
+--- a/js_tests/admin/DateTimeShortcuts.test.js
++++ b/js_tests/admin/DateTimeShortcuts.test.js
+@@ -30,30 +30,13 @@ QUnit.test('custom time shortcuts', function(assert) {
+     assert.equal($('.clockbox').find('a').first().text(), '3 a.m.');
+ });
+ 
+-QUnit.test('time zone offset warning - single field', function(assert) {
++QUnit.test('time zone offset warning', function(assert) {
+     const $ = django.jQuery;
+     const savedOffset = $('body').attr('data-admin-utc-offset');
+-    // Single date or time field.
+-    const timeField = $('<input id="id_updated_at" type="text" name="updated_at" class="vTimeField">');
++    const timeField = $('<input type="text" name="time_test" class="vTimeField">');
+     $('#qunit-fixture').append(timeField);
+     $('body').attr('data-admin-utc-offset', new Date().getTimezoneOffset() * -60 + 3600);
+     DateTimeShortcuts.init();
+     $('body').attr('data-admin-utc-offset', savedOffset);
+     assert.equal($('.timezonewarning').text(), 'Note: You are 1 hour behind server time.');
+-    assert.equal($('.timezonewarning').attr("id"), "id_updated_at_timezone_warning_helptext");
+-});
+-
+-QUnit.test('time zone offset warning - date and time field', function(assert) {
+-    const $ = django.jQuery;
+-    const savedOffset = $('body').attr('data-admin-utc-offset');
+-    // DateTimeField with fieldset containing date and time inputs.
+-    const dateTimeField = '<p class="datetime">' +
+-    '<input id="id_updated_at_0" type="text" name="updated_at_0" class="vDateField">' +
+-    '<input id="id_updated_at_1" type="text" name="updated_at_1" class="vTimeField">' +
+-    '</p>';
+-    $('#qunit-fixture').append($(dateTimeField));
+-    $('body').attr('data-admin-utc-offset', new Date().getTimezoneOffset() * -60 + 3600);
+-    DateTimeShortcuts.init();
+-    $('body').attr('data-admin-utc-offset', savedOffset);
+-    assert.equal($('.timezonewarning').attr("id"), "id_updated_at_timezone_warning_helptext");
+ });
+diff --git a/js_tests/admin/SelectFilter2.test.js b/js_tests/admin/SelectFilter2.test.js
+index 533c24811c..1fd46bd0ce 100644
+--- a/js_tests/admin/SelectFilter2.test.js
++++ b/js_tests/admin/SelectFilter2.test.js
+@@ -13,9 +13,7 @@ QUnit.test('init', function(assert) {
+     assert.equal($('#test').children().first().prop("tagName"), "DIV");
+     assert.equal($('#test').children().first().attr("class"), "selector");
+     assert.equal($('.selector-available label').text().trim(), "Available things");
+-    assert.equal($('.selector-available label').attr("id"), "id_from_label");
+     assert.equal($('.selector-chosen label').text().trim(), "Chosen things");
+-    assert.equal($('.selector-chosen label').attr("id"), "id_to_label");
+     assert.equal($('.selector-chosen select')[0].getAttribute('multiple'), '');
+     assert.equal($('.selector-chooseall').text(), "Choose all things");
+     assert.equal($('.selector-chooseall').prop("tagName"), "BUTTON");
+@@ -25,12 +23,10 @@ QUnit.test('init', function(assert) {
+     assert.equal($('.selector-remove').prop("tagName"), "BUTTON");
+     assert.equal($('.selector-clearall').text(), "Remove all things");
+     assert.equal($('.selector-clearall').prop("tagName"), "BUTTON");
+-    assert.equal($('.selector-available .filtered').attr("aria-labelledby"), "id_from_label");
+-    assert.equal($('.selector-available .filtered').attr("aria-describedby"), "id_helptext id_choose_helptext");
++    assert.equal($('.selector-available .filtered').attr("aria-labelledby"), "id_from_title");
+     assert.equal($('.selector-available .selector-available-title label').text(), "Available things ");
+     assert.equal($('.selector-available .selector-available-title .helptext').text(), 'Choose things by selecting them and then select the "Choose" arrow button.');
+-    assert.equal($('.selector-chosen .filtered').attr("aria-labelledby"), "id_to_label");
+-    assert.equal($('.selector-chosen .filtered').attr("aria-describedby"), "id_helptext id_remove_helptext");
++    assert.equal($('.selector-chosen .filtered').attr("aria-labelledby"), "id_to_title");
+     assert.equal($('.selector-chosen .selector-chosen-title label').text(), "Chosen things ");
+     assert.equal($('.selector-chosen .selector-chosen-title .helptext').text(), 'Remove things by selecting them and then select the "Remove" arrow button.');
+     assert.equal($('.selector-filter label .help-tooltip')[0].getAttribute("aria-label"), "Type into this box to filter down the list of available things.");
+diff --git a/tests/admin_views/admin.py b/tests/admin_views/admin.py
+index 69570a8062..b6d009b388 100644
+--- a/tests/admin_views/admin.py
++++ b/tests/admin_views/admin.py
+@@ -47,7 +47,6 @@ from .models import (
+     Color2,
+     ComplexSortedPerson,
+     Country,
+-    Course,
+     CoverLetter,
+     CustomArticle,
+     CyclicOne,
+@@ -1191,10 +1190,6 @@ class CamelCaseAdmin(admin.ModelAdmin):
+     filter_horizontal = ["m2m"]
+ 
+ 
+-class CourseAdmin(admin.ModelAdmin):
+-    radio_fields = {"difficulty": admin.VERTICAL}
+-
+-
+ site = admin.AdminSite(name="admin")
+ site.site_url = "/my-site-url/"
+ site.register(Article, ArticleAdmin)
+@@ -1285,7 +1280,6 @@ site.register(ChapterXtra1, ChapterXtra1Admin)
+ site.register(Pizza, PizzaAdmin)
+ site.register(ReadOnlyPizza, ReadOnlyPizzaAdmin)
+ site.register(ReadablePizza)
+-site.register(Course, CourseAdmin)
+ site.register(Topping, ToppingAdmin)
+ site.register(Album, AlbumAdmin)
+ site.register(Song)
+diff --git a/tests/admin_views/models.py b/tests/admin_views/models.py
+index 4e2d13efa8..8f102dece3 100644
+--- a/tests/admin_views/models.py
++++ b/tests/admin_views/models.py
+@@ -623,22 +623,6 @@ class CyclicTwo(models.Model):
+         return self.name
+ 
+ 
+-class Course(models.Model):
+-    DIFFICULTY_CHOICES = [
+-        ("beginner", "Beginner Class"),
+-        ("intermediate", "Intermediate Class"),
+-        ("advanced", "Advanced Class"),
+-    ]
+-
+-    title = models.CharField(max_length=100)
+-    materials = models.FileField(upload_to="test_upload")
+-    difficulty = models.CharField(
+-        max_length=20, choices=DIFFICULTY_CHOICES, null=True, blank=True
+-    )
+-    categories = models.ManyToManyField(Category, blank=True)
+-    start_datetime = models.DateTimeField(null=True, blank=True)
+-
+-
+ class Topping(models.Model):
+     name = models.CharField(max_length=20)
+ 
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index db638c1ea8..26fdacfa00 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -70,7 +70,6 @@ from .models import (
+     Color,
+     ComplexSortedPerson,
+     Country,
+-    Course,
+     CoverLetter,
+     CustomArticle,
+     CyclicOne,
+@@ -6909,30 +6908,6 @@ class SeleniumTests(AdminSeleniumTestCase):
+         name_input_value = name_input.get_attribute("value")
+         self.assertEqual(name_input_value, "Test section 1")
+ 
+-    def test_use_fieldset_fields_render(self):
+-        from selenium.webdriver.common.by import By
+-
+-        self.admin_login(
+-            username="super", password="secret", login_url=reverse("admin:index")
+-        )
+-        course = Course.objects.create(
+-            title="Django Class", materials="django_documents"
+-        )
+-        expected_legend_tags_text = [
+-            "Materials:",
+-            "Difficulty:",
+-            "Categories:",
+-            "Start datetime:",
+-        ]
+-        url = reverse("admin:admin_views_course_change", args=(course.pk,))
+-        self.selenium.get(self.live_server_url + url)
+-        fieldsets = self.selenium.find_elements(
+-            By.CSS_SELECTOR, "fieldset.aligned fieldset"
+-        )
+-        for index, fieldset in enumerate(fieldsets):
+-            legend = fieldset.find_element(By.TAG_NAME, "legend")
+-            self.assertEqual(legend.text, expected_legend_tags_text[index])
+-
+     @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
+     @override_settings(MESSAGE_LEVEL=10)
+     def test_messages(self):
+diff --git a/tests/admin_widgets/tests.py b/tests/admin_widgets/tests.py
+index 9a5c846bdd..c47e0e3ec1 100644
+--- a/tests/admin_widgets/tests.py
++++ b/tests/admin_widgets/tests.py
+@@ -399,8 +399,7 @@ class AdminDateWidgetTest(SimpleTestCase):
+         self.assertHTMLEqual(
+             w.render("test", datetime(2007, 12, 1, 9, 30)),
+             '<p class="date">'
+-            '<input aria-describedby="id_test_timezone_warning_helptext" '
+-            'value="2007-12-01" type="text" class="vDateField" name="test" '
++            '<input value="2007-12-01" type="text" class="vDateField" name="test" '
+             'size="10"></p>',
+         )
+         # pass attrs to widget
+@@ -408,8 +407,7 @@ class AdminDateWidgetTest(SimpleTestCase):
+         self.assertHTMLEqual(
+             w.render("test", datetime(2007, 12, 1, 9, 30)),
+             '<p class="date">'
+-            '<input aria-describedby="id_test_timezone_warning_helptext" '
+-            'value="2007-12-01" type="text" class="myDateField" name="test" '
++            '<input value="2007-12-01" type="text" class="myDateField" name="test" '
+             'size="20"></p>',
+         )
+ 
+@@ -420,8 +418,7 @@ class AdminTimeWidgetTest(SimpleTestCase):
+         self.assertHTMLEqual(
+             w.render("test", datetime(2007, 12, 1, 9, 30)),
+             '<p class="time">'
+-            '<input aria-describedby="id_test_timezone_warning_helptext" '
+-            'value="09:30:00" type="text" class="vTimeField" name="test" '
++            '<input value="09:30:00" type="text" class="vTimeField" name="test" '
+             'size="8"></p>',
+         )
+         # pass attrs to widget
+@@ -429,8 +426,7 @@ class AdminTimeWidgetTest(SimpleTestCase):
+         self.assertHTMLEqual(
+             w.render("test", datetime(2007, 12, 1, 9, 30)),
+             '<p class="time">'
+-            '<input aria-describedby="id_test_timezone_warning_helptext" '
+-            'value="09:30:00" type="text" class="myTimeField" name="test" '
++            '<input value="09:30:00" type="text" class="myTimeField" name="test" '
+             'size="20"></p>',
+         )
+ 
+@@ -439,16 +435,12 @@ class AdminSplitDateTimeWidgetTest(SimpleTestCase):
+     def test_render(self):
+         w = widgets.AdminSplitDateTime()
+         self.assertHTMLEqual(
+-            w.render("test", datetime(2007, 12, 1, 9, 30), attrs={"id": "id_test"}),
++            w.render("test", datetime(2007, 12, 1, 9, 30)),
+             '<p class="datetime">'
+-            '<label for="id_test_0">Date:</label> '
+-            '<input aria-describedby="id_test_timezone_warning_helptext" '
+-            'value="2007-12-01" type="text" class="vDateField" '
+-            'name="test_0" size="10" id="id_test_0"><br>'
+-            '<label for="id_test_1">Time:</label> '
+-            '<input aria-describedby="id_test_timezone_warning_helptext" '
+-            'value="09:30:00" type="text" class="vTimeField" '
+-            'name="test_1" size="8" id="id_test_1"></p>',
++            'Date: <input value="2007-12-01" type="text" class="vDateField" '
++            'name="test_0" size="10"><br>'
++            'Time: <input value="09:30:00" type="text" class="vTimeField" '
++            'name="test_1" size="8"></p>',
+         )
+ 
+     def test_localization(self):
+@@ -457,16 +449,12 @@ class AdminSplitDateTimeWidgetTest(SimpleTestCase):
+         with translation.override("de-at"):
+             w.is_localized = True
+             self.assertHTMLEqual(
+-                w.render("test", datetime(2007, 12, 1, 9, 30), attrs={"id": "id_test"}),
++                w.render("test", datetime(2007, 12, 1, 9, 30)),
+                 '<p class="datetime">'
+-                '<label for="id_test_0">Datum:</label> '
+-                '<input aria-describedby="id_test_timezone_warning_helptext" '
+-                'value="01.12.2007" type="text" '
+-                'class="vDateField" name="test_0" size="10" id="id_test_0"><br>'
+-                '<label for="id_test_1">Zeit:</label> '
+-                '<input aria-describedby="id_test_timezone_warning_helptext" '
+-                'value="09:30:00" type="text" class="vTimeField" '
+-                'name="test_1" size="8" id="id_test_1"></p>',
++                'Datum: <input value="01.12.2007" type="text" '
++                'class="vDateField" name="test_0"size="10"><br>'
++                'Zeit: <input value="09:30:00" type="text" class="vTimeField" '
++                'name="test_1" size="8"></p>',
+             )
+ 
+ 
+diff --git a/tests/async/test_async_auth.py b/tests/async/test_async_auth.py
+index 94c5f2ddb4..3d5a6b678d 100644
+--- a/tests/async/test_async_auth.py
++++ b/tests/async/test_async_auth.py
+@@ -143,11 +143,7 @@ class AsyncAuthTest(TestCase):
+         await self.client.alogin(username="testuser", password="testpw")
+         request = HttpRequest()
+         request.session = await self.client.asession()
+-
+-        async def auser():
+-            return self.test_user
+-
+-        request.auser = auser
++        request.user = self.test_user
+         await aupdate_session_auth_hash(request, self.test_user)
+         user = await aget_user(request)
+         self.assertIsInstance(user, User)
+diff --git a/tests/auth_tests/operations_migrations/0001_initial.py b/tests/auth_tests/operations_migrations/0001_initial.py
+deleted file mode 100644
+index 49a475653c..0000000000
+--- a/tests/auth_tests/operations_migrations/0001_initial.py
++++ /dev/null
+@@ -1,14 +0,0 @@
+-from django.db import migrations, models
+-
+-
+-class Migration(migrations.Migration):
+-    initial = True
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="OldModel",
+-            fields=[
+-                ("id", models.AutoField(primary_key=True)),
+-            ],
+-        ),
+-    ]
+diff --git a/tests/auth_tests/operations_migrations/0002_rename_oldmodel_to_newmodel.py b/tests/auth_tests/operations_migrations/0002_rename_oldmodel_to_newmodel.py
+deleted file mode 100644
+index a23761e8fd..0000000000
+--- a/tests/auth_tests/operations_migrations/0002_rename_oldmodel_to_newmodel.py
++++ /dev/null
+@@ -1,14 +0,0 @@
+-from django.db import migrations
+-
+-
+-class Migration(migrations.Migration):
+-    dependencies = [
+-        ("auth_tests", "0001_initial"),
+-    ]
+-
+-    operations = [
+-        migrations.RenameModel(
+-            old_name="OldModel",
+-            new_name="NewModel",
+-        ),
+-    ]
+diff --git a/tests/auth_tests/operations_migrations/__init__.py b/tests/auth_tests/operations_migrations/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/auth_tests/test_management.py b/tests/auth_tests/test_management.py
+index 7e8d01cbce..0701ac2d68 100644
+--- a/tests/auth_tests/test_management.py
++++ b/tests/auth_tests/test_management.py
+@@ -7,21 +7,15 @@ from io import StringIO
+ from unittest import mock
+ 
+ from django.apps import apps
+-from django.conf import settings
+ from django.contrib.auth import get_permission_codename, management
+-from django.contrib.auth.management import (
+-    RenamePermission,
+-    create_permissions,
+-    get_default_username,
+-)
++from django.contrib.auth.management import create_permissions, get_default_username
+ from django.contrib.auth.management.commands import changepassword, createsuperuser
+ from django.contrib.auth.models import Group, Permission, User
+ from django.contrib.contenttypes.models import ContentType
+ from django.core.management import call_command
+ from django.core.management.base import CommandError
+-from django.db import migrations, models
++from django.db import migrations
+ from django.test import TestCase, override_settings
+-from django.test.testcases import TransactionTestCase
+ from django.utils.translation import gettext_lazy as _
+ 
+ from .models import (
+@@ -1534,174 +1528,6 @@ class CreatePermissionsTests(TestCase):
+         )
+ 
+ 
+-@override_settings(
+-    MIGRATION_MODULES=dict(
+-        settings.MIGRATION_MODULES,
+-        auth_tests="auth_tests.operations_migrations",
+-    ),
+-)
+-class PermissionRenameOperationsTests(TransactionTestCase):
+-    available_apps = [
+-        "django.contrib.contenttypes",
+-        "django.contrib.auth",
+-        "auth_tests",
+-    ]
+-
+-    def setUp(self):
+-        app_config = apps.get_app_config("auth_tests")
+-        models.signals.post_migrate.connect(
+-            self.assertOperationsInjected, sender=app_config
+-        )
+-        self.addCleanup(
+-            models.signals.post_migrate.disconnect,
+-            self.assertOperationsInjected,
+-            sender=app_config,
+-        )
+-
+-    def assertOperationsInjected(self, plan, **kwargs):
+-        for migration, _backward in plan:
+-            operations = iter(migration.operations)
+-            for operation in operations:
+-                if isinstance(operation, migrations.RenameModel):
+-                    next_operation = next(operations)
+-                    self.assertIsInstance(next_operation, RenamePermission)
+-                    self.assertEqual(next_operation.app_label, migration.app_label)
+-                    self.assertEqual(next_operation.old_model, operation.old_name)
+-                    self.assertEqual(next_operation.new_model, operation.new_name)
+-
+-    def test_permission_rename(self):
+-        ct = ContentType.objects.create(app_label="auth_tests", model="oldmodel")
+-        actions = ["add", "change", "delete", "view"]
+-        for action in actions:
+-            Permission.objects.create(
+-                codename=f"{action}_oldmodel",
+-                name=f"Can {action} old model",
+-                content_type=ct,
+-            )
+-
+-        call_command("migrate", "auth_tests", verbosity=0)
+-        for action in actions:
+-            self.assertFalse(
+-                Permission.objects.filter(codename=f"{action}_oldmodel").exists()
+-            )
+-            self.assertTrue(
+-                Permission.objects.filter(codename=f"{action}_newmodel").exists()
+-            )
+-
+-        call_command(
+-            "migrate",
+-            "auth_tests",
+-            "zero",
+-            database="default",
+-            interactive=False,
+-            verbosity=0,
+-        )
+-
+-        for action in actions:
+-            self.assertTrue(
+-                Permission.objects.filter(codename=f"{action}_oldmodel").exists()
+-            )
+-            self.assertFalse(
+-                Permission.objects.filter(codename=f"{action}_newmodel").exists()
+-            )
+-
+-    @mock.patch(
+-        "django.db.router.allow_migrate_model",
+-        return_value=False,
+-    )
+-    def test_rename_skipped_if_router_disallows(self, _):
+-        ct = ContentType.objects.create(app_label="auth_tests", model="oldmodel")
+-        Permission.objects.create(
+-            codename="change_oldmodel",
+-            name="Can change old model",
+-            content_type=ct,
+-        )
+-        # The rename operation should not be there when disallowed by router.
+-        app_config = apps.get_app_config("auth_tests")
+-        models.signals.post_migrate.disconnect(
+-            self.assertOperationsInjected, sender=app_config
+-        )
+-
+-        call_command(
+-            "migrate",
+-            "auth_tests",
+-            database="default",
+-            interactive=False,
+-            verbosity=0,
+-        )
+-        self.assertTrue(Permission.objects.filter(codename="change_oldmodel").exists())
+-        self.assertFalse(Permission.objects.filter(codename="change_newmodel").exists())
+-
+-        call_command(
+-            "migrate",
+-            "auth_tests",
+-            "zero",
+-            database="default",
+-            interactive=False,
+-            verbosity=0,
+-        )
+-
+-    def test_rename_backward_does_nothing_if_no_permissions(self):
+-        Permission.objects.filter(content_type__app_label="auth_tests").delete()
+-
+-        call_command(
+-            "migrate",
+-            "auth_tests",
+-            "zero",
+-            database="default",
+-            interactive=False,
+-            verbosity=0,
+-        )
+-        self.assertFalse(
+-            Permission.objects.filter(
+-                codename__in=["change_oldmodel", "change_newmodel"]
+-            ).exists()
+-        )
+-
+-    def test_rename_permission_conflict(self):
+-        ct = ContentType.objects.create(app_label="auth_tests", model="oldmodel")
+-        Permission.objects.create(
+-            codename="change_newmodel",
+-            name="Can change new model",
+-            content_type=ct,
+-        )
+-        Permission.objects.create(
+-            codename="change_oldmodel",
+-            name="Can change old model",
+-            content_type=ct,
+-        )
+-
+-        call_command(
+-            "migrate",
+-            "auth_tests",
+-            database="default",
+-            interactive=False,
+-            verbosity=0,
+-        )
+-        self.assertTrue(
+-            Permission.objects.filter(
+-                codename="change_oldmodel",
+-                name="Can change old model",
+-            ).exists()
+-        )
+-        self.assertEqual(
+-            Permission.objects.filter(
+-                codename="change_newmodel",
+-                name="Can change new model",
+-            ).count(),
+-            1,
+-        )
+-
+-        call_command(
+-            "migrate",
+-            "auth_tests",
+-            "zero",
+-            database="default",
+-            interactive=False,
+-            verbosity=0,
+-        )
+-
+-
+ class DefaultDBRouter:
+     """Route all writes to default."""
+ 
+diff --git a/tests/auth_tests/test_views.py b/tests/auth_tests/test_views.py
+index 23dc858ddd..0a4f7d28c8 100644
+--- a/tests/auth_tests/test_views.py
++++ b/tests/auth_tests/test_views.py
+@@ -1550,12 +1550,6 @@ class ChangelistTests(MessagesTestMixin, AuthViewsTestCase):
+         self.assertContains(
+             response, f"{self.admin.username}</a>\n&rsaquo; Change password"
+         )
+-        # Usable password field.
+-        self.assertContains(
+-            response,
+-            '<fieldset class="flex-container">'
+-            "<legend>Password-based authentication:</legend>",
+-        )
+         # Submit buttons
+         self.assertContains(response, '<input type="submit" name="set-password"')
+         self.assertContains(response, '<input type="submit" name="unset-password"')
+diff --git a/tests/cache/tests.py b/tests/cache/tests.py
+index 0b692194de..c4cf0a84e3 100644
+--- a/tests/cache/tests.py
++++ b/tests/cache/tests.py
+@@ -2731,16 +2731,21 @@ class CacheMiddlewareTest(SimpleTestCase):
+                 )
+             cache.clear()
+ 
+-    def test_cached_control_private_not_cached(self):
+-        """Responses with 'Cache-Control: private' are not cached."""
+-        view_with_private_cache = cache_page(3)(
+-            cache_control(private=True)(hello_world_view)
+-        )
+-        request = self.factory.get("/view/")
+-        response = view_with_private_cache(request, "1")
+-        self.assertEqual(response.content, b"Hello World 1")
+-        response = view_with_private_cache(request, "2")
+-        self.assertEqual(response.content, b"Hello World 2")
++    def test_cache_control_not_cached(self):
++        """
++        Responses with 'Cache-Control: private/no-cache/no-store' are
++        not cached.
++        """
++        for cc in ("private", "no-cache", "no-store"):
++            with self.subTest(cache_control=cc):
++                view_with_cache = cache_page(3)(
++                    cache_control(**{cc: True})(hello_world_view)
++                )
++                request = self.factory.get("/view/")
++                response = view_with_cache(request, "1")
++                self.assertEqual(response.content, b"Hello World 1")
++                response = view_with_cache(request, "2")
++                self.assertEqual(response.content, b"Hello World 2")
+ 
+     def test_sensitive_cookie_not_cached(self):
+         """
+diff --git a/tests/forms_tests/widget_tests/test_clearablefileinput.py b/tests/forms_tests/widget_tests/test_clearablefileinput.py
+index 8d3bff4b45..ae54cc4b5d 100644
+--- a/tests/forms_tests/widget_tests/test_clearablefileinput.py
++++ b/tests/forms_tests/widget_tests/test_clearablefileinput.py
+@@ -246,19 +246,18 @@ class ClearableFileInputTest(WidgetTest):
+             )
+ 
+         form = TestForm()
+-        self.assertIs(self.widget.use_fieldset, True)
++        self.assertIs(self.widget.use_fieldset, False)
+         self.assertHTMLEqual(
+-            '<div><fieldset><legend for="id_field">Field:</legend>'
+-            '<input id="id_field" name="field" type="file" required></fieldset></div>'
+-            '<div><fieldset><legend for="id_with_file">With file:</legend>Currently: '
++            '<div><label for="id_field">Field:</label>'
++            '<input id="id_field" name="field" type="file" required></div>'
++            '<div><label for="id_with_file">With file:</label>Currently: '
+             '<a href="something">something</a><br>Change:<input type="file" '
+-            'name="with_file" id="id_with_file"></fieldset></div>'
+-            '<div><fieldset><legend for="id_clearable_file">Clearable file:</legend>'
++            'name="with_file" id="id_with_file"></div>'
++            '<div><label for="id_clearable_file">Clearable file:</label>'
+             'Currently: <a href="something">something</a><input '
+             'type="checkbox" name="clearable_file-clear" id="clearable_file-clear_id">'
+             '<label for="clearable_file-clear_id">Clear</label><br>Change:'
+-            '<input type="file" name="clearable_file" id="id_clearable_file">'
+-            "</fieldset></div>",
++            '<input type="file" name="clearable_file" id="id_clearable_file"></div>',
+             form.render(),
+         )
+ 

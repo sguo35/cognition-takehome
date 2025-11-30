@@ -1,0 +1,714 @@
+diff --git a/django/contrib/postgres/aggregates/general.py b/django/contrib/postgres/aggregates/general.py
+index 153b0242e3..b2ecd18ffb 100644
+--- a/django/contrib/postgres/aggregates/general.py
++++ b/django/contrib/postgres/aggregates/general.py
+@@ -73,7 +73,7 @@ class StringAgg(_DeprecatedOrdering, _StringAgg):
+             warnings.warn(
+                 "delimiter: str will be resolved as a field reference instead "
+                 "of a string literal on Django 7.0. Pass "
+-                f"`delimiter=Value({delimiter!r})` to preserve the previous behaviour.",
++                f"`delimiter=Value({delimiter!r})` to preserve the previous behavior.",
+                 category=RemovedInDjango70Warning,
+                 stacklevel=2,
+             )
+diff --git a/django/db/migrations/migration.py b/django/db/migrations/migration.py
+index 3c7713c5ea..2041a28780 100644
+--- a/django/db/migrations/migration.py
++++ b/django/db/migrations/migration.py
+@@ -128,7 +128,7 @@ class Migration:
+                         self.app_label, schema_editor, old_state, project_state
+                     )
+             else:
+-                # Normal behaviour
++                # Normal behavior
+                 operation.database_forwards(
+                     self.app_label, schema_editor, old_state, project_state
+                 )
+@@ -189,7 +189,7 @@ class Migration:
+                         self.app_label, schema_editor, from_state, to_state
+                     )
+             else:
+-                # Normal behaviour
++                # Normal behavior
+                 operation.database_backwards(
+                     self.app_label, schema_editor, from_state, to_state
+                 )
+diff --git a/docs/howto/custom-model-fields.txt b/docs/howto/custom-model-fields.txt
+index 915c4e9c37..fefd8740e7 100644
+--- a/docs/howto/custom-model-fields.txt
++++ b/docs/howto/custom-model-fields.txt
+@@ -432,10 +432,10 @@ that is, when you retrieve data using QuerySet methods like ``get()``,
+ Some database column types accept parameters, such as ``CHAR(25)``, where the
+ parameter ``25`` represents the maximum column length. In cases like these,
+ it's more flexible if the parameter is specified in the model rather than being
+-hardcoded in the ``db_type()`` method. For example, it wouldn't make much sense
+-to have a ``CharMaxlength25Field``, shown here::
++hard-coded in the ``db_type()`` method. For example, it wouldn't make much
++sense to have a ``CharMaxlength25Field``, shown here::
+ 
+-    # This is a silly example of hardcoded parameters.
++    # This is a silly example of hard-coded parameters.
+     class CharMaxlength25Field(models.Field):
+         def db_type(self, connection):
+             return "char(25)"
+diff --git a/docs/howto/custom-template-tags.txt b/docs/howto/custom-template-tags.txt
+index e56ef54f02..b5577eef7b 100644
+--- a/docs/howto/custom-template-tags.txt
++++ b/docs/howto/custom-template-tags.txt
+@@ -837,12 +837,12 @@ The template system works in a two-step process: compiling and rendering. To
+ define a custom template tag, you specify how the compilation works and how
+ the rendering works.
+ 
+-When Django compiles a template, it splits the raw template text into *nodes*.
+-Each node is an instance of ``django.template.Node`` and has a ``render()``
+-method. A compiled template is a list of ``Node`` objects. When you call
+-``render()`` on a compiled template object, the template calls ``render()`` on
+-each ``Node`` in its node list, with the given context.  The results are all
+-concatenated together to form the output of the template.
++When Django compiles a template, it splits the raw template text into
++''nodes''. Each node is an instance of ``django.template.Node`` and has
++a ``render()`` method. A compiled template is a list of ``Node`` objects. When
++you call ``render()`` on a compiled template object, the template calls
++``render()`` on each ``Node`` in its node list, with the given context.  The
++results are all concatenated together to form the output of the template.
+ 
+ Thus, to define a custom template tag, you specify how the raw template tag is
+ converted into a ``Node`` (the compilation function), and what the node's
+@@ -904,9 +904,10 @@ Notes:
+   any syntax error.
+ 
+ * The ``TemplateSyntaxError`` exceptions use the ``tag_name`` variable.
+-  Don't hardcode the tag's name in your error messages, because that
++  Don't hard-code the tag's name in your error messages, because that
+   couples the tag's name to your function. ``token.contents.split()[0]``
+-  will *always* be the name of your tag -- even when the tag has no arguments.
++  will ''always'' be the name of your tag -- even when the tag has no
++  arguments.
+ 
+ * The function returns a ``CurrentTimeNode`` with everything the node needs
+   to know about this tag. In this case, it passes the argument --
+@@ -1222,7 +1223,7 @@ Here's how you'd use this new version of the tag:
+     with context in other blocks.
+ 
+ But, there's a problem with ``CurrentTimeNode2``: The variable name
+-``current_time`` is hardcoded. This means you'll need to make sure your
++``current_time`` is hard-coded. This means you'll need to make sure your
+ template doesn't use ``{{ current_time }}`` anywhere else, because the
+ ``{% current_time %}`` will blindly overwrite that variable's value. A cleaner
+ solution is to make the template tag specify the name of the output variable,
+@@ -1304,9 +1305,9 @@ Here's how a simplified ``{% comment %}`` tag might be implemented::
+     followed by ``parser.delete_first_token()``, thus avoiding the generation of a
+     node list.
+ 
+-``parser.parse()`` takes a tuple of names of block tags *to parse until*. It
++``parser.parse()`` takes a tuple of names of block tags ''to parse until''. It
+ returns an instance of ``django.template.NodeList``, which is a list of
+-all ``Node`` objects that the parser encountered *before* it encountered
++all ``Node`` objects that the parser encountered ''before'' it encountered
+ any of the tags named in the tuple.
+ 
+ In ``"nodelist = parser.parse(('endcomment',))"`` in the above example,
+diff --git a/docs/howto/initial-data.txt b/docs/howto/initial-data.txt
+index d0d94ffd12..a8c5a57726 100644
+--- a/docs/howto/initial-data.txt
++++ b/docs/howto/initial-data.txt
+@@ -2,7 +2,7 @@
+ How to provide initial data for models
+ ======================================
+ 
+-It's sometimes useful to prepopulate your database with hardcoded data when
++It's sometimes useful to prepopulate your database with hard-coded data when
+ you're first setting up an app. You can provide initial data with migrations or
+ fixtures.
+ 
+diff --git a/docs/howto/outputting-csv.txt b/docs/howto/outputting-csv.txt
+index 6f2eedf3ba..8e4bd8108c 100644
+--- a/docs/howto/outputting-csv.txt
++++ b/docs/howto/outputting-csv.txt
+@@ -121,7 +121,7 @@ Here's an example, which generates the same CSV file as above::
+             headers={"Content-Disposition": 'attachment; filename="somefilename.csv"'},
+         )
+ 
+-        # The data is hardcoded here, but you could load it from a database or
++        # The data is hard-coded here, but you could load it from a database or
+         # some other source.
+         csv_data = (
+             ("First row", "Foo", "Bar", "Baz"),
+diff --git a/docs/internals/deprecation.txt b/docs/internals/deprecation.txt
+index 2e0dbb02e5..37730ca982 100644
+--- a/docs/internals/deprecation.txt
++++ b/docs/internals/deprecation.txt
+@@ -1073,7 +1073,7 @@ details on these changes.
+ 
+ * The ``CACHE_MIDDLEWARE_ANONYMOUS_ONLY`` setting will be removed.
+ 
+-* Usage of the hardcoded *Hold down "Control", or "Command" on a Mac, to select
++* Usage of the hard-coded *Hold down "Control", or "Command" on a Mac, to select
+   more than one.* string to override or append to user-provided ``help_text`` in
+   forms for ManyToMany model fields will not be performed by Django anymore
+   either at the model or forms layer.
+diff --git a/docs/intro/tutorial03.txt b/docs/intro/tutorial03.txt
+index be6251f5f2..a19f9c949d 100644
+--- a/docs/intro/tutorial03.txt
++++ b/docs/intro/tutorial03.txt
+@@ -166,7 +166,7 @@ commas, according to publication date:
+ 
+     # Leave the rest of the views (detail, results, vote) unchanged
+ 
+-There's a problem here, though: the page's design is hardcoded in the view. If
++There's a problem here, though: the page's design is hard-coded in the view. If
+ you want to change the way the page looks, you'll have to edit this Python code.
+ So let's use Django's template system to separate the design from Python by
+ creating a template that the view can use.
+diff --git a/docs/intro/tutorial07.txt b/docs/intro/tutorial07.txt
+index bf695d551c..a8d5e61b81 100644
+--- a/docs/intro/tutorial07.txt
++++ b/docs/intro/tutorial07.txt
+@@ -422,7 +422,7 @@ The template to customize is ``admin/index.html``. (Do the same as with
+ ``admin/base_site.html`` in the previous section -- copy it from the default
+ directory to your custom template directory). Edit the file, and you'll see it
+ uses a template variable called ``app_list``. That variable contains every
+-installed Django app. Instead of using that, you can hardcode links to
++installed Django app. Instead of using that, you can hard-code links to
+ object-specific admin pages in whatever way you think is best.
+ 
+ When you're comfortable with the admin, read :doc:`part 8 of this
+diff --git a/docs/man/django-admin.1 b/docs/man/django-admin.1
+index 7a544fb276..67c4855e63 100644
+--- a/docs/man/django-admin.1
++++ b/docs/man/django-admin.1
+@@ -1379,7 +1379,7 @@ precedence. For a \fB\-\-verbosity\fP of 2 or higher, the automatically imported
+ objects will be listed. To disable automatic importing entirely, use the
+ \fB\-\-no\-imports\fP flag.
+ .sp
+-See the guide on \fI\%customizing this behaviour\fP to add or remove automatic imports.
++See the guide on \fI\%customizing this behavior\fP to add or remove automatic imports.
+ .sp
+ Automatic models import was added.
+ 
+diff --git a/docs/ref/contrib/flatpages.txt b/docs/ref/contrib/flatpages.txt
+index 3d0aca9156..8a2fda3f92 100644
+--- a/docs/ref/contrib/flatpages.txt
++++ b/docs/ref/contrib/flatpages.txt
+@@ -65,8 +65,8 @@ associates a flatpage with a site.
+ Using the URLconf
+ -----------------
+ 
+-There are several ways to include the flatpages in your URLconf. You can
+-dedicate a particular path to flatpages::
++There are several ways to include the flat pages in your URLconf. You can
++dedicate a particular path to flat pages::
+ 
+     urlpatterns = [
+         path("pages/", include("django.contrib.flatpages.urls")),
+@@ -88,8 +88,8 @@ to place the pattern at the end of the other urlpatterns::
+     in the catchall pattern or flatpages without a trailing slash will not be
+     matched.
+ 
+-Another common setup is to use flatpages for a limited set of known pages and
+-to hardcode their URLs in the :doc:`URLconf </topics/http/urls>`::
++Another common setup is to use flat pages for a limited set of known pages and
++to hard code their URLs in the :doc:`URLconf </topics/http/urls>`::
+ 
+     from django.contrib.flatpages import views
+ 
+@@ -162,7 +162,7 @@ For more on middleware, read the :doc:`middleware docs
+     raising an exception instead, the response will become an HTTP 500
+     ("Internal Server Error") and the
+     :class:`~django.contrib.flatpages.middleware.FlatpageFallbackMiddleware`
+-    will not attempt to serve a flatpage.
++    will not attempt to serve a flat page.
+ 
+ .. currentmodule:: django.contrib.flatpages.models
+ 
+@@ -242,11 +242,12 @@ Flatpage templates
+ ==================
+ 
+ By default, flatpages are rendered via the template
+-:file:`flatpages/default.html`, but you can override that for a particular
+-flatpage: in the admin, a collapsed fieldset titled "Advanced options"
+-(clicking will expand it) contains a field for specifying a template name. If
+-you're creating a flatpage via the Python API you can set the template name as
+-the field ``template_name`` on the ``FlatPage`` object.
++:file:`flatpages/default.html`, but you can override that for a
++particular flatpage: in the admin, a collapsed fieldset titled
++"Advanced options" (clicking will expand it) contains a field for
++specifying a template name. If you're creating a flat page via the
++Python API you can set the template name as the field ``template_name`` on the
++``FlatPage`` object.
+ 
+ Creating the :file:`flatpages/default.html` template is your responsibility;
+ in your template directory, create a :file:`flatpages` directory containing a
+diff --git a/docs/ref/contrib/sites.txt b/docs/ref/contrib/sites.txt
+index f6c39feff7..d69e4c8e81 100644
+--- a/docs/ref/contrib/sites.txt
++++ b/docs/ref/contrib/sites.txt
+@@ -137,7 +137,7 @@ For example::
+             # Do something else.
+             pass
+ 
+-It's fragile to hardcode the site IDs like that, in case they change. The
++It's fragile to hard-code the site IDs like that, in case they change. The
+ cleaner way of accomplishing the same thing is to check the current site's
+ domain::
+ 
+diff --git a/docs/ref/contrib/syndication.txt b/docs/ref/contrib/syndication.txt
+index a81b428d45..d0a3cc41f7 100644
+--- a/docs/ref/contrib/syndication.txt
++++ b/docs/ref/contrib/syndication.txt
+@@ -715,7 +715,7 @@ This example illustrates all possible attributes and methods for a
+             Takes an item, as returned by items(), and returns a boolean.
+             """
+ 
+-        item_guid_is_permalink = False  # Hardcoded value
++        item_guid_is_permalink = False  # Hard coded value
+ 
+         # ITEM AUTHOR NAME -- One of the following three is optional. The
+         # framework looks for them in this order.
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index d401b83893..74413b78f9 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -1071,7 +1071,7 @@ precedence. For a ``--verbosity`` of 2 or higher, the automatically imported
+ objects will be listed. To disable automatic importing entirely, use the
+ ``--no-imports`` flag.
+ 
+-See the guide on :ref:`customizing this behaviour
++See the guide on :ref:`customizing this behavior
+ <customizing-shell-auto-imports>` to add or remove automatic imports.
+ 
+ .. versionchanged:: 5.2
+diff --git a/docs/ref/models/instances.txt b/docs/ref/models/instances.txt
+index 674626b23f..e15e1c93bf 100644
+--- a/docs/ref/models/instances.txt
++++ b/docs/ref/models/instances.txt
+@@ -863,7 +863,7 @@ URL, you should define ``get_absolute_url()``.
+ 
+ 
+ It's good practice to use ``get_absolute_url()`` in templates, instead of
+-hardcoding your objects' URLs. For example, this template code is bad:
++hard-coding your objects' URLs. For example, this template code is bad:
+ 
+ .. code-block:: html+django
+ 
+diff --git a/docs/ref/templates/builtins.txt b/docs/ref/templates/builtins.txt
+index 1eb391d8c0..f3d967b153 100644
+--- a/docs/ref/templates/builtins.txt
++++ b/docs/ref/templates/builtins.txt
+@@ -777,7 +777,7 @@ will be displayed if the value has not changed:
+ Loads a template and renders it with the current context. This is a way of
+ "including" other templates within a template.
+ 
+-The template name can either be a variable or a hardcoded (quoted) string,
++The template name can either be a variable or a hard-coded (quoted) string,
+ in either single or double quotes.
+ 
+ This example includes the contents of the template ``"foo/bar.html"``:
+@@ -1386,7 +1386,7 @@ given view and optional parameters. Any special characters in the resulting
+ path will be encoded using :func:`~django.utils.encoding.iri_to_uri`.
+ 
+ This is a way to output links without violating the DRY principle by having to
+-hardcode URLs in your templates:
++hard-code URLs in your templates:
+ 
+ .. code-block:: html+django
+ 
+diff --git a/docs/releases/1.5.txt b/docs/releases/1.5.txt
+index ac3be6cfbd..76d41a9ab8 100644
+--- a/docs/releases/1.5.txt
++++ b/docs/releases/1.5.txt
+@@ -591,7 +591,7 @@ sequences automatically together with the database flushing actions described
+ above.
+ 
+ This has been changed so no sequences are implicitly reset. This can cause
+-:class:`~django.test.TransactionTestCase` tests that depend on hardcoded
++:class:`~django.test.TransactionTestCase` tests that depend on hard-coded
+ primary key values to break.
+ 
+ The new :attr:`~django.test.TransactionTestCase.reset_sequences` attribute can
+diff --git a/docs/releases/1.6.txt b/docs/releases/1.6.txt
+index f066f877c5..4e4309750f 100644
+--- a/docs/releases/1.6.txt
++++ b/docs/releases/1.6.txt
+@@ -648,7 +648,7 @@ Help text of model form fields for ManyToManyField fields
+ 
+ HTML rendering of model form fields corresponding to
+ :class:`~django.db.models.ManyToManyField` model fields used to get the
+-hardcoded sentence:
++hard-coded sentence:
+ 
+   *Hold down "Control", or "Command" on a Mac, to select more than one.*
+ 
+@@ -668,7 +668,7 @@ widget is :class:`~django.forms.SelectMultiple` or selected subclasses.
+ 
+ The change can affect you in a backward incompatible way if you employ custom
+ model form fields and/or widgets for ``ManyToManyField`` model fields whose UIs
+-do rely on the automatic provision of the mentioned hardcoded sentence. These
++do rely on the automatic provision of the mentioned hard-coded sentence. These
+ form field implementations need to adapt to the new scenario by providing their
+ own handling of the ``help_text`` attribute.
+ 
+diff --git a/docs/releases/1.8.txt b/docs/releases/1.8.txt
+index d222888cbf..bf4a81aa9d 100644
+--- a/docs/releases/1.8.txt
++++ b/docs/releases/1.8.txt
+@@ -1783,7 +1783,7 @@ remove usage of these features.
+   ``django.middleware.cache.UpdateCacheMiddleware`` despite the lack of a
+   deprecation warning in the latter class.
+ 
+-* Usage of the hardcoded *Hold down "Control", or "Command" on a Mac, to select
++* Usage of the hard-coded *Hold down "Control", or "Command" on a Mac, to select
+   more than one.* string to override or append to user-provided ``help_text`` in
+   forms for ``ManyToMany`` model fields is not performed by Django anymore
+   either at the model or forms layer.
+diff --git a/docs/topics/cache.txt b/docs/topics/cache.txt
+index 3f8c00d160..ae880bbc2f 100644
+--- a/docs/topics/cache.txt
++++ b/docs/topics/cache.txt
+@@ -726,7 +726,7 @@ Additionally, ``cache_page`` automatically sets ``Cache-Control`` and
+ Specifying per-view cache in the URLconf
+ ----------------------------------------
+ 
+-The examples in the previous section have hardcoded the fact that the view is
++The examples in the previous section have hard-coded the fact that the view is
+ cached, because ``cache_page`` alters the ``my_view`` function in place. This
+ approach couples your view to the cache system, which is not ideal for several
+ reasons. For instance, you might want to reuse the view functions on another,
+diff --git a/docs/topics/class-based-views/generic-display.txt b/docs/topics/class-based-views/generic-display.txt
+index 81c800e213..fd3f3c78c9 100644
+--- a/docs/topics/class-based-views/generic-display.txt
++++ b/docs/topics/class-based-views/generic-display.txt
+@@ -316,7 +316,7 @@ Dynamic filtering
+ -----------------
+ 
+ Another common need is to filter down the objects given in a list page by some
+-key in the URL. Earlier we hardcoded the publisher's name in the URLconf, but
++key in the URL. Earlier we hard-coded the publisher's name in the URLconf, but
+ what if we wanted to write a view that displayed all the books by some arbitrary
+ publisher?
+ 
+diff --git a/docs/topics/files.txt b/docs/topics/files.txt
+index 0c4d1e5c6c..0a983b6cd3 100644
+--- a/docs/topics/files.txt
++++ b/docs/topics/files.txt
+@@ -272,36 +272,3 @@ use :data:`~django.core.files.storage.storages`::
+ 
+     class MyModel(models.Model):
+         upload = models.FileField(storage=select_storage)
+-
+-Because the callable is evaluated when your models classes are loaded, if you
+-need to override the :setting:`STORAGES` setting in tests, you should use a
+-``LazyObject`` subclass instead::
+-
+-    from django.core.files.storage import storages
+-    from django.utils.functional import LazyObject
+-
+-
+-    class OtherStorage(LazyObject):
+-        def _setup(self):
+-            self._wrapped = storages["mystorage"]
+-
+-
+-    my_storage = OtherStorage()
+-
+-
+-    class MyModel(models.Model):
+-        upload = models.FileField(storage=my_storage)
+-
+-The ``LazyObject`` delays the evaluation of the storage until it's actually
+-needed, allowing :func:`~django.test.override_settings` to take effect::
+-
+-    @override_settings(
+-        STORAGES={
+-            "mystorage": {
+-                "BACKEND": "django.core.files.storage.InMemoryStorage",
+-            }
+-        }
+-    )
+-    def test_storage():
+-        model = MyModel()
+-        assert isinstance(model.upload.storage, InMemoryStorage)
+diff --git a/docs/topics/http/urls.txt b/docs/topics/http/urls.txt
+index d92beb3394..d8de9635ec 100644
+--- a/docs/topics/http/urls.txt
++++ b/docs/topics/http/urls.txt
+@@ -556,7 +556,7 @@ in their final forms either for embedding in generated content (views and assets
+ URLs, URLs shown to the user, etc.) or for handling of the navigation flow on
+ the server side (redirections, etc.)
+ 
+-It is strongly desirable to avoid hardcoding these URLs (a laborious,
++It is strongly desirable to avoid hard-coding these URLs (a laborious,
+ non-scalable and error-prone strategy). Equally dangerous is devising ad-hoc
+ mechanisms to generate URLs that are parallel to the design described by the
+ URLconf, which can result in the production of URLs that become stale over time.
+diff --git a/docs/topics/i18n/translation.txt b/docs/topics/i18n/translation.txt
+index eacf2a3234..04dad034cc 100644
+--- a/docs/topics/i18n/translation.txt
++++ b/docs/topics/i18n/translation.txt
+@@ -129,22 +129,8 @@ have more than a single parameter. If you used positional interpolation,
+ translations wouldn't be able to reorder placeholder text.
+ 
+ Since string extraction is done by the ``xgettext`` command, only syntaxes
+-supported by ``gettext`` are supported by Django. Python :py:ref:`f-strings
+-<f-strings>` cannot be used directly with ``gettext`` functions because
+-f-string expressions are evaluated before they reach ``gettext``. This means
+-``_(f"Welcome {name}")`` will not work as expected, as the variable is
+-substituted before translation occurs. Instead, use named-string
+-interpolation::
+-
+-    # Good
+-    _("Welcome %(name)s") % {"name": name}
+-
+-    # Good
+-    _("Welcome {name}").format(name=name)
+-
+-    # Bad
+-    _(f"Welcome {name}")  # f-string evaluated before translation.
+-
++supported by ``gettext`` are supported by Django. In particular, Python
++:py:ref:`f-strings <f-strings>` are not yet supported by ``xgettext``, and
+ JavaScript template strings need ``gettext`` 0.21+.
+ 
+ .. _translator-comments:
+diff --git a/docs/topics/testing/advanced.txt b/docs/topics/testing/advanced.txt
+index 72373c6107..79d3f97f48 100644
+--- a/docs/topics/testing/advanced.txt
++++ b/docs/topics/testing/advanced.txt
+@@ -357,7 +357,7 @@ Advanced features of ``TransactionTestCase``
+                 self.assertEqual(lion.pk, 1)
+ 
+     Unless you are explicitly testing primary keys sequence numbers, it is
+-    recommended that you do not hardcode primary key values in tests.
++    recommended that you do not hard code primary key values in tests.
+ 
+     Using ``reset_sequences = True`` will slow down the test, since the primary
+     key reset is a relatively expensive database operation.
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index b79b4a94a4..637f258ec0 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -1940,9 +1940,9 @@ class AdminViewFormUrlTest(TestCase):
+             reverse("admin:admin_views_restaurant_add", current_app=self.current_app),
+             {"name": "test_value"},
+         )
+-        # this would be the usual behaviour
++        # this would be the usual behavior
+         self.assertNotContains(response, 'value="test_value"')
+-        # this is the overridden behaviour
++        # this is the overridden behavior
+         self.assertContains(response, 'value="overridden_value"')
+ 
+ 
+@@ -8806,7 +8806,7 @@ class GetFormsetsWithInlinesArgumentTest(TestCase):
+ @override_settings(ROOT_URLCONF="admin_views.urls")
+ class AdminSiteFinalCatchAllPatternTests(TestCase):
+     """
+-    Verifies the behaviour of the admin catch-all view.
++    Verifies the behavior of the admin catch-all view.
+ 
+     * Anonynous/non-staff users are redirected to login for all URLs, whether
+       otherwise valid or not.
+diff --git a/tests/custom_lookups/tests.py b/tests/custom_lookups/tests.py
+index 2f4ea0a9a0..cc6f5c7f8f 100644
+--- a/tests/custom_lookups/tests.py
++++ b/tests/custom_lookups/tests.py
+@@ -631,7 +631,7 @@ class LookupTransformCallOrderTests(SimpleTestCase):
+             self.assertEqual(TrackCallsYearTransform.call_order, ["lookup"])
+ 
+ 
+-class CustomisedMethodsTests(SimpleTestCase):
++class CustomizedMethodsTests(SimpleTestCase):
+     def test_overridden_get_lookup(self):
+         q = CustomModel.objects.filter(field__lookupfunc_monkeys=3)
+         self.assertIn("monkeys()", str(q.query))
+diff --git a/tests/foreign_object/tests.py b/tests/foreign_object/tests.py
+index 00b6a8350e..7670330995 100644
+--- a/tests/foreign_object/tests.py
++++ b/tests/foreign_object/tests.py
+@@ -731,7 +731,7 @@ class TestCachedPathInfo(TestCase):
+ 
+         ForeignObjectRel implements __getstate__(), so copy and pickle modules
+         both use that, but ForeignObject implements __reduce__() and __copy__()
+-        separately, so doesn't share the same behaviour.
++        separately, so doesn't share the same behavior.
+         """
+         foreign_object_rel = Membership._meta.get_field("person").remote_field
+         # Trigger storage of cached_property into ForeignObjectRel's __dict__.
+diff --git a/tests/model_forms/models.py b/tests/model_forms/models.py
+index 4111fafd69..6d984379f0 100644
+--- a/tests/model_forms/models.py
++++ b/tests/model_forms/models.py
+@@ -374,7 +374,7 @@ class FlexibleDatePost(models.Model):
+     posted = models.DateField(blank=True, null=True)
+ 
+ 
+-class Colour(models.Model):
++class Color(models.Model):
+     name = models.CharField(max_length=50)
+ 
+     def __iter__(self):
+@@ -384,9 +384,9 @@ class Colour(models.Model):
+         return self.name
+ 
+ 
+-class ColourfulItem(models.Model):
++class ColorfulItem(models.Model):
+     name = models.CharField(max_length=50)
+-    colours = models.ManyToManyField(Colour)
++    colors = models.ManyToManyField(Color)
+ 
+ 
+ class CustomErrorMessage(models.Model):
+diff --git a/tests/model_forms/tests.py b/tests/model_forms/tests.py
+index 837466f07f..59e5ee0242 100644
+--- a/tests/model_forms/tests.py
++++ b/tests/model_forms/tests.py
+@@ -38,8 +38,8 @@ from .models import (
+     Book,
+     Category,
+     Character,
+-    Colour,
+-    ColourfulItem,
++    Color,
++    ColorfulItem,
+     ConstraintsModel,
+     CustomErrorMessage,
+     CustomFF,
+@@ -2998,18 +2998,18 @@ class OtherModelFormTests(TestCase):
+         """
+         ModelChoiceField should respect a prefetch_related() on its queryset.
+         """
+-        blue = Colour.objects.create(name="blue")
+-        red = Colour.objects.create(name="red")
+-        multicolor_item = ColourfulItem.objects.create()
+-        multicolor_item.colours.add(blue, red)
+-        red_item = ColourfulItem.objects.create()
+-        red_item.colours.add(red)
++        blue = Color.objects.create(name="blue")
++        red = Color.objects.create(name="red")
++        multicolor_item = ColorfulItem.objects.create()
++        multicolor_item.colors.add(blue, red)
++        red_item = ColorfulItem.objects.create()
++        red_item.colors.add(red)
+ 
+         class ColorModelChoiceField(forms.ModelChoiceField):
+             def label_from_instance(self, obj):
+-                return ", ".join(c.name for c in obj.colours.all())
++                return ", ".join(c.name for c in obj.colors.all())
+ 
+-        field = ColorModelChoiceField(ColourfulItem.objects.prefetch_related("colours"))
++        field = ColorModelChoiceField(ColorfulItem.objects.prefetch_related("colors"))
+         # CPython < 3.14 calls ModelChoiceField.__len__() when coercing to
+         # tuple. PyPy and Python 3.14+ don't call __len__() and so .count()
+         # isn't called on the QuerySet. The following would trigger an extra
+@@ -3091,13 +3091,13 @@ class OtherModelFormTests(TestCase):
+         )
+ 
+     def test_iterable_model_m2m(self):
+-        class ColourfulItemForm(forms.ModelForm):
++        class ColorfulItemForm(forms.ModelForm):
+             class Meta:
+-                model = ColourfulItem
++                model = ColorfulItem
+                 fields = "__all__"
+ 
+-        colour = Colour.objects.create(name="Blue")
+-        form = ColourfulItemForm()
++        color = Color.objects.create(name="Blue")
++        form = ColorfulItemForm()
+         self.maxDiff = 1024
+         self.assertHTMLEqual(
+             form.as_p(),
+@@ -3105,12 +3105,12 @@ class OtherModelFormTests(TestCase):
+             <p>
+             <label for="id_name">Name:</label>
+             <input id="id_name" type="text" name="name" maxlength="50" required></p>
+-            <p><label for="id_colours">Colours:</label>
+-            <select multiple name="colours" id="id_colours" required>
++            <p><label for="id_colors">Colors:</label>
++            <select multiple name="colors" id="id_colors" required>
+             <option value="%(blue_pk)s">Blue</option>
+             </select></p>
+             """
+-            % {"blue_pk": colour.pk},
++            % {"blue_pk": color.pk},
+         )
+ 
+     def test_callable_field_default(self):
+@@ -3709,13 +3709,13 @@ class StrictAssignmentTests(SimpleTestCase):
+ class ModelToDictTests(TestCase):
+     def test_many_to_many(self):
+         """Data for a ManyToManyField is a list rather than a lazy QuerySet."""
+-        blue = Colour.objects.create(name="blue")
+-        red = Colour.objects.create(name="red")
+-        item = ColourfulItem.objects.create()
+-        item.colours.set([blue])
+-        data = model_to_dict(item)["colours"]
++        blue = Color.objects.create(name="blue")
++        red = Color.objects.create(name="red")
++        item = ColorfulItem.objects.create()
++        item.colors.set([blue])
++        data = model_to_dict(item)["colors"]
+         self.assertEqual(data, [blue])
+-        item.colours.set([red])
++        item.colors.set([red])
+         # If data were a QuerySet, it would be reevaluated here and give "red"
+         # instead of the original value.
+         self.assertEqual(data, [blue])
+diff --git a/tests/postgres_tests/test_aggregates.py b/tests/postgres_tests/test_aggregates.py
+index 56544d99e5..ae386b6659 100644
+--- a/tests/postgres_tests/test_aggregates.py
++++ b/tests/postgres_tests/test_aggregates.py
+@@ -658,7 +658,7 @@ class TestGeneralAggregate(PostgreSQLTestCase):
+         msg = (
+             "delimiter: str will be resolved as a field reference instead "
+             'of a string literal on Django 7.0. Pass `delimiter=Value("\'")` to '
+-            "preserve the previous behaviour."
++            "preserve the previous behavior."
+         )
+ 
+         with self.assertWarnsMessage(RemovedInDjango70Warning, msg) as ctx:
+diff --git a/tests/sitemaps_tests/templates/custom_sitemap.xml b/tests/sitemaps_tests/templates/custom_sitemap.xml
+index 594aef1a3e..f10f33023b 100644
+--- a/tests/sitemaps_tests/templates/custom_sitemap.xml
++++ b/tests/sitemaps_tests/templates/custom_sitemap.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+-<!-- This is a customised template -->
++<!-- This is a customized template -->
+ <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+ {% spaceless %}
+ {% for url in urlset %}
+diff --git a/tests/sitemaps_tests/templates/custom_sitemap_lastmod_index.xml b/tests/sitemaps_tests/templates/custom_sitemap_lastmod_index.xml
+index dcf5e32584..31a59b7460 100644
+--- a/tests/sitemaps_tests/templates/custom_sitemap_lastmod_index.xml
++++ b/tests/sitemaps_tests/templates/custom_sitemap_lastmod_index.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="UTF-8"?>
+-<!-- This is a customised template -->
++<!-- This is a customized template -->
+ <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+ {% spaceless %}
+ {% for site in sitemaps %}
+diff --git a/tests/sitemaps_tests/test_http.py b/tests/sitemaps_tests/test_http.py
+index 6ae7e0d7c4..b62060c0c6 100644
+--- a/tests/sitemaps_tests/test_http.py
++++ b/tests/sitemaps_tests/test_http.py
+@@ -68,7 +68,7 @@ class HTTPSitemapTests(SitemapTestsBase):
+         "A simple sitemap index can be rendered with a custom template"
+         response = self.client.get("/simple/custom-lastmod-index.xml")
+         expected_content = """<?xml version="1.0" encoding="UTF-8"?>
+-<!-- This is a customised template -->
++<!-- This is a customized template -->
+ <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+ <sitemap><loc>%s/simple/sitemap-simple.xml</loc><lastmod>%s</lastmod></sitemap>
+ </sitemapindex>
+@@ -140,7 +140,7 @@ class HTTPSitemapTests(SitemapTestsBase):
+         "A simple sitemap can be rendered with a custom template"
+         response = self.client.get("/simple/custom-sitemap.xml")
+         expected_content = """<?xml version="1.0" encoding="UTF-8"?>
+-<!-- This is a customised template -->
++<!-- This is a customized template -->
+ <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+ <url><loc>%s/location/</loc><lastmod>%s</lastmod><changefreq>never</changefreq><priority>0.5</priority></url>
+ </urlset>

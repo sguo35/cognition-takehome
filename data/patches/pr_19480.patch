@@ -1,0 +1,677 @@
+diff --git a/django/contrib/auth/checks.py b/django/contrib/auth/checks.py
+index cf23c51746..f2f9a74a6c 100644
+--- a/django/contrib/auth/checks.py
++++ b/django/contrib/auth/checks.py
+@@ -25,7 +25,7 @@ def _subclass_index(class_path, candidate_paths):
+     return -1
+ 
+ 
+-def check_user_model(app_configs, **kwargs):
++def check_user_model(app_configs=None, **kwargs):
+     if app_configs is None:
+         cls = apps.get_model(settings.AUTH_USER_MODEL)
+     else:
+@@ -121,7 +121,7 @@ def check_user_model(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_models_permissions(app_configs, **kwargs):
++def check_models_permissions(app_configs=None, **kwargs):
+     if app_configs is None:
+         models = apps.get_models()
+     else:
+diff --git a/django/contrib/contenttypes/checks.py b/django/contrib/contenttypes/checks.py
+index aae9dcb31b..753c5d22f8 100644
+--- a/django/contrib/contenttypes/checks.py
++++ b/django/contrib/contenttypes/checks.py
+@@ -4,7 +4,7 @@ from django.apps import apps
+ from django.core.checks import Error
+ 
+ 
+-def check_generic_foreign_keys(app_configs, **kwargs):
++def check_generic_foreign_keys(app_configs=None, **kwargs):
+     from .fields import GenericForeignKey
+ 
+     if app_configs is None:
+@@ -25,7 +25,7 @@ def check_generic_foreign_keys(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_model_name_lengths(app_configs, **kwargs):
++def check_model_name_lengths(app_configs=None, **kwargs):
+     if app_configs is None:
+         models = apps.get_models()
+     else:
+diff --git a/django/contrib/postgres/constraints.py b/django/contrib/postgres/constraints.py
+index e030c1190b..90441a51ce 100644
+--- a/django/contrib/postgres/constraints.py
++++ b/django/contrib/postgres/constraints.py
+@@ -9,6 +9,8 @@ from django.db.models.indexes import IndexExpression
+ from django.db.models.lookups import PostgresOperatorLookup
+ from django.db.models.sql import Query
+ 
++from .utils import CheckPostgresInstalledMixin
++
+ __all__ = ["ExclusionConstraint"]
+ 
+ 
+@@ -16,7 +18,7 @@ class ExclusionConstraintExpression(IndexExpression):
+     template = "%(expressions)s WITH %(operator)s"
+ 
+ 
+-class ExclusionConstraint(BaseConstraint):
++class ExclusionConstraint(CheckPostgresInstalledMixin, BaseConstraint):
+     template = (
+         "CONSTRAINT %(name)s EXCLUDE USING %(index_type)s "
+         "(%(expressions)s)%(include)s%(where)s%(deferrable)s"
+@@ -77,12 +79,14 @@ class ExclusionConstraint(BaseConstraint):
+         return ExpressionList(*expressions).resolve_expression(query)
+ 
+     def check(self, model, connection):
++        errors = super().check(model, connection)
+         references = set()
+         for expr, _ in self.expressions:
+             if isinstance(expr, str):
+                 expr = F(expr)
+             references.update(model._get_expr_references(expr))
+-        return self._check_references(model, references)
++        errors.extend(self._check_references(model, references))
++        return errors
+ 
+     def _get_condition_sql(self, compiler, schema_editor, query):
+         if self.condition is None:
+diff --git a/django/contrib/postgres/fields/array.py b/django/contrib/postgres/fields/array.py
+index 88df368c73..ac663830f8 100644
+--- a/django/contrib/postgres/fields/array.py
++++ b/django/contrib/postgres/fields/array.py
+@@ -9,13 +9,13 @@ from django.db.models.fields.mixins import CheckFieldDefaultMixin
+ from django.db.models.lookups import Exact, In
+ from django.utils.translation import gettext_lazy as _
+ 
+-from ..utils import prefix_validation_error
++from ..utils import CheckPostgresInstalledMixin, prefix_validation_error
+ from .utils import AttributeSetter
+ 
+ __all__ = ["ArrayField"]
+ 
+ 
+-class ArrayField(CheckFieldDefaultMixin, Field):
++class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
+     empty_strings_allowed = False
+     default_error_messages = {
+         "item_invalid": _("Item %(nth)s in the array did not validate:"),
+@@ -73,6 +73,8 @@ class ArrayField(CheckFieldDefaultMixin, Field):
+                     "%s (%s)" % (base_check.msg, base_check.id)
+                     for base_check in base_checks
+                     if isinstance(base_check, checks.Error)
++                    # Prevent duplication of E005 in an E001 check.
++                    and not base_check.id == "postgres.E005"
+                 )
+                 if error_messages:
+                     errors.append(
+diff --git a/django/contrib/postgres/fields/hstore.py b/django/contrib/postgres/fields/hstore.py
+index 1120a78edd..e28b9f7dbe 100644
+--- a/django/contrib/postgres/fields/hstore.py
++++ b/django/contrib/postgres/fields/hstore.py
+@@ -7,10 +7,12 @@ from django.db.models import Field, TextField, Transform
+ from django.db.models.fields.mixins import CheckFieldDefaultMixin
+ from django.utils.translation import gettext_lazy as _
+ 
++from ..utils import CheckPostgresInstalledMixin
++
+ __all__ = ["HStoreField"]
+ 
+ 
+-class HStoreField(CheckFieldDefaultMixin, Field):
++class HStoreField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
+     empty_strings_allowed = False
+     description = _("Map of strings to strings/nulls")
+     default_error_messages = {
+diff --git a/django/contrib/postgres/fields/ranges.py b/django/contrib/postgres/fields/ranges.py
+index fbb6012660..8c3295244b 100644
+--- a/django/contrib/postgres/fields/ranges.py
++++ b/django/contrib/postgres/fields/ranges.py
+@@ -12,6 +12,7 @@ from django.db.backends.postgresql.psycopg_any import (
+ from django.db.models.functions import Cast
+ from django.db.models.lookups import PostgresOperatorLookup
+ 
++from ..utils import CheckPostgresInstalledMixin
+ from .utils import AttributeSetter
+ 
+ __all__ = [
+@@ -51,7 +52,7 @@ class RangeOperators:
+     ADJACENT_TO = "-|-"
+ 
+ 
+-class RangeField(models.Field):
++class RangeField(CheckPostgresInstalledMixin, models.Field):
+     empty_strings_allowed = False
+ 
+     def __init__(self, *args, **kwargs):
+diff --git a/django/contrib/postgres/indexes.py b/django/contrib/postgres/indexes.py
+index ce9e2cee14..516641d48d 100644
+--- a/django/contrib/postgres/indexes.py
++++ b/django/contrib/postgres/indexes.py
+@@ -1,6 +1,8 @@
+ from django.db.models import Func, Index
+ from django.utils.functional import cached_property
+ 
++from .utils import CheckPostgresInstalledMixin
++
+ __all__ = [
+     "BloomIndex",
+     "BrinIndex",
+@@ -12,7 +14,7 @@ __all__ = [
+ ]
+ 
+ 
+-class PostgresIndex(Index):
++class PostgresIndex(CheckPostgresInstalledMixin, Index):
+     @cached_property
+     def max_name_length(self):
+         # Allow an index name longer than 30 characters when the suffix is
+diff --git a/django/contrib/postgres/search.py b/django/contrib/postgres/search.py
+index 2135c9bb88..24f7a497da 100644
+--- a/django/contrib/postgres/search.py
++++ b/django/contrib/postgres/search.py
+@@ -11,6 +11,8 @@ from django.db.models import (
+ from django.db.models.expressions import CombinedExpression, register_combinable_fields
+ from django.db.models.functions import Cast, Coalesce
+ 
++from .utils import CheckPostgresInstalledMixin
++
+ 
+ class SearchVectorExact(Lookup):
+     lookup_name = "exact"
+@@ -29,12 +31,12 @@ class SearchVectorExact(Lookup):
+         return "%s @@ %s" % (lhs, rhs), params
+ 
+ 
+-class SearchVectorField(Field):
++class SearchVectorField(CheckPostgresInstalledMixin, Field):
+     def db_type(self, connection):
+         return "tsvector"
+ 
+ 
+-class SearchQueryField(Field):
++class SearchQueryField(CheckPostgresInstalledMixin, Field):
+     def db_type(self, connection):
+         return "tsquery"
+ 
+diff --git a/django/contrib/postgres/utils.py b/django/contrib/postgres/utils.py
+index e4f4d81514..77d483f389 100644
+--- a/django/contrib/postgres/utils.py
++++ b/django/contrib/postgres/utils.py
+@@ -1,3 +1,5 @@
++from django.apps import apps
++from django.core import checks
+ from django.core.exceptions import ValidationError
+ from django.utils.functional import SimpleLazyObject
+ from django.utils.text import format_lazy
+@@ -27,3 +29,25 @@ def prefix_validation_error(error, prefix, code, params):
+     return ValidationError(
+         [prefix_validation_error(e, prefix, code, params) for e in error.error_list]
+     )
++
++
++class CheckPostgresInstalledMixin:
++    def _check_postgres_installed(self, *args):
++        # When subclassed by Index or BaseConstraint subclasses, args is
++        # (model, connection).
++        obj = args[0] if args else self
++        if not apps.is_installed("django.contrib.postgres"):
++            return [
++                checks.Error(
++                    "'django.contrib.postgres' must be in INSTALLED_APPS in "
++                    "order to use %s." % self.__class__.__name__,
++                    obj=obj,
++                    id="postgres.E005",
++                )
++            ]
++        return []
++
++    def check(self, *args, **kwargs):
++        errors = super().check(*args, **kwargs)
++        errors.extend(self._check_postgres_installed(*args))
++        return errors
+diff --git a/django/contrib/staticfiles/checks.py b/django/contrib/staticfiles/checks.py
+index da13b63e7b..06b87c281c 100644
+--- a/django/contrib/staticfiles/checks.py
++++ b/django/contrib/staticfiles/checks.py
+@@ -8,7 +8,7 @@ E005 = Error(
+ )
+ 
+ 
+-def check_finders(app_configs, **kwargs):
++def check_finders(app_configs=None, **kwargs):
+     """Check all registered staticfiles finders."""
+     errors = []
+     for finder in get_finders():
+@@ -21,7 +21,7 @@ def check_finders(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_storages(app_configs, **kwargs):
++def check_storages(app_configs=None, **kwargs):
+     """Ensure staticfiles is defined in STORAGES setting."""
+     errors = []
+     if STATICFILES_STORAGE_ALIAS not in settings.STORAGES:
+diff --git a/django/core/checks/model_checks.py b/django/core/checks/model_checks.py
+index 2b9a7e77d5..7a5bef9b26 100644
+--- a/django/core/checks/model_checks.py
++++ b/django/core/checks/model_checks.py
+@@ -9,7 +9,7 @@ from django.core.checks import Error, Tags, Warning, register
+ 
+ 
+ @register(Tags.models)
+-def check_all_models(app_configs, **kwargs):
++def check_all_models(app_configs=None, **kwargs):
+     db_table_models = defaultdict(list)
+     indexes = defaultdict(list)
+     constraints = defaultdict(list)
+@@ -223,5 +223,5 @@ def _check_lazy_references(apps, ignore=None):
+ 
+ 
+ @register(Tags.models)
+-def check_lazy_references(app_configs, **kwargs):
++def check_lazy_references(app_configs=None, **kwargs):
+     return _check_lazy_references(apps)
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 187349a460..92a09c5840 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1723,7 +1723,6 @@ class Query(BaseExpression):
+                     "relations deeper than the relation_name (got %r for "
+                     "%r)." % (lookup, filtered_relation.relation_name)
+                 )
+-        filtered_relation = filtered_relation.clone()
+         filtered_relation.condition = rename_prefix_from_q(
+             filtered_relation.relation_name,
+             alias,
+diff --git a/docs/intro/contributing.txt b/docs/intro/contributing.txt
+index ad1b8a8413..65789bdc78 100644
+--- a/docs/intro/contributing.txt
++++ b/docs/intro/contributing.txt
+@@ -231,7 +231,7 @@ While Django's test suite is running, you'll see a stream of characters
+ representing the status of each test as it completes. ``E`` indicates that an
+ error was raised during a test, and ``F`` indicates that a test's assertions
+ failed. Both of these are considered to be test failures. Meanwhile, ``x`` and
+-``s`` indicate expected failures and skipped tests, respectively. Dots indicate
++``s`` indicated expected failures and skipped tests, respectively. Dots indicate
+ passing tests.
+ 
+ Skipped tests are typically due to missing external libraries required to run
+diff --git a/docs/intro/tutorial08.txt b/docs/intro/tutorial08.txt
+index d0c55c32e4..6ef3b0b6e1 100644
+--- a/docs/intro/tutorial08.txt
++++ b/docs/intro/tutorial08.txt
+@@ -63,7 +63,7 @@ toolbar may not render. When this happens and you're unable to
+ resolve the issue yourself, there are options available to you.
+ 
+ #. If the problem is with a specific package, check if there's a
+-   troubleshooting guide or FAQ in the package's documentation. For example the
++   troubleshooting of FAQ in the package's documentation. For example the
+    Django Debug Toolbar has a `Tips section
+    <https://django-debug-toolbar.readthedocs.io/en/latest/tips.html>`_ that
+    outlines troubleshooting options.
+diff --git a/docs/ref/checks.txt b/docs/ref/checks.txt
+index 699a3d34c0..b9cb1d19cf 100644
+--- a/docs/ref/checks.txt
++++ b/docs/ref/checks.txt
+@@ -912,7 +912,7 @@ The following checks are performed when a model contains a
+ ------------
+ 
+ The following checks are performed on :mod:`django.contrib.postgres` model
+-fields:
++fields, indexes, and constraints:
+ 
+ * **postgres.E001**: Base field for array has errors: ...
+ * **postgres.E002**: Base field for array cannot be a related field.
+@@ -920,6 +920,8 @@ fields:
+   instance so that it's not shared between all field instances. *This check was
+   changed to* ``fields.E010`` *in Django 3.1*.
+ * **postgres.W004**: Base field for array has warnings: ...
++* **postgres.E005**: ``'django.contrib.postgres'`` must be in
++  ``INSTALLED_APPS`` in order to use ``<django.contrib.postgres feature>``.
+ 
+ .. _sites-system-checks:
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index ade85a2173..2a442109c8 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -81,7 +81,9 @@ Minor features
+ :mod:`django.contrib.postgres`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* ...
++* Model fields, indexes, and constraints from :mod:`django.contrib.postgres`
++  now include system checks to verify that ``django.contrib.postgres`` is an
++  installed app.
+ 
+ :mod:`django.contrib.redirects`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+diff --git a/docs/topics/migrations.txt b/docs/topics/migrations.txt
+index 21c3bf108f..799c7f19f4 100644
+--- a/docs/topics/migrations.txt
++++ b/docs/topics/migrations.txt
+@@ -580,7 +580,7 @@ which takes two arguments - the first is an :doc:`app registry
+ loaded into it to match where in your history the migration sits, and the
+ second is a :doc:`SchemaEditor </ref/schema-editor>`, which you can use to
+ manually effect database schema changes (but beware, doing this can confuse
+-the migration autodetector).
++the migration autodetector!)
+ 
+ Let's write a migration that populates our new ``name`` field with the combined
+ values of ``first_name`` and ``last_name`` (we've come to our senses and
+@@ -680,7 +680,7 @@ write it back out into a new set of migration files.
+ 
+ These files are marked to say they replace the previously-squashed migrations,
+ so they can coexist with the old migration files, and Django will intelligently
+-switch between them depending on where you are in the history. If you're still
++switch between them depending where you are in the history. If you're still
+ part-way through the set of migrations that you squashed, it will keep using
+ them until it hits the end and then switch to the squashed history, while new
+ installs will use the new squashed migration and skip all the old ones.
+@@ -775,7 +775,7 @@ for basic values, and doesn't specify import paths).
+ Django can serialize the following:
+ 
+ - ``int``, ``float``, ``bool``, ``str``, ``bytes``, ``None``, ``NoneType``
+-- ``list``, ``set``, ``tuple``, ``dict``, ``range``
++- ``list``, ``set``, ``tuple``, ``dict``, ``range``.
+ - ``datetime.date``, ``datetime.time``, and ``datetime.datetime`` instances
+   (include those that are timezone-aware)
+ - :class:`zoneinfo.ZoneInfo` instances
+@@ -783,14 +783,14 @@ Django can serialize the following:
+ - ``enum.Enum``  and ``enum.Flag`` instances
+ - ``uuid.UUID`` instances
+ - :func:`functools.partial` and :class:`functools.partialmethod` instances
+-  which have serializable ``func``, ``args``, and ``keywords`` values
++  which have serializable ``func``, ``args``, and ``keywords`` values.
+ - Pure and concrete path objects from :mod:`pathlib`. Concrete paths are
+   converted to their pure path equivalent, e.g. :class:`pathlib.PosixPath` to
+-  :class:`pathlib.PurePosixPath`
++  :class:`pathlib.PurePosixPath`.
+ - :class:`os.PathLike` instances, e.g. :class:`os.DirEntry`, which are
+-  converted to ``str`` or ``bytes`` using :func:`os.fspath`
+-- ``LazyObject`` instances which wrap a serializable value
+-- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances
++  converted to ``str`` or ``bytes`` using :func:`os.fspath`.
++- ``LazyObject`` instances which wrap a serializable value.
++- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances.
+ - Any Django field
+ - Any function or method reference (e.g. ``datetime.datetime.today``) (must be
+   in module's top-level scope)
+diff --git a/tests/filtered_relation/tests.py b/tests/filtered_relation/tests.py
+index cdcd5c19af..a9c6e00567 100644
+--- a/tests/filtered_relation/tests.py
++++ b/tests/filtered_relation/tests.py
+@@ -604,28 +604,6 @@ class FilteredRelationTests(TestCase):
+             qs.filter(my_readers=borrower).values_list("name", flat=True), ["Alice"]
+         )
+ 
+-    def test_reuse_same_filtered_relation(self):
+-        borrower = Borrower.objects.create(name="Jenny")
+-        Reservation.objects.create(
+-            borrower=borrower,
+-            book=self.book1,
+-            state=Reservation.STOPPED,
+-        )
+-        condition = Q(book__reservation__state=Reservation.STOPPED)
+-        my_reserved_books = FilteredRelation("book__reservation", condition=condition)
+-        first_query = list(
+-            Author.objects.annotate(
+-                my_reserved_books=my_reserved_books,
+-            )
+-        )
+-        self.assertEqual(my_reserved_books.condition, condition)
+-        second_query = list(
+-            Author.objects.annotate(
+-                my_reserved_books=my_reserved_books,
+-            )
+-        )
+-        self.assertEqual(first_query, second_query)
+-
+     def test_deep_nested_foreign_key(self):
+         qs = (
+             Book.objects.annotate(
+diff --git a/tests/i18n/test_compilation.py b/tests/i18n/test_compilation.py
+index 3a57dbf076..4b0bb9f6bb 100644
+--- a/tests/i18n/test_compilation.py
++++ b/tests/i18n/test_compilation.py
+@@ -1,6 +1,5 @@
+ import gettext as gettext_module
+ import os
+-import re
+ import stat
+ import unittest
+ from io import StringIO
+@@ -9,12 +8,10 @@ from subprocess import run
+ from unittest import mock
+ 
+ from django.core.management import CommandError, call_command, execute_from_command_line
+-from django.core.management.utils import find_command, popen_wrapper
++from django.core.management.utils import find_command
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.utils import translation
+-from django.utils.encoding import DEFAULT_LOCALE_ENCODING
+-from django.utils.functional import cached_property
+ from django.utils.translation import gettext
+ 
+ from .utils import RunInTmpDirMixin, copytree
+@@ -257,17 +254,6 @@ class IgnoreDirectoryCompilationTests(MessageCompilationTests):
+ 
+ 
+ class CompilationErrorHandling(MessageCompilationTests):
+-    @cached_property
+-    def msgfmt_version(self):
+-        # Note that msgfmt is installed via GNU gettext tools, hence the msgfmt
+-        # version should align to gettext.
+-        out, err, status = popen_wrapper(
+-            ["msgfmt", "--version"],
+-            stdout_encoding=DEFAULT_LOCALE_ENCODING,
+-        )
+-        m = re.search(r"(\d+)\.(\d+)\.?(\d+)?", out)
+-        return tuple(int(d) for d in m.groups() if d is not None)
+-
+     def test_error_reported_by_msgfmt(self):
+         # po file contains wrong po formatting.
+         with self.assertRaises(CommandError):
+@@ -292,14 +278,7 @@ class CompilationErrorHandling(MessageCompilationTests):
+                 call_command(
+                     "compilemessages", locale=["ko"], stdout=StringIO(), stderr=stderr
+                 )
+-            if self.msgfmt_version < (0, 25):
+-                error_msg = "' cannot start a field name"
+-            else:
+-                error_msg = (
+-                    "a field name starts with a character that is not alphanumerical "
+-                    "or underscore"
+-                )
+-            self.assertIn(error_msg, stderr.getvalue())
++            self.assertIn("' cannot start a field name", stderr.getvalue())
+ 
+ 
+ class ProjectAndAppTests(MessageCompilationTests):
+diff --git a/tests/invalid_models_tests/test_deprecated_fields.py b/tests/invalid_models_tests/test_deprecated_fields.py
+index 65f65e7528..e3c7d2e12f 100644
+--- a/tests/invalid_models_tests/test_deprecated_fields.py
++++ b/tests/invalid_models_tests/test_deprecated_fields.py
+@@ -3,7 +3,7 @@ from unittest import skipUnless
+ from django.core import checks
+ from django.db import connection, models
+ from django.test import SimpleTestCase
+-from django.test.utils import isolate_apps
++from django.test.utils import isolate_apps, modify_settings
+ 
+ 
+ @isolate_apps("invalid_models_tests")
+@@ -87,6 +87,7 @@ class DeprecatedFieldsTests(SimpleTestCase):
+         )
+ 
+     @skipUnless(connection.vendor == "postgresql", "PostgreSQL specific SQL")
++    @modify_settings(INSTALLED_APPS={"append": "django.contrib.postgres"})
+     def test_postgres_ci_fields_deprecated(self):
+         from django.contrib.postgres.fields import (
+             ArrayField,
+diff --git a/tests/postgres_tests/test_app_installed_check.py b/tests/postgres_tests/test_app_installed_check.py
+new file mode 100644
+index 0000000000..95315384e6
+--- /dev/null
++++ b/tests/postgres_tests/test_app_installed_check.py
+@@ -0,0 +1,142 @@
++from django.core import checks
++from django.db import models
++from django.test import modify_settings
++from django.test.utils import isolate_apps
++
++from . import PostgreSQLTestCase
++from .fields import (
++    BigIntegerRangeField,
++    DateRangeField,
++    DateTimeRangeField,
++    DecimalRangeField,
++    HStoreField,
++    IntegerRangeField,
++    SearchVectorField,
++)
++from .models import IntegerArrayModel, NestedIntegerArrayModel, PostgreSQLModel
++
++try:
++    from django.contrib.postgres.constraints import ExclusionConstraint
++    from django.contrib.postgres.fields.ranges import RangeOperators
++    from django.contrib.postgres.indexes import GinIndex, PostgresIndex
++    from django.contrib.postgres.search import SearchQueryField
++except ImportError:
++    pass
++
++
++@isolate_apps("postgres_tests")
++class TestPostgresAppInstalledCheck(PostgreSQLTestCase):
++
++    def _make_error(self, obj, klass_name):
++        """Helper to create postgres.E005 error for specific objects."""
++        return checks.Error(
++            "'django.contrib.postgres' must be in INSTALLED_APPS in order to "
++            f"use {klass_name}.",
++            obj=obj,
++            id="postgres.E005",
++        )
++
++    def assert_model_check_errors(self, model_class, expected_errors):
++        errors = model_class.check(databases=self.databases)
++        self.assertEqual(errors, [])
++        with modify_settings(INSTALLED_APPS={"remove": "django.contrib.postgres"}):
++            errors = model_class.check(databases=self.databases)
++            self.assertEqual(errors, expected_errors)
++
++    def test_indexes(self):
++        class IndexModel(PostgreSQLModel):
++            field = models.IntegerField()
++
++            class Meta:
++                indexes = [
++                    PostgresIndex(fields=["id"], name="postgres_index_test"),
++                    GinIndex(fields=["field"], name="gin_index_test"),
++                ]
++
++        self.assert_model_check_errors(
++            IndexModel,
++            [
++                self._make_error(IndexModel, "PostgresIndex"),
++                self._make_error(IndexModel, "GinIndex"),
++            ],
++        )
++
++    def test_exclusion_constraint(self):
++        class ExclusionModel(PostgreSQLModel):
++            value = models.IntegerField()
++
++            class Meta:
++                constraints = [
++                    ExclusionConstraint(
++                        name="exclude_equal",
++                        expressions=[("value", RangeOperators.EQUAL)],
++                    )
++                ]
++
++        self.assert_model_check_errors(
++            ExclusionModel, [self._make_error(ExclusionModel, "ExclusionConstraint")]
++        )
++
++    def test_array_field(self):
++        field = IntegerArrayModel._meta.get_field("field")
++        self.assert_model_check_errors(
++            IntegerArrayModel,
++            [self._make_error(field, "ArrayField")],
++        )
++
++    def test_nested_array_field(self):
++        """Inner ArrayField does not cause a postgres.E001 error."""
++        field = NestedIntegerArrayModel._meta.get_field("field")
++        self.assert_model_check_errors(
++            NestedIntegerArrayModel,
++            [
++                self._make_error(field, "ArrayField"),
++            ],
++        )
++
++    def test_hstore_field(self):
++        class HStoreFieldModel(PostgreSQLModel):
++            field = HStoreField()
++
++        field = HStoreFieldModel._meta.get_field("field")
++        self.assert_model_check_errors(
++            HStoreFieldModel,
++            [
++                self._make_error(field, "HStoreField"),
++            ],
++        )
++
++    def test_range_fields(self):
++        class RangeFieldsModel(PostgreSQLModel):
++            int_range = IntegerRangeField()
++            bigint_range = BigIntegerRangeField()
++            decimal_range = DecimalRangeField()
++            datetime_range = DateTimeRangeField()
++            date_range = DateRangeField()
++
++        expected_errors = [
++            self._make_error(field, field.__class__.__name__)
++            for field in [
++                RangeFieldsModel._meta.get_field("int_range"),
++                RangeFieldsModel._meta.get_field("bigint_range"),
++                RangeFieldsModel._meta.get_field("decimal_range"),
++                RangeFieldsModel._meta.get_field("datetime_range"),
++                RangeFieldsModel._meta.get_field("date_range"),
++            ]
++        ]
++        self.assert_model_check_errors(RangeFieldsModel, expected_errors)
++
++    def test_search_vector_field(self):
++        class SearchModel(PostgreSQLModel):
++            search_vector = SearchVectorField()
++            search_query = SearchQueryField()
++
++        vector_field = SearchModel._meta.get_field("search_vector")
++        query_field = SearchModel._meta.get_field("search_query")
++        self.assert_model_check_errors(
++            SearchModel,
++            [
++                self._make_error(vector_field, "SearchVectorField"),
++                self._make_error(query_field, "SearchQueryField"),
++            ],
++        )
+diff --git a/tests/runtests.py b/tests/runtests.py
+index e9052ca4a9..ceb88853b7 100755
+--- a/tests/runtests.py
++++ b/tests/runtests.py
+@@ -247,6 +247,7 @@ def setup_collect_tests(start_at, start_after, test_labels=None):
+     settings.LOGGING = log_config
+     settings.SILENCED_SYSTEM_CHECKS = [
+         "fields.W342",  # ForeignKey(unique=True) -> OneToOneField
++        "postgres.E005",  # django.contrib.postgres must be installed to use feature.
+     ]
+ 
+     # Load all the ALWAYS_INSTALLED_APPS.

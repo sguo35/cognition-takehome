@@ -1,0 +1,322 @@
+diff --git a/django/contrib/auth/checks.py b/django/contrib/auth/checks.py
+index cf23c51746..f2f9a74a6c 100644
+--- a/django/contrib/auth/checks.py
++++ b/django/contrib/auth/checks.py
+@@ -25,7 +25,7 @@ def _subclass_index(class_path, candidate_paths):
+     return -1
+ 
+ 
+-def check_user_model(app_configs, **kwargs):
++def check_user_model(app_configs=None, **kwargs):
+     if app_configs is None:
+         cls = apps.get_model(settings.AUTH_USER_MODEL)
+     else:
+@@ -121,7 +121,7 @@ def check_user_model(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_models_permissions(app_configs, **kwargs):
++def check_models_permissions(app_configs=None, **kwargs):
+     if app_configs is None:
+         models = apps.get_models()
+     else:
+diff --git a/django/contrib/contenttypes/checks.py b/django/contrib/contenttypes/checks.py
+index aae9dcb31b..753c5d22f8 100644
+--- a/django/contrib/contenttypes/checks.py
++++ b/django/contrib/contenttypes/checks.py
+@@ -4,7 +4,7 @@ from django.apps import apps
+ from django.core.checks import Error
+ 
+ 
+-def check_generic_foreign_keys(app_configs, **kwargs):
++def check_generic_foreign_keys(app_configs=None, **kwargs):
+     from .fields import GenericForeignKey
+ 
+     if app_configs is None:
+@@ -25,7 +25,7 @@ def check_generic_foreign_keys(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_model_name_lengths(app_configs, **kwargs):
++def check_model_name_lengths(app_configs=None, **kwargs):
+     if app_configs is None:
+         models = apps.get_models()
+     else:
+diff --git a/django/contrib/staticfiles/checks.py b/django/contrib/staticfiles/checks.py
+index da13b63e7b..06b87c281c 100644
+--- a/django/contrib/staticfiles/checks.py
++++ b/django/contrib/staticfiles/checks.py
+@@ -8,7 +8,7 @@ E005 = Error(
+ )
+ 
+ 
+-def check_finders(app_configs, **kwargs):
++def check_finders(app_configs=None, **kwargs):
+     """Check all registered staticfiles finders."""
+     errors = []
+     for finder in get_finders():
+@@ -21,7 +21,7 @@ def check_finders(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_storages(app_configs, **kwargs):
++def check_storages(app_configs=None, **kwargs):
+     """Ensure staticfiles is defined in STORAGES setting."""
+     errors = []
+     if STATICFILES_STORAGE_ALIAS not in settings.STORAGES:
+diff --git a/django/core/checks/model_checks.py b/django/core/checks/model_checks.py
+index 2b9a7e77d5..7a5bef9b26 100644
+--- a/django/core/checks/model_checks.py
++++ b/django/core/checks/model_checks.py
+@@ -9,7 +9,7 @@ from django.core.checks import Error, Tags, Warning, register
+ 
+ 
+ @register(Tags.models)
+-def check_all_models(app_configs, **kwargs):
++def check_all_models(app_configs=None, **kwargs):
+     db_table_models = defaultdict(list)
+     indexes = defaultdict(list)
+     constraints = defaultdict(list)
+@@ -223,5 +223,5 @@ def _check_lazy_references(apps, ignore=None):
+ 
+ 
+ @register(Tags.models)
+-def check_lazy_references(app_configs, **kwargs):
++def check_lazy_references(app_configs=None, **kwargs):
+     return _check_lazy_references(apps)
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 187349a460..92a09c5840 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1723,7 +1723,6 @@ class Query(BaseExpression):
+                     "relations deeper than the relation_name (got %r for "
+                     "%r)." % (lookup, filtered_relation.relation_name)
+                 )
+-        filtered_relation = filtered_relation.clone()
+         filtered_relation.condition = rename_prefix_from_q(
+             filtered_relation.relation_name,
+             alias,
+diff --git a/docs/intro/tutorial08.txt b/docs/intro/tutorial08.txt
+index 6ef3b0b6e1..d0c55c32e4 100644
+--- a/docs/intro/tutorial08.txt
++++ b/docs/intro/tutorial08.txt
+@@ -63,7 +63,7 @@ toolbar may not render. When this happens and you're unable to
+ resolve the issue yourself, there are options available to you.
+ 
+ #. If the problem is with a specific package, check if there's a
+-   troubleshooting of FAQ in the package's documentation. For example the
++   troubleshooting guide or FAQ in the package's documentation. For example the
+    Django Debug Toolbar has a `Tips section
+    <https://django-debug-toolbar.readthedocs.io/en/latest/tips.html>`_ that
+    outlines troubleshooting options.
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 372f86657f..845a2fb515 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -1405,8 +1405,7 @@ The default form widget for this field is a
+ 
+ .. class:: IntegerField(**options)
+ 
+-An integer. Values are only allowed between certain (database-dependent)
+-points. Values from ``-2147483648`` to ``2147483647`` are compatible in all
++An integer. Values from ``-2147483648`` to ``2147483647`` are safe in all
+ databases supported by Django.
+ 
+ It uses :class:`~django.core.validators.MinValueValidator` and
+@@ -1490,7 +1489,7 @@ To query ``JSONField`` in the database, see :ref:`querying-jsonfield`.
+ 
+ Like a :class:`PositiveIntegerField`, but only allows values under a certain
+ (database-dependent) point. Values from ``0`` to ``9223372036854775807`` are
+-compatible in all databases supported by Django.
++safe in all databases supported by Django.
+ 
+ ``PositiveIntegerField``
+ ------------------------
+@@ -1498,9 +1497,8 @@ compatible in all databases supported by Django.
+ .. class:: PositiveIntegerField(**options)
+ 
+ Like an :class:`IntegerField`, but must be either positive or zero (``0``).
+-Values are only allowed under a certain (database-dependent) point. Values from
+-``0`` to ``2147483647`` are compatible in all databases supported by Django.
+-The value ``0`` is accepted for backward compatibility reasons.
++Values from ``0`` to ``2147483647`` are safe in all databases supported by
++Django. The value ``0`` is accepted for backward compatibility reasons.
+ 
+ ``PositiveSmallIntegerField``
+ -----------------------------
+@@ -1508,8 +1506,8 @@ The value ``0`` is accepted for backward compatibility reasons.
+ .. class:: PositiveSmallIntegerField(**options)
+ 
+ Like a :class:`PositiveIntegerField`, but only allows values under a certain
+-(database-dependent) point. Values from ``0`` to ``32767`` are compatible in
+-all databases supported by Django.
++(database-dependent) point. Values from ``0`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``SlugField``
+ -------------
+@@ -1545,8 +1543,8 @@ It uses :class:`~django.core.validators.validate_slug` or
+ .. class:: SmallAutoField(**options)
+ 
+ Like an :class:`AutoField`, but only allows values under a certain
+-(database-dependent) limit. Values from ``1`` to ``32767`` are compatible in
+-all databases supported by Django.
++(database-dependent) limit. Values from ``1`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``SmallIntegerField``
+ ---------------------
+@@ -1554,8 +1552,8 @@ all databases supported by Django.
+ .. class:: SmallIntegerField(**options)
+ 
+ Like an :class:`IntegerField`, but only allows values under a certain
+-(database-dependent) point. Values from ``-32768`` to ``32767`` are compatible
+-in all databases supported by Django.
++(database-dependent) point. Values from ``-32768`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``TextField``
+ -------------
+diff --git a/docs/topics/migrations.txt b/docs/topics/migrations.txt
+index 21c3bf108f..799c7f19f4 100644
+--- a/docs/topics/migrations.txt
++++ b/docs/topics/migrations.txt
+@@ -580,7 +580,7 @@ which takes two arguments - the first is an :doc:`app registry
+ loaded into it to match where in your history the migration sits, and the
+ second is a :doc:`SchemaEditor </ref/schema-editor>`, which you can use to
+ manually effect database schema changes (but beware, doing this can confuse
+-the migration autodetector).
++the migration autodetector!)
+ 
+ Let's write a migration that populates our new ``name`` field with the combined
+ values of ``first_name`` and ``last_name`` (we've come to our senses and
+@@ -680,7 +680,7 @@ write it back out into a new set of migration files.
+ 
+ These files are marked to say they replace the previously-squashed migrations,
+ so they can coexist with the old migration files, and Django will intelligently
+-switch between them depending on where you are in the history. If you're still
++switch between them depending where you are in the history. If you're still
+ part-way through the set of migrations that you squashed, it will keep using
+ them until it hits the end and then switch to the squashed history, while new
+ installs will use the new squashed migration and skip all the old ones.
+@@ -775,7 +775,7 @@ for basic values, and doesn't specify import paths).
+ Django can serialize the following:
+ 
+ - ``int``, ``float``, ``bool``, ``str``, ``bytes``, ``None``, ``NoneType``
+-- ``list``, ``set``, ``tuple``, ``dict``, ``range``
++- ``list``, ``set``, ``tuple``, ``dict``, ``range``.
+ - ``datetime.date``, ``datetime.time``, and ``datetime.datetime`` instances
+   (include those that are timezone-aware)
+ - :class:`zoneinfo.ZoneInfo` instances
+@@ -783,14 +783,14 @@ Django can serialize the following:
+ - ``enum.Enum``  and ``enum.Flag`` instances
+ - ``uuid.UUID`` instances
+ - :func:`functools.partial` and :class:`functools.partialmethod` instances
+-  which have serializable ``func``, ``args``, and ``keywords`` values
++  which have serializable ``func``, ``args``, and ``keywords`` values.
+ - Pure and concrete path objects from :mod:`pathlib`. Concrete paths are
+   converted to their pure path equivalent, e.g. :class:`pathlib.PosixPath` to
+-  :class:`pathlib.PurePosixPath`
++  :class:`pathlib.PurePosixPath`.
+ - :class:`os.PathLike` instances, e.g. :class:`os.DirEntry`, which are
+-  converted to ``str`` or ``bytes`` using :func:`os.fspath`
+-- ``LazyObject`` instances which wrap a serializable value
+-- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances
++  converted to ``str`` or ``bytes`` using :func:`os.fspath`.
++- ``LazyObject`` instances which wrap a serializable value.
++- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances.
+ - Any Django field
+ - Any function or method reference (e.g. ``datetime.datetime.today``) (must be
+   in module's top-level scope)
+diff --git a/tests/filtered_relation/tests.py b/tests/filtered_relation/tests.py
+index cdcd5c19af..a9c6e00567 100644
+--- a/tests/filtered_relation/tests.py
++++ b/tests/filtered_relation/tests.py
+@@ -604,28 +604,6 @@ class FilteredRelationTests(TestCase):
+             qs.filter(my_readers=borrower).values_list("name", flat=True), ["Alice"]
+         )
+ 
+-    def test_reuse_same_filtered_relation(self):
+-        borrower = Borrower.objects.create(name="Jenny")
+-        Reservation.objects.create(
+-            borrower=borrower,
+-            book=self.book1,
+-            state=Reservation.STOPPED,
+-        )
+-        condition = Q(book__reservation__state=Reservation.STOPPED)
+-        my_reserved_books = FilteredRelation("book__reservation", condition=condition)
+-        first_query = list(
+-            Author.objects.annotate(
+-                my_reserved_books=my_reserved_books,
+-            )
+-        )
+-        self.assertEqual(my_reserved_books.condition, condition)
+-        second_query = list(
+-            Author.objects.annotate(
+-                my_reserved_books=my_reserved_books,
+-            )
+-        )
+-        self.assertEqual(first_query, second_query)
+-
+     def test_deep_nested_foreign_key(self):
+         qs = (
+             Book.objects.annotate(
+diff --git a/tests/i18n/test_compilation.py b/tests/i18n/test_compilation.py
+index 3a57dbf076..4b0bb9f6bb 100644
+--- a/tests/i18n/test_compilation.py
++++ b/tests/i18n/test_compilation.py
+@@ -1,6 +1,5 @@
+ import gettext as gettext_module
+ import os
+-import re
+ import stat
+ import unittest
+ from io import StringIO
+@@ -9,12 +8,10 @@ from subprocess import run
+ from unittest import mock
+ 
+ from django.core.management import CommandError, call_command, execute_from_command_line
+-from django.core.management.utils import find_command, popen_wrapper
++from django.core.management.utils import find_command
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.utils import translation
+-from django.utils.encoding import DEFAULT_LOCALE_ENCODING
+-from django.utils.functional import cached_property
+ from django.utils.translation import gettext
+ 
+ from .utils import RunInTmpDirMixin, copytree
+@@ -257,17 +254,6 @@ class IgnoreDirectoryCompilationTests(MessageCompilationTests):
+ 
+ 
+ class CompilationErrorHandling(MessageCompilationTests):
+-    @cached_property
+-    def msgfmt_version(self):
+-        # Note that msgfmt is installed via GNU gettext tools, hence the msgfmt
+-        # version should align to gettext.
+-        out, err, status = popen_wrapper(
+-            ["msgfmt", "--version"],
+-            stdout_encoding=DEFAULT_LOCALE_ENCODING,
+-        )
+-        m = re.search(r"(\d+)\.(\d+)\.?(\d+)?", out)
+-        return tuple(int(d) for d in m.groups() if d is not None)
+-
+     def test_error_reported_by_msgfmt(self):
+         # po file contains wrong po formatting.
+         with self.assertRaises(CommandError):
+@@ -292,14 +278,7 @@ class CompilationErrorHandling(MessageCompilationTests):
+                 call_command(
+                     "compilemessages", locale=["ko"], stdout=StringIO(), stderr=stderr
+                 )
+-            if self.msgfmt_version < (0, 25):
+-                error_msg = "' cannot start a field name"
+-            else:
+-                error_msg = (
+-                    "a field name starts with a character that is not alphanumerical "
+-                    "or underscore"
+-                )
+-            self.assertIn(error_msg, stderr.getvalue())
++            self.assertIn("' cannot start a field name", stderr.getvalue())
+ 
+ 
+ class ProjectAndAppTests(MessageCompilationTests):

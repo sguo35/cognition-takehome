@@ -1,0 +1,71 @@
+diff --git a/django/contrib/auth/middleware.py b/django/contrib/auth/middleware.py
+index 297a8a83b2..df4c0d41da 100644
+--- a/django/contrib/auth/middleware.py
++++ b/django/contrib/auth/middleware.py
+@@ -51,10 +51,10 @@ class LoginRequiredMiddleware(MiddlewareMixin):
+     redirect_field_name = REDIRECT_FIELD_NAME
+ 
+     def process_view(self, request, view_func, view_args, view_kwargs):
+-        if request.user.is_authenticated:
++        if not getattr(view_func, "login_required", True):
+             return None
+ 
+-        if not getattr(view_func, "login_required", True):
++        if request.user.is_authenticated:
+             return None
+ 
+         return self.handle_no_permission(request, view_func)
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index 83f044693c..fad6976b5c 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -1283,7 +1283,6 @@ by 3rd parties that allow you to use other databases with Django:
+ * :pypi:`Firebird <django-firebird>`
+ * :pypi:`Google Cloud Spanner <django-google-spanner>`
+ * :pypi:`Microsoft SQL Server <mssql-django>`
+-* :pypi:`MongoDB <django-mongodb-backend>`
+ * :pypi:`Snowflake <django-snowflake>`
+ * :pypi:`TiDB <django-tidb>`
+ * :pypi:`YugabyteDB <django-yugabytedb>`
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index e11a16162a..d384299fc6 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -107,11 +107,6 @@ with :func:`~django.template.Engine.get_template`,
+ template-loading tools, enabling more modular and maintainable templates
+ without needing to split components into separate files.
+ 
+-A `migration guide`_ is available if you're updating from the
+-:pypi:`django-template-partials` third-party package.
+-
+-.. _migration guide: https://github.com/carltongibson/django-template-partials/blob/main/Migration.md
+-
+ Minor features
+ --------------
+ 
+diff --git a/tests/auth_tests/test_middleware.py b/tests/auth_tests/test_middleware.py
+index e7e5d3b4dc..5e106d40f7 100644
+--- a/tests/auth_tests/test_middleware.py
++++ b/tests/auth_tests/test_middleware.py
+@@ -206,3 +206,21 @@ class TestLoginRequiredMiddleware(TestCase):
+     def test_get_redirect_field_name_default(self):
+         redirect_field_name = self.middleware.get_redirect_field_name(lambda: None)
+         self.assertEqual(redirect_field_name, REDIRECT_FIELD_NAME)
++
++    def test_public_view_logged_in_performance(self):
++        """
++        Public views don't trigger fetching the user from the database.
++        """
++        self.client.force_login(self.user)
++        with self.assertNumQueries(0):
++            response = self.client.get("/public_view/")
++        self.assertEqual(response.status_code, 200)
++
++    def test_protected_view_logged_in_performance(self):
++        """
++        Protected views do trigger fetching the user from the database.
++        """
++        self.client.force_login(self.user)
++        with self.assertNumQueries(2):  # session and user
++            response = self.client.get("/protected_view/")
++        self.assertEqual(response.status_code, 200)

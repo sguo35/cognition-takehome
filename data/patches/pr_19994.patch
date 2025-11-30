@@ -1,0 +1,581 @@
+diff --git a/AUTHORS b/AUTHORS
+index 28169c3e17..5def898f92 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -97,7 +97,6 @@ answer newbie questions, and generally made Django that much better:
+     Andy Dustman <farcepest@gmail.com>
+     Andy Gayton <andy-django@thecablelounge.com>
+     andy@jadedplanet.net
+-    Annabelle Wiegart
+     Anssi Kääriäinen <akaariai@gmail.com>
+     ant9000@netwise.it
+     Anthony Briggs <anthony.briggs@gmail.com>
+@@ -707,7 +706,6 @@ answer newbie questions, and generally made Django that much better:
+     Matt Dennenbaum
+     Matthew Flanagan <https://wadofstuff.blogspot.com/>
+     Matthew Schinckel <matt@schinckel.net>
+-    Matthew Shirley <matt@mattshirley.net>
+     Matthew Somerville <matthew-django@dracos.co.uk>
+     Matthew Tretter <m@tthewwithanm.com>
+     Matthew Wilkes <matt@matthewwilkes.name>
+@@ -1066,6 +1064,7 @@ answer newbie questions, and generally made Django that much better:
+     Unai Zalakain <unai@gisa-elkartea.org>
+     Valentina Mukhamedzhanova <umirra@gmail.com>
+     valtron
++    Varun Kasyap Pentamaraju <varunkasyap@hotmail.com>
+     Vasiliy Stavenko <stavenko@gmail.com>
+     Vasil Vangelovski
+     Vibhu Agarwal <vibhu-agarwal.github.io>
+diff --git a/django/conf/locale/de_CH/formats.py b/django/conf/locale/de_CH/formats.py
+index bf048462bd..f42dd48739 100644
+--- a/django/conf/locale/de_CH/formats.py
++++ b/django/conf/locale/de_CH/formats.py
+@@ -25,9 +25,11 @@ DATETIME_INPUT_FORMATS = [
+     "%d.%m.%Y %H:%M",  # '25.10.2006 14:30'
+ ]
+ 
+-# Swiss number formatting can vary based on context (e.g. Fr. 23.50 vs 22,5 m).
+-# Django does not support context-specific formatting and uses generic
+-# separators.
++# these are the separators for non-monetary numbers. For monetary numbers,
++# the DECIMAL_SEPARATOR is a . (decimal point) and the THOUSAND_SEPARATOR is a
++# ' (single quote).
++# For details, please refer to the documentation and the following link:
++# https://www.bk.admin.ch/bk/de/home/dokumentation/sprachen/hilfsmittel-textredaktion/schreibweisungen.html
+ DECIMAL_SEPARATOR = ","
+ THOUSAND_SEPARATOR = "\xa0"  # non-breaking space
+ NUMBER_GROUPING = 3
+diff --git a/django/conf/locale/fr_CH/formats.py b/django/conf/locale/fr_CH/formats.py
+index 0a63166e80..84f065713e 100644
+--- a/django/conf/locale/fr_CH/formats.py
++++ b/django/conf/locale/fr_CH/formats.py
+@@ -27,10 +27,6 @@ DATETIME_INPUT_FORMATS = [
+     "%d/%m/%Y %H:%M:%S.%f",  # '25/10/2006 14:30:59.000200'
+     "%d/%m/%Y %H:%M",  # '25/10/2006 14:30'
+ ]
+-
+-# Swiss number formatting can vary based on context (e.g. Fr. 23.50 vs 22,5 m).
+-# Django does not support context-specific formatting and uses generic
+-# separators.
+ DECIMAL_SEPARATOR = ","
+ THOUSAND_SEPARATOR = "\xa0"  # non-breaking space
+ NUMBER_GROUPING = 3
+diff --git a/django/contrib/gis/db/backends/mysql/operations.py b/django/contrib/gis/db/backends/mysql/operations.py
+index b82bd16abb..f838a79da6 100644
+--- a/django/contrib/gis/db/backends/mysql/operations.py
++++ b/django/contrib/gis/db/backends/mysql/operations.py
+@@ -76,6 +76,8 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         if is_mariadb:
+             if self.connection.mysql_version < (12, 0, 1):
+                 disallowed_aggregates.insert(0, models.Collect)
++        elif self.connection.mysql_version < (8, 0, 24):
++            disallowed_aggregates.insert(0, models.Collect)
+         return tuple(disallowed_aggregates)
+ 
+     function_names = {
+diff --git a/django/contrib/gis/db/backends/mysql/schema.py b/django/contrib/gis/db/backends/mysql/schema.py
+index 78e97bb1ca..e485c671e5 100644
+--- a/django/contrib/gis/db/backends/mysql/schema.py
++++ b/django/contrib/gis/db/backends/mysql/schema.py
+@@ -10,6 +10,16 @@ logger = logging.getLogger("django.contrib.gis")
+ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
+     sql_add_spatial_index = "CREATE SPATIAL INDEX %(index)s ON %(table)s(%(column)s)"
+ 
++    def skip_default(self, field):
++        # Geometry fields are stored as BLOB/TEXT, for which MySQL < 8.0.13
++        # doesn't support defaults.
++        if (
++            isinstance(field, GeometryField)
++            and not self._supports_limited_data_type_defaults
++        ):
++            return True
++        return super().skip_default(field)
++
+     def quote_value(self, value):
+         if isinstance(value, self.connection.ops.Adapter):
+             return super().quote_value(str(value))
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+index d4b98971fa..e83dc106f7 100644
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -144,8 +144,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+             _data_types["UUIDField"] = "uuid"
+         return _data_types
+ 
+-    # For these data types MySQL and MariaDB don't support full width database
+-    # indexes.
++    # For these data types:
++    # - MySQL < 8.0.13 doesn't accept default values and implicitly treats them
++    #   as nullable
++    # - all versions of MySQL and MariaDB don't support full width database
++    #   indexes
+     _limited_data_types = (
+         "tinyblob",
+         "blob",
+diff --git a/django/db/backends/mysql/features.py b/django/db/backends/mysql/features.py
+index 3315db6ae9..4be20b92ac 100644
+--- a/django/db/backends/mysql/features.py
++++ b/django/db/backends/mysql/features.py
+@@ -66,7 +66,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         if self.connection.mysql_is_mariadb:
+             return (10, 6)
+         else:
+-            return (8, 4)
++            return (8, 0, 11)
+ 
+     @cached_property
+     def test_collations(self):
+@@ -104,6 +104,24 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+                 "update.tests.AdvancedTests.test_update_ordered_by_m2m_annotation_desc",
+             },
+         }
++        if not self.supports_explain_analyze:
++            skips.update(
++                {
++                    "MariaDB and MySQL >= 8.0.18 specific.": {
++                        "queries.test_explain.ExplainTests.test_mysql_analyze",
++                    },
++                }
++            )
++        if self.connection.mysql_version < (8, 0, 31):
++            skips.update(
++                {
++                    "Nesting of UNIONs at the right-hand side is not supported on "
++                    "MySQL < 8.0.31": {
++                        "queries.test_qs_combinators.QuerySetSetOperationTests."
++                        "test_union_nested"
++                    },
++                }
++            )
+         if not self.connection.mysql_is_mariadb:
+             skips.update(
+                 {
+@@ -168,16 +186,44 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     def is_sql_auto_is_null_enabled(self):
+         return self.connection.mysql_server_data["sql_auto_is_null"]
+ 
++    @cached_property
++    def supports_column_check_constraints(self):
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 16)
++
++    supports_table_check_constraints = property(
++        operator.attrgetter("supports_column_check_constraints")
++    )
++
++    @cached_property
++    def can_introspect_check_constraints(self):
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 16)
++
+     @cached_property
+     def has_select_for_update_of(self):
+         return not self.connection.mysql_is_mariadb
+ 
++    @cached_property
++    def supports_explain_analyze(self):
++        return self.connection.mysql_is_mariadb or self.connection.mysql_version >= (
++            8,
++            0,
++            18,
++        )
++
+     @cached_property
+     def supported_explain_formats(self):
+         # Alias MySQL's TRADITIONAL to TEXT for consistency with other
+         # backends.
+         formats = {"JSON", "TEXT", "TRADITIONAL"}
+-        if not self.connection.mysql_is_mariadb:
++        if not self.connection.mysql_is_mariadb and self.connection.mysql_version >= (
++            8,
++            0,
++            16,
++        ):
+             formats.add("TREE")
+         return formats
+ 
+@@ -216,8 +262,24 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         return (
+             not self.connection.mysql_is_mariadb
+             and self._mysql_storage_engine != "MyISAM"
++            and self.connection.mysql_version >= (8, 0, 13)
+         )
+ 
++    @cached_property
++    def supports_select_intersection(self):
++        is_mariadb = self.connection.mysql_is_mariadb
++        return is_mariadb or self.connection.mysql_version >= (8, 0, 31)
++
++    supports_select_difference = property(
++        operator.attrgetter("supports_select_intersection")
++    )
++
++    @cached_property
++    def supports_expression_defaults(self):
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 13)
++
+     @cached_property
+     def has_native_uuid_field(self):
+         is_mariadb = self.connection.mysql_is_mariadb
+diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py
+index 74ba72f316..7dfcd57958 100644
+--- a/django/db/backends/mysql/operations.py
++++ b/django/db/backends/mysql/operations.py
+@@ -349,7 +349,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+             format = "TREE"
+         analyze = options.pop("analyze", False)
+         prefix = super().explain_query_prefix(format, **options)
+-        if analyze:
++        if analyze and self.connection.features.supports_explain_analyze:
+             # MariaDB uses ANALYZE instead of EXPLAIN ANALYZE.
+             prefix = (
+                 "ANALYZE" if self.connection.mysql_is_mariadb else prefix + " ANALYZE"
+@@ -407,11 +407,15 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):
+         if on_conflict == OnConflict.UPDATE:
+             conflict_suffix_sql = "ON DUPLICATE KEY UPDATE %(fields)s"
+-            # The use of VALUES() is not supported in MySQL. Instead, use
+-            # aliases for the new row and its columns.
++            # The use of VALUES() is deprecated in MySQL 8.0.20+. Instead, use
++            # aliases for the new row and its columns available in MySQL
++            # 8.0.19+.
+             if not self.connection.mysql_is_mariadb:
+-                conflict_suffix_sql = f"AS new {conflict_suffix_sql}"
+-                field_sql = "%(field)s = new.%(field)s"
++                if self.connection.mysql_version >= (8, 0, 19):
++                    conflict_suffix_sql = f"AS new {conflict_suffix_sql}"
++                    field_sql = "%(field)s = new.%(field)s"
++                else:
++                    field_sql = "%(field)s = VALUES(%(field)s)"
+             # Use VALUE() on MariaDB.
+             else:
+                 field_sql = "%(field)s = VALUE(%(field)s)"
+diff --git a/django/db/backends/mysql/schema.py b/django/db/backends/mysql/schema.py
+index 9eba216256..ab388754ed 100644
+--- a/django/db/backends/mysql/schema.py
++++ b/django/db/backends/mysql/schema.py
+@@ -65,10 +65,13 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+         default_is_empty = self.effective_default(field) in ("", b"")
+         if default_is_empty and self._is_text_or_blob(field):
+             return True
++        if not self._supports_limited_data_type_defaults:
++            return self._is_limited_data_type(field)
+         return False
+ 
+     def skip_default_on_alter(self, field):
+-        if self.skip_default(field):
++        default_is_empty = self.effective_default(field) in ("", b"")
++        if default_is_empty and self._is_text_or_blob(field):
+             return True
+         if self._is_limited_data_type(field) and not self.connection.mysql_is_mariadb:
+             # MySQL doesn't support defaults for BLOB and TEXT in the
+@@ -76,8 +79,19 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+             return True
+         return False
+ 
++    @property
++    def _supports_limited_data_type_defaults(self):
++        # MariaDB and MySQL >= 8.0.13 support defaults for BLOB and TEXT.
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 13)
++
+     def _column_default_sql(self, field):
+-        if not self.connection.mysql_is_mariadb and self._is_limited_data_type(field):
++        if (
++            not self.connection.mysql_is_mariadb
++            and self._supports_limited_data_type_defaults
++            and self._is_limited_data_type(field)
++        ):
+             # MySQL supports defaults for BLOB and TEXT columns only if the
+             # default value is written as an expression i.e. in parentheses.
+             return "(%s)"
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 70177667a6..a2af672546 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1338,8 +1338,6 @@ class QuerySet(AltersData):
+         self._not_support_combined_queries("update")
+         if self.query.is_sliced:
+             raise TypeError("Cannot update a query once a slice has been taken.")
+-        if self.query.distinct_fields:
+-            raise TypeError("Cannot call update() after .distinct(*fields).")
+         self._for_write = True
+         query = self.query.chain(sql.UpdateQuery)
+         query.add_update_values(kwargs)
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 14603d5773..0e483dc4f6 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -228,13 +228,6 @@ class SQLCompiler:
+             ]
+         return expressions
+ 
+-    @classmethod
+-    def get_select_from_parent(cls, klass_info):
+-        for ki in klass_info["related_klass_infos"]:
+-            if ki["from_parent"]:
+-                ki["select_fields"] = klass_info["select_fields"] + ki["select_fields"]
+-            cls.get_select_from_parent(ki)
+-
+     def get_select(self, with_col_aliases=False):
+         """
+         Return three values:
+@@ -307,7 +300,15 @@ class SQLCompiler:
+             related_klass_infos = self.get_related_selections(select, select_mask)
+             klass_info["related_klass_infos"] = related_klass_infos
+ 
+-            self.get_select_from_parent(klass_info)
++            def get_select_from_parent(klass_info):
++                for ki in klass_info["related_klass_infos"]:
++                    if ki["from_parent"]:
++                        ki["select_fields"] = (
++                            klass_info["select_fields"] + ki["select_fields"]
++                        )
++                    get_select_from_parent(ki)
++
++            get_select_from_parent(klass_info)
+ 
+         ret = []
+         col_idx = 1
+diff --git a/docs/ref/contrib/gis/install/index.txt b/docs/ref/contrib/gis/install/index.txt
+index 54c0491c65..f127478151 100644
+--- a/docs/ref/contrib/gis/install/index.txt
++++ b/docs/ref/contrib/gis/install/index.txt
+@@ -58,7 +58,7 @@ supported versions, and any notes for each of the supported database backends:
+ Database            Library Requirements            Supported Versions  Notes
+ ==================  ==============================  ==================  =========================================
+ PostgreSQL          GEOS, GDAL, PROJ, PostGIS       15+                 Requires PostGIS.
+-MySQL               GEOS, GDAL                      8.4+                :ref:`Limited functionality <mysql-spatial-limitations>`.
++MySQL               GEOS, GDAL                      8.0.11+             :ref:`Limited functionality <mysql-spatial-limitations>`.
+ Oracle              GEOS, GDAL                      19+                 XE not supported.
+ SQLite              GEOS, GDAL, PROJ, SpatiaLite    3.37.0+             Requires SpatiaLite 4.3+
+ ==================  ==============================  ==================  =========================================
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index 9ea54297aa..cd415e1c00 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -434,7 +434,7 @@ MySQL notes
+ Version support
+ ---------------
+ 
+-Django supports MySQL 8.4 and higher.
++Django supports MySQL 8.0.11 and higher.
+ 
+ Django's ``inspectdb`` feature uses the ``information_schema`` database, which
+ contains detailed data on all database schemas.
+diff --git a/docs/ref/models/indexes.txt b/docs/ref/models/indexes.txt
+index 6f8dd39fb7..d2b2430643 100644
+--- a/docs/ref/models/indexes.txt
++++ b/docs/ref/models/indexes.txt
+@@ -63,9 +63,10 @@ and the ``weight`` rounded to the nearest integer.
+     error. This means that functions such as
+     :class:`Concat() <django.db.models.functions.Concat>` aren't accepted.
+ 
+-.. admonition:: MariaDB
++.. admonition:: MySQL and MariaDB
+ 
+-    Functional indexes are unsupported and ignored with MariaDB.
++    Functional indexes are ignored with MySQL < 8.0.13 and MariaDB as neither
++    supports them.
+ 
+ ``fields``
+ ----------
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 3e7024211e..d9badb690d 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -3161,8 +3161,8 @@ Pass these flags as keyword arguments. For example, when using PostgreSQL:
+ 
+ On some databases, flags may cause the query to be executed which could have
+ adverse effects on your database. For example, the ``ANALYZE`` flag supported
+-by MariaDB, MySQL, and PostgreSQL could result in changes to data if there are
+-triggers or if a function is called, even for a ``SELECT`` query.
++by MariaDB, MySQL 8.0.18+, and PostgreSQL could result in changes to data if
++there are triggers or if a function is called, even for a ``SELECT`` query.
+ 
+ .. _field-lookups:
+ 
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 670026077a..1430cb4f17 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -319,12 +319,6 @@ Dropped support for PostgreSQL 14
+ Upstream support for PostgreSQL 14 ends in November 2026. Django 6.1 supports
+ PostgreSQL 15 and higher.
+ 
+-Dropped support for MySQL < 8.4
+--------------------------------
+-
+-Upstream support for MySQL 8.0 ends in April 2026, and MySQL 8.1-8.3 are
+-short-term innovation releases. Django 6.1 supports MySQL 8.4 and higher.
+-
+ Miscellaneous
+ -------------
+ 
+diff --git a/docs/topics/i18n/formatting.txt b/docs/topics/i18n/formatting.txt
+index ed941a20e0..c670f02b25 100644
+--- a/docs/topics/i18n/formatting.txt
++++ b/docs/topics/i18n/formatting.txt
+@@ -189,13 +189,12 @@ Limitations of the provided locale formats
+ Some locales use context-sensitive formats for numbers, which Django's
+ localization system cannot handle automatically.
+ 
+-Switzerland (German, French)
+-----------------------------
+-
+-The Swiss number formatting traditionally varies depending on context. For
+-example, monetary values may use a dot as decimal separator (``Fr. 23.50``),
+-while measurements often use a comma (``22,5 m``). Django’s localization system
+-does not support such context-specific variations automatically.
+-
+-The locale format provided by Django uses the generic separators, a comma for
+-decimal and a space for thousand separators.
++Switzerland (German)
++--------------------
++
++The Swiss number formatting depends on the type of number that is being
++formatted. For monetary values, a comma is used as the thousand separator and
++a decimal point for the decimal separator. For all other numbers, a comma is
++used as decimal separator and a space as thousand separator. The locale format
++provided by Django uses the generic separators, a comma for decimal and a space
++for thousand separators.
+diff --git a/docs/topics/i18n/translation.txt b/docs/topics/i18n/translation.txt
+index 89dd11e0f4..560aa476a1 100644
+--- a/docs/topics/i18n/translation.txt
++++ b/docs/topics/i18n/translation.txt
+@@ -715,7 +715,7 @@ An example:
+ .. code-block:: html+django
+ 
+     {% blocktranslate count counter=list|length %}
+-    There is only one {{ name }} object.
++    There is {{ counter }} {{ name }} object.
+     {% plural %}
+     There are {{ counter }} {{ name }} objects.
+     {% endblocktranslate %}
+diff --git a/tests/backends/mysql/tests.py b/tests/backends/mysql/tests.py
+index 15228d254f..e718f9fae4 100644
+--- a/tests/backends/mysql/tests.py
++++ b/tests/backends/mysql/tests.py
+@@ -109,8 +109,8 @@ class Tests(TestCase):
+             mocked_get_database_version.return_value = (10, 5)
+             msg = "MariaDB 10.6 or later is required (found 10.5)."
+         else:
+-            mocked_get_database_version.return_value = (8, 0, 31)
+-            msg = "MySQL 8.4 or later is required (found 8.0.31)."
++            mocked_get_database_version.return_value = (8, 0, 4)
++            msg = "MySQL 8.0.11 or later is required (found 8.0.4)."
+ 
+         with self.assertRaisesMessage(NotSupportedError, msg):
+             connection.check_database_version_supported()
+diff --git a/tests/bulk_create/tests.py b/tests/bulk_create/tests.py
+index 7b77ffed3d..8ab918fff5 100644
+--- a/tests/bulk_create/tests.py
++++ b/tests/bulk_create/tests.py
+@@ -889,27 +889,19 @@ class BulkCreateTests(TestCase):
+ class BulkCreateTransactionTests(TransactionTestCase):
+     available_apps = ["bulk_create"]
+ 
+-    def get_unused_country_id(self):
+-        # Find a serial ID that hasn't been used already and has enough of a
+-        # buffer for the following `bulk_create` call without an explicit pk
+-        # not to conflict.
+-        return getattr(Country.objects.last(), "id", 10) + 100
+-
+     def test_no_unnecessary_transaction(self):
+-        unused_id = self.get_unused_country_id()
+         with self.assertNumQueries(1):
+             Country.objects.bulk_create(
+-                [Country(id=unused_id, name="France", iso_two_letter="FR")]
++                [Country(id=1, name="France", iso_two_letter="FR")]
+             )
+         with self.assertNumQueries(1):
+             Country.objects.bulk_create([Country(name="Canada", iso_two_letter="CA")])
+ 
+     def test_objs_with_and_without_pk(self):
+-        unused_id = self.get_unused_country_id()
+         with self.assertNumQueries(4):
+             Country.objects.bulk_create(
+                 [
+-                    Country(id=unused_id, name="France", iso_two_letter="FR"),
++                    Country(id=10, name="France", iso_two_letter="FR"),
+                     Country(name="Canada", iso_two_letter="CA"),
+                 ]
+             )
+diff --git a/tests/distinct_on_fields/tests.py b/tests/distinct_on_fields/tests.py
+index f03e05ac73..93b3f27aec 100644
+--- a/tests/distinct_on_fields/tests.py
++++ b/tests/distinct_on_fields/tests.py
+@@ -178,9 +178,3 @@ class DistinctOnTests(TestCase):
+             .order_by("nAmEAlIaS")
+         )
+         self.assertSequenceEqual(qs, [self.p1_o1, self.p2_o1, self.p3_o1])
+-
+-    def test_disallowed_update_distinct_on(self):
+-        qs = Staff.objects.distinct("organisation").order_by("organisation")
+-        msg = "Cannot call update() after .distinct(*fields)."
+-        with self.assertRaisesMessage(TypeError, msg):
+-            qs.update(name="p4")
+diff --git a/tests/queries/test_explain.py b/tests/queries/test_explain.py
+index 59bd0e8d08..95ca913cfc 100644
+--- a/tests/queries/test_explain.py
++++ b/tests/queries/test_explain.py
+@@ -159,7 +159,9 @@ class ExplainTests(TestCase):
+         self.assertEqual(len(captured_queries), 1)
+         self.assertIn("FORMAT=TRADITIONAL", captured_queries[0]["sql"])
+ 
+-    @unittest.skipUnless(connection.vendor == "mysql", "MySQL specific")
++    @unittest.skipUnless(
++        connection.vendor == "mysql", "MariaDB and MySQL >= 8.0.18 specific."
++    )
+     def test_mysql_analyze(self):
+         qs = Tag.objects.filter(name="test")
+         with CaptureQueriesContext(connection) as captured_queries:
+diff --git a/tests/select_related/tests.py b/tests/select_related/tests.py
+index 59d1270aa0..41ed350cf3 100644
+--- a/tests/select_related/tests.py
++++ b/tests/select_related/tests.py
+@@ -1,9 +1,6 @@
+-import gc
+-
+ from django.core.exceptions import FieldError
+ from django.db.models import FETCH_PEERS
+ from django.test import SimpleTestCase, TestCase
+-from django.test.utils import garbage_collect
+ 
+ from .models import (
+     Bookmark,
+@@ -60,17 +57,6 @@ class SelectRelatedTests(TestCase):
+             "Amanita muscaria"
+         )
+ 
+-    def setup_gc_debug(self):
+-        self.addCleanup(gc.set_debug, 0)
+-        self.addCleanup(gc.enable)
+-        gc.disable()
+-        garbage_collect()
+-        gc.set_debug(gc.DEBUG_SAVEALL)
+-
+-    def assert_no_memory_leaks(self):
+-        garbage_collect()
+-        self.assertEqual(gc.garbage, [])
+-
+     def test_access_fks_without_select_related(self):
+         """
+         Normally, accessing FKs doesn't fill in related objects
+@@ -142,11 +128,6 @@ class SelectRelatedTests(TestCase):
+         )
+         self.assertEqual(s.id + 10, s.a)
+ 
+-    def test_select_related_memory_leak(self):
+-        self.setup_gc_debug()
+-        list(Species.objects.select_related("genus"))
+-        self.assert_no_memory_leaks()
+-
+     def test_certain_fields(self):
+         """
+         The optional fields passed to select_related() control which related

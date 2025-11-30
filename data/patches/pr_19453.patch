@@ -1,0 +1,262 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index eaedd48748..34c537fea0 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -756,12 +756,11 @@ class Model(AltersData, metaclass=ModelBase):
+ 
+         db_instance = db_instance_qs.get()
+         non_loaded_fields = db_instance.get_deferred_fields()
+-        for field in self._meta.fields:
++        for field in self._meta.concrete_fields:
+             if field.attname in non_loaded_fields:
+                 # This field wasn't refreshed - skip ahead.
+                 continue
+-            if field.concrete:
+-                setattr(self, field.attname, getattr(db_instance, field.attname))
++            setattr(self, field.attname, getattr(db_instance, field.attname))
+             # Clear or copy cached foreign keys.
+             if field.is_relation:
+                 if field.is_cached(db_instance):
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 4ba96928d4..663f8bade4 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -2678,7 +2678,11 @@ class RelatedPopulator:
+             )
+ 
+         self.model_cls = klass_info["model"]
+-        self.pk_idx = self.init_list.index(self.model_cls._meta.pk.attname)
++        # A primary key must have all of its constituents not-NULL as
++        # NULL != NULL and thus NULL cannot be referenced through a foreign
++        # relationship. Therefore checking for a single member of the primary
++        # key is enough to determine if the referenced object exists or not.
++        self.pk_idx = self.init_list.index(self.model_cls._meta.pk_fields[0].attname)
+         self.related_populators = get_related_populators(klass_info, select, self.db)
+         self.local_setter = klass_info["local_setter"]
+         self.remote_setter = klass_info["remote_setter"]
+diff --git a/docs/releases/5.2.2.txt b/docs/releases/5.2.2.txt
+index 6d5f3bb61d..1af581e60c 100644
+--- a/docs/releases/5.2.2.txt
++++ b/docs/releases/5.2.2.txt
+@@ -9,4 +9,5 @@ Django 5.2.2 fixes several bugs in 5.2.1.
+ Bugfixes
+ ========
+ 
+-* ...
++* Fixed a crash when using ``select_related`` against a ``ForeignObject``
++  originating from a model with a ``CompositePrimaryKey`` (:ticket:`36373`).
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index 13af96c004..ea83b6881f 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -69,7 +69,6 @@ from .models import (
+     Collector,
+     Color,
+     ComplexSortedPerson,
+-    Country,
+     CoverLetter,
+     CustomArticle,
+     CyclicOne,
+@@ -6699,12 +6698,11 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.wait_until(lambda d: len(d.window_handles) == 1, 1)
+         self.selenium.switch_to.window(self.selenium.window_handles[0])
+ 
+-        argentina = Country.objects.get(name="Argentina")
+         self.assertHTMLEqual(
+             _get_HTML_inside_element_by_id(born_country_select_id),
+-            f"""
++            """
+             <option value="" selected="">---------</option>
+-            <option value="{argentina.pk}" selected="">Argentina</option>
++            <option value="1" selected="">Argentina</option>
+             """,
+         )
+         # Argentina isn't added to the living_country select nor selected by
+@@ -6738,13 +6736,12 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.wait_until(lambda d: len(d.window_handles) == 1, 1)
+         self.selenium.switch_to.window(self.selenium.window_handles[0])
+ 
+-        spain = Country.objects.get(name="Spain")
+         self.assertHTMLEqual(
+             _get_HTML_inside_element_by_id(born_country_select_id),
+-            f"""
++            """
+             <option value="" selected="">---------</option>
+-            <option value="{argentina.pk}" selected="">Argentina</option>
+-            <option value="{spain.pk}">Spain</option>
++            <option value="1" selected="">Argentina</option>
++            <option value="2">Spain</option>
+             """,
+         )
+ 
+@@ -6781,13 +6778,12 @@ class SeleniumTests(AdminSeleniumTestCase):
+         self.wait_until(lambda d: len(d.window_handles) == 1, 1)
+         self.selenium.switch_to.window(self.selenium.window_handles[0])
+ 
+-        italy = spain
+         self.assertHTMLEqual(
+             _get_HTML_inside_element_by_id(born_country_select_id),
+-            f"""
++            """
+             <option value="" selected="">---------</option>
+-            <option value="{argentina.pk}" selected="">Argentina</option>
+-            <option value="{italy.pk}">Italy</option>
++            <option value="1" selected="">Argentina</option>
++            <option value="2">Italy</option>
+             """,
+         )
+         # Italy is added to the living_country select and it's also selected by
+diff --git a/tests/admin_widgets/tests.py b/tests/admin_widgets/tests.py
+index bd2dd10cc4..efff4e47d7 100644
+--- a/tests/admin_widgets/tests.py
++++ b/tests/admin_widgets/tests.py
+@@ -1740,8 +1740,8 @@ class HorizontalVerticalFilterSeleniumTests(AdminWidgetSeleniumTestCase):
+ class AdminRawIdWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+     def setUp(self):
+         super().setUp()
+-        self.blues = Band.objects.create(name="Bogey Blues")
+-        self.potatoes = Band.objects.create(name="Green Potatoes")
++        Band.objects.create(id=42, name="Bogey Blues")
++        Band.objects.create(id=98, name="Green Potatoes")
+ 
+     @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
+     def test_ForeignKey(self):
+@@ -1763,23 +1763,23 @@ class AdminRawIdWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+         self.selenium.find_element(By.ID, "lookup_id_main_band").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Bogey Blues")
+-        self.assertIn(f"/band/{self.blues.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/42/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the selected band's id
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value("#id_main_band", str(self.blues.pk))
++        self.wait_for_value("#id_main_band", "42")
+ 
+         # Reopen the popup window and click on another band
+         self.selenium.find_element(By.ID, "lookup_id_main_band").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Green Potatoes")
+-        self.assertIn(f"/band/{self.potatoes.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/98/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the other selected band's id
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value("#id_main_band", str(self.potatoes.pk))
++        self.wait_for_value("#id_main_band", "98")
+ 
+     def test_many_to_many(self):
+         from selenium.webdriver.common.by import By
+@@ -1810,25 +1810,23 @@ class AdminRawIdWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+         self.selenium.find_element(By.ID, "lookup_id_supporting_bands").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Bogey Blues")
+-        self.assertIn(f"/band/{self.blues.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/42/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the selected band's id
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value("#id_supporting_bands", str(self.blues.pk))
++        self.wait_for_value("#id_supporting_bands", "42")
+ 
+         # Reopen the popup window and click on another band
+         self.selenium.find_element(By.ID, "lookup_id_supporting_bands").click()
+         self.wait_for_and_switch_to_popup()
+         link = self.selenium.find_element(By.LINK_TEXT, "Green Potatoes")
+-        self.assertIn(f"/band/{self.potatoes.pk}/", link.get_attribute("href"))
++        self.assertIn("/band/98/", link.get_attribute("href"))
+         link.click()
+ 
+         # The field now contains the two selected bands' ids
+         self.selenium.switch_to.window(main_window)
+-        self.wait_for_value(
+-            "#id_supporting_bands", f"{self.blues.pk},{self.potatoes.pk}"
+-        )
++        self.wait_for_value("#id_supporting_bands", "42,98")
+ 
+ 
+ class RelatedFieldWidgetSeleniumTests(AdminWidgetSeleniumTestCase):
+diff --git a/tests/composite_pk/models/tenant.py b/tests/composite_pk/models/tenant.py
+index c85869afa7..65eb0feae8 100644
+--- a/tests/composite_pk/models/tenant.py
++++ b/tests/composite_pk/models/tenant.py
+@@ -14,17 +14,18 @@ class Token(models.Model):
+     secret = models.CharField(max_length=10, default="", blank=True)
+ 
+ 
+-class BaseModel(models.Model):
++class AbstractUser(models.Model):
+     pk = models.CompositePrimaryKey("tenant_id", "id")
+     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE)
++    email = models.EmailField(unique=True)
+     id = models.SmallIntegerField(unique=True)
+ 
+     class Meta:
+         abstract = True
+ 
+ 
+-class User(BaseModel):
+-    email = models.EmailField(unique=True)
++class User(AbstractUser):
++    pass
+ 
+ 
+ class Comment(models.Model):
+@@ -35,13 +36,14 @@ class Comment(models.Model):
+         related_name="comments",
+     )
+     id = models.SmallIntegerField(unique=True, db_column="comment_id")
+-    user_id = models.SmallIntegerField()
++    user_id = models.SmallIntegerField(null=True)
+     user = models.ForeignObject(
+         User,
+         on_delete=models.CASCADE,
+         from_fields=("tenant_id", "user_id"),
+         to_fields=("tenant_id", "id"),
+         related_name="comments",
++        null=True,
+     )
+     text = models.TextField(default="", blank=True)
+     integer = models.IntegerField(default=0)
+diff --git a/tests/composite_pk/tests.py b/tests/composite_pk/tests.py
+index 5dea23c9f2..91cbee0635 100644
+--- a/tests/composite_pk/tests.py
++++ b/tests/composite_pk/tests.py
+@@ -184,6 +184,14 @@ class CompositePKTests(TestCase):
+         with self.assertNumQueries(1):
+             self.assertEqual(user.email, self.user.email)
+ 
++    def test_select_related(self):
++        Comment.objects.create(tenant=self.tenant, id=2)
++        with self.assertNumQueries(1):
++            comments = list(Comment.objects.select_related("user").order_by("pk"))
++            self.assertEqual(len(comments), 2)
++            self.assertEqual(comments[0].user, self.user)
++            self.assertIsNone(comments[1].user)
++
+     def test_model_forms(self):
+         fields = ["tenant", "id", "user_id", "text", "integer"]
+         self.assertEqual(list(CommentForm.base_fields), fields)
+diff --git a/tests/foreign_object/tests.py b/tests/foreign_object/tests.py
+index 696dfcd5fd..7670330995 100644
+--- a/tests/foreign_object/tests.py
++++ b/tests/foreign_object/tests.py
+@@ -450,15 +450,6 @@ class MultiColumnFKTests(TestCase):
+         normal_groups_lists = [list(p.groups.all()) for p in Person.objects.all()]
+         self.assertEqual(groups_lists, normal_groups_lists)
+ 
+-    def test_refresh_foreign_object(self):
+-        member = Membership.objects.create(
+-            membership_country=self.usa, person=self.bob, group=self.cia
+-        )
+-        member.person = self.jim
+-        with self.assertNumQueries(1):
+-            member.refresh_from_db()
+-        self.assertEqual(member.person, self.bob)
+-
+     @translation.override("fi")
+     def test_translations(self):
+         a1 = Article.objects.create(pub_date=datetime.date.today())

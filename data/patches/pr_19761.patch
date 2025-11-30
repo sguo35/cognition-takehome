@@ -1,0 +1,13 @@
+diff --git a/tests/bulk_create/tests.py b/tests/bulk_create/tests.py
+index 4fd9e6c7bf..8ab918fff5 100644
+--- a/tests/bulk_create/tests.py
++++ b/tests/bulk_create/tests.py
+@@ -901,7 +901,7 @@ class BulkCreateTransactionTests(TransactionTestCase):
+         with self.assertNumQueries(4):
+             Country.objects.bulk_create(
+                 [
+-                    Country(id=1, name="France", iso_two_letter="FR"),
++                    Country(id=10, name="France", iso_two_letter="FR"),
+                     Country(name="Canada", iso_two_letter="CA"),
+                 ]
+             )

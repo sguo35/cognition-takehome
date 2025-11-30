@@ -1,0 +1,81 @@
+diff --git a/.github/workflows/check_commit_messages.yml b/.github/workflows/check-commit-messages.yml
+similarity index 86%
+rename from .github/workflows/check_commit_messages.yml
+rename to .github/workflows/check-commit-messages.yml
+index ee9536f482..c7c7bd0760 100644
+--- a/.github/workflows/check_commit_messages.yml
++++ b/.github/workflows/check-commit-messages.yml
+@@ -19,7 +19,9 @@ jobs:
+         id: vars
+         run: |
+           BASE="${{ github.event.pull_request.base.ref }}"
++          HEAD="${{ github.event.pull_request.head.ref }}"
+           echo "BASE=$BASE" >> $GITHUB_ENV
++          echo "HEAD=$HEAD" >> $GITHUB_ENV
+           VERSION="${BASE#stable/}"
+           echo "prefix=[$VERSION]" >> $GITHUB_OUTPUT
+ 
+@@ -33,15 +35,15 @@ jobs:
+           fi
+           echo "✅ PR title has the required prefix."
+ 
+-      - name: Fetch relevant branches
++      - name: Fetch base and head branches
+         run: |
+-          git fetch origin $BASE:base
+-          git fetch origin pull/${{ github.event.pull_request.number }}/head:pr
++          git fetch origin $BASE
++          git fetch origin $HEAD
+ 
+       - name: Check commit messages prefix
+         run: |
+           PREFIX="${{ steps.vars.outputs.prefix }}"
+-          COMMITS=$(git rev-list base..pr)
++          COMMITS=$(git rev-list origin/${BASE}..origin/${HEAD})
+           echo "Checking commit messages for required prefix: $PREFIX"
+           FAIL=0
+           for SHA in $COMMITS; do
+diff --git a/django/views/debug.py b/django/views/debug.py
+index 948cdcbf2f..9d8d1987de 100644
+--- a/django/views/debug.py
++++ b/django/views/debug.py
+@@ -65,9 +65,10 @@ def technical_500_response(request, exc_type, exc_value, tb, status_code=500):
+     the values returned from sys.exc_info() and friends.
+     """
+     reporter = get_exception_reporter_class(request)(request, exc_type, exc_value, tb)
+-    if request.accepts("text/html"):
++    preferred_type = request.get_preferred_type(["text/html", "text/plain"])
++    if preferred_type == "text/html":
+         html = reporter.get_traceback_html()
+-        return HttpResponse(html, status=status_code)
++        return HttpResponse(html, status=status_code, content_type="text/html")
+     else:
+         text = reporter.get_traceback_text()
+         return HttpResponse(
+diff --git a/tests/view_tests/tests/test_debug.py b/tests/view_tests/tests/test_debug.py
+index a5a1d85e83..f5cb82cd2d 100644
+--- a/tests/view_tests/tests/test_debug.py
++++ b/tests/view_tests/tests/test_debug.py
+@@ -261,6 +261,22 @@ class DebugViewTests(SimpleTestCase):
+             status_code=500,
+         )
+ 
++    def test_technical_500_content_type_negotiation(self):
++        for accepts, content_type in [
++            ("text/plain", "text/plain; charset=utf-8"),
++            ("text/html", "text/html"),
++            ("text/html,text/plain;q=0.9", "text/html"),
++            ("text/plain,text/html;q=0.9", "text/plain; charset=utf-8"),
++            ("text/*", "text/html"),
++        ]:
++            with self.subTest(accepts=accepts):
++                with self.assertLogs("django.request", "ERROR"):
++                    response = self.client.get(
++                        "/raises500/", headers={"accept": accepts}
++                    )
++                self.assertEqual(response.status_code, 500)
++                self.assertEqual(response["Content-Type"], content_type)
++
+     def test_classbased_technical_500(self):
+         with self.assertLogs("django.request", "ERROR"):
+             response = self.client.get("/classbased500/")

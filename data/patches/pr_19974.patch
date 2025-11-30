@@ -1,0 +1,12 @@
+diff --git a/tests/gis_tests/test_geoforms.py b/tests/gis_tests/test_geoforms.py
+index 753505fc68..4b229d8897 100644
+--- a/tests/gis_tests/test_geoforms.py
++++ b/tests/gis_tests/test_geoforms.py
+@@ -507,7 +507,6 @@ class GeometryWidgetTests(SimpleTestCase):
+                         "map_srid": 4326,
+                         "geom_name": "Geometry",
+                         "geom_type": "GEOMETRY",
+-                        "display_raw": False,
+                     },
+                     "name": "name",
+                     "template_name": "",

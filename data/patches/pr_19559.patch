@@ -1,0 +1,1369 @@
+diff --git a/django/contrib/auth/checks.py b/django/contrib/auth/checks.py
+index cf23c51746..f2f9a74a6c 100644
+--- a/django/contrib/auth/checks.py
++++ b/django/contrib/auth/checks.py
+@@ -25,7 +25,7 @@ def _subclass_index(class_path, candidate_paths):
+     return -1
+ 
+ 
+-def check_user_model(app_configs, **kwargs):
++def check_user_model(app_configs=None, **kwargs):
+     if app_configs is None:
+         cls = apps.get_model(settings.AUTH_USER_MODEL)
+     else:
+@@ -121,7 +121,7 @@ def check_user_model(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_models_permissions(app_configs, **kwargs):
++def check_models_permissions(app_configs=None, **kwargs):
+     if app_configs is None:
+         models = apps.get_models()
+     else:
+diff --git a/django/contrib/contenttypes/checks.py b/django/contrib/contenttypes/checks.py
+index aae9dcb31b..753c5d22f8 100644
+--- a/django/contrib/contenttypes/checks.py
++++ b/django/contrib/contenttypes/checks.py
+@@ -4,7 +4,7 @@ from django.apps import apps
+ from django.core.checks import Error
+ 
+ 
+-def check_generic_foreign_keys(app_configs, **kwargs):
++def check_generic_foreign_keys(app_configs=None, **kwargs):
+     from .fields import GenericForeignKey
+ 
+     if app_configs is None:
+@@ -25,7 +25,7 @@ def check_generic_foreign_keys(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_model_name_lengths(app_configs, **kwargs):
++def check_model_name_lengths(app_configs=None, **kwargs):
+     if app_configs is None:
+         models = apps.get_models()
+     else:
+diff --git a/django/contrib/gis/forms/widgets.py b/django/contrib/gis/forms/widgets.py
+index c8f9f1208e..55895ae9f3 100644
+--- a/django/contrib/gis/forms/widgets.py
++++ b/django/contrib/gis/forms/widgets.py
+@@ -1,9 +1,11 @@
+ import logging
+ 
++from django.conf import settings
+ from django.contrib.gis import gdal
+ from django.contrib.gis.geometry import json_regex
+ from django.contrib.gis.geos import GEOSException, GEOSGeometry
+ from django.forms.widgets import Widget
++from django.utils import translation
+ 
+ logger = logging.getLogger("django.contrib.gis")
+ 
+@@ -14,7 +16,6 @@ class BaseGeometryWidget(Widget):
+     Render a map using the WKT of the geometry.
+     """
+ 
+-    base_layer = None
+     geom_type = "GEOMETRY"
+     map_srid = 4326
+     display_raw = False
+@@ -23,10 +24,9 @@ class BaseGeometryWidget(Widget):
+     template_name = ""  # set on subclasses
+ 
+     def __init__(self, attrs=None):
+-        self.attrs = {
+-            key: getattr(self, key)
+-            for key in ("base_layer", "geom_type", "map_srid", "display_raw")
+-        }
++        self.attrs = {}
++        for key in ("geom_type", "map_srid", "display_raw"):
++            self.attrs[key] = getattr(self, key)
+         if attrs:
+             self.attrs.update(attrs)
+ 
+@@ -61,16 +61,26 @@ class BaseGeometryWidget(Widget):
+                         self.map_srid,
+                         err,
+                     )
+-        context["serialized"] = self.serialize(value)
++
+         geom_type = gdal.OGRGeomType(self.attrs["geom_type"]).name
+-        context["widget"]["attrs"]["geom_name"] = (
+-            "Geometry" if geom_type == "Unknown" else geom_type
++        context.update(
++            self.build_attrs(
++                self.attrs,
++                {
++                    "name": name,
++                    "module": "geodjango_%s" % name.replace("-", "_"),  # JS-safe
++                    "serialized": self.serialize(value),
++                    "geom_type": "Geometry" if geom_type == "Unknown" else geom_type,
++                    "STATIC_URL": settings.STATIC_URL,
++                    "LANGUAGE_BIDI": translation.get_language_bidi(),
++                    **(attrs or {}),
++                },
++            )
+         )
+         return context
+ 
+ 
+ class OpenLayersWidget(BaseGeometryWidget):
+-    base_layer = "nasaWorldview"
+     template_name = "gis/openlayers.html"
+     map_srid = 3857
+ 
+@@ -102,15 +112,14 @@ class OSMWidget(OpenLayersWidget):
+     An OpenLayers/OpenStreetMap-based widget.
+     """
+ 
+-    base_layer = "osm"
++    template_name = "gis/openlayers-osm.html"
+     default_lon = 5
+     default_lat = 47
+     default_zoom = 12
+ 
+     def __init__(self, attrs=None):
+-        if attrs is None:
+-            attrs = {}
+-        attrs.setdefault("default_lon", self.default_lon)
+-        attrs.setdefault("default_lat", self.default_lat)
+-        attrs.setdefault("default_zoom", self.default_zoom)
+-        super().__init__(attrs=attrs)
++        super().__init__()
++        for key in ("default_lon", "default_lat", "default_zoom"):
++            self.attrs[key] = getattr(self, key)
++        if attrs:
++            self.attrs.update(attrs)
+diff --git a/django/contrib/gis/static/gis/js/OLMapWidget.js b/django/contrib/gis/static/gis/js/OLMapWidget.js
+index bea4aab863..a545036c9f 100644
+--- a/django/contrib/gis/static/gis/js/OLMapWidget.js
++++ b/django/contrib/gis/static/gis/js/OLMapWidget.js
+@@ -58,16 +58,8 @@ class MapWidget {
+                 this.options[property] = options[property];
+             }
+         }
+-
+-        // Options' base_layer can be empty, or contain a layerBuilder key, or
+-        // be a layer already constructed.
+-        const base_layer = options.base_layer;
+-        if (typeof base_layer === 'string' && base_layer in MapWidget.layerBuilder) {
+-            this.baseLayer = MapWidget.layerBuilder[base_layer]();
+-        } else if (base_layer && typeof base_layer !== 'string') {
+-            this.baseLayer = base_layer;
+-        } else {
+-            this.baseLayer = MapWidget.layerBuilder.osm();
++        if (!options.base_layer) {
++            this.options.base_layer = new ol.layer.Tile({source: new ol.source.OSM()});
+         }
+ 
+         this.map = this.createMap();
+@@ -128,7 +120,7 @@ class MapWidget {
+     createMap() {
+         return new ol.Map({
+             target: this.options.map_id,
+-            layers: [this.baseLayer],
++            layers: [this.options.base_layer],
+             view: new ol.View({
+                 zoom: this.options.default_zoom
+             })
+@@ -239,43 +231,3 @@ class MapWidget {
+         document.getElementById(this.options.id).value = jsonFormat.writeGeometry(geometry);
+     }
+ }
+-
+-// Static property assignment (ES6-compatible)
+-MapWidget.layerBuilder = {
+-    nasaWorldview: () => {
+-        return new ol.layer.Tile({
+-            source: new ol.source.XYZ({
+-                attributions: "NASA Worldview",
+-                maxZoom: 8,
+-                url: "https://map1{a-c}.vis.earthdata.nasa.gov/wmts-webmerc/" +
+-                     "BlueMarble_ShadedRelief_Bathymetry/default/%7BTime%7D/" +
+-                     "GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg"
+-            })
+-        });
+-    },
+-    osm: () => {
+-        return new ol.layer.Tile({source: new ol.source.OSM()});
+-    }
+-};
+-
+-function initMapWidgetInSection(section) {
+-    const maps = [];
+-
+-    section.querySelectorAll(".dj_map_wrapper").forEach((wrapper) => {
+-        // Avoid initializing map widget on an empty form.
+-        if (wrapper.id.includes('__prefix__')) {
+-            return;
+-        }
+-        const options = JSON.parse(wrapper.querySelector("#mapwidget-options").textContent);
+-        options.id = wrapper.querySelector("textarea").id;
+-        options.map_id = wrapper.querySelector(".dj_map").id;
+-        maps.push(new MapWidget(options));
+-    });
+-
+-    return maps;
+-};
+-
+-document.addEventListener("DOMContentLoaded", () => {
+-    initMapWidgetInSection(document);
+-    document.addEventListener('formset:added', (ev) => {initMapWidgetInSection(ev.target);});
+-});
+diff --git a/django/contrib/gis/templates/gis/openlayers-osm.html b/django/contrib/gis/templates/gis/openlayers-osm.html
+new file mode 100644
+index 0000000000..88b1c8c2b6
+--- /dev/null
++++ b/django/contrib/gis/templates/gis/openlayers-osm.html
+@@ -0,0 +1,12 @@
++{% extends "gis/openlayers.html" %}
++{% load l10n %}
++
++{% block options %}{{ block.super }}
++options['default_lon'] = {{ default_lon|unlocalize }};
++options['default_lat'] = {{ default_lat|unlocalize }};
++options['default_zoom'] = {{ default_zoom|unlocalize }};
++{% endblock %}
++
++{% block base_layer %}
++var base_layer = new ol.layer.Tile({source: new ol.source.OSM()});
++{% endblock %}
+diff --git a/django/contrib/gis/templates/gis/openlayers.html b/django/contrib/gis/templates/gis/openlayers.html
+index 80fa57934b..f9f7e5fa51 100644
+--- a/django/contrib/gis/templates/gis/openlayers.html
++++ b/django/contrib/gis/templates/gis/openlayers.html
+@@ -1,10 +1,32 @@
+-{% load i18n %}
++{% load i18n l10n %}
+ 
+-<div id="{{ widget.attrs.id }}_div_map" class="dj_map_wrapper">
+-    <div id="{{ widget.attrs.id }}_map" class="dj_map"></div>
++<div id="{{ id }}_div_map" class="dj_map_wrapper">
++    <div id="{{ id }}_map" class="dj_map"></div>
+     {% if not disabled %}<span class="clear_features"><a href="">{% translate "Delete all Features" %}</a></span>{% endif %}
+-    {% if widget.attrs.display_raw %}<p>{% translate "Debugging window (serialized value)" %}</p>{% endif %}
+-    <textarea id="{{ widget.attrs.id }}" class="vSerializedField required" cols="150" rows="10" name="{{ widget.name }}"
+-              {% if not widget.attrs.display_raw %} hidden{% endif %}>{{ serialized }}</textarea>
+-    {{ widget.attrs|json_script:"mapwidget-options" }}
++    {% if display_raw %}<p>{% translate "Debugging window (serialized value)" %}</p>{% endif %}
++    <textarea id="{{ id }}" class="vSerializedField required" cols="150" rows="10" name="{{ name }}"
++              {% if not display_raw %} hidden{% endif %}>{{ serialized }}</textarea>
++    <script>
++        {% block base_layer %}
++            var base_layer = new ol.layer.Tile({
++                source: new ol.source.XYZ({
++                    attributions: "NASA Worldview",
++                    maxZoom: 8,
++                    url: "https://map1{a-c}.vis.earthdata.nasa.gov/wmts-webmerc/" +
++                         "BlueMarble_ShadedRelief_Bathymetry/default/%7BTime%7D/" +
++                         "GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg"
++                })
++            });
++        {% endblock %}
++        {% block options %}var options = {
++            base_layer: base_layer,
++            geom_name: '{{ geom_type }}',
++            id: '{{ id }}',
++            map_id: '{{ id }}_map',
++            map_srid: {{ map_srid|unlocalize }},
++            name: '{{ name }}'
++        };
++        {% endblock %}
++        var {{ module }} = new MapWidget(options);
++    </script>
+ </div>
+diff --git a/django/contrib/staticfiles/checks.py b/django/contrib/staticfiles/checks.py
+index da13b63e7b..06b87c281c 100644
+--- a/django/contrib/staticfiles/checks.py
++++ b/django/contrib/staticfiles/checks.py
+@@ -8,7 +8,7 @@ E005 = Error(
+ )
+ 
+ 
+-def check_finders(app_configs, **kwargs):
++def check_finders(app_configs=None, **kwargs):
+     """Check all registered staticfiles finders."""
+     errors = []
+     for finder in get_finders():
+@@ -21,7 +21,7 @@ def check_finders(app_configs, **kwargs):
+     return errors
+ 
+ 
+-def check_storages(app_configs, **kwargs):
++def check_storages(app_configs=None, **kwargs):
+     """Ensure staticfiles is defined in STORAGES setting."""
+     errors = []
+     if STATICFILES_STORAGE_ALIAS not in settings.STORAGES:
+diff --git a/django/core/checks/model_checks.py b/django/core/checks/model_checks.py
+index 2b9a7e77d5..7a5bef9b26 100644
+--- a/django/core/checks/model_checks.py
++++ b/django/core/checks/model_checks.py
+@@ -9,7 +9,7 @@ from django.core.checks import Error, Tags, Warning, register
+ 
+ 
+ @register(Tags.models)
+-def check_all_models(app_configs, **kwargs):
++def check_all_models(app_configs=None, **kwargs):
+     db_table_models = defaultdict(list)
+     indexes = defaultdict(list)
+     constraints = defaultdict(list)
+@@ -223,5 +223,5 @@ def _check_lazy_references(apps, ignore=None):
+ 
+ 
+ @register(Tags.models)
+-def check_lazy_references(app_configs, **kwargs):
++def check_lazy_references(app_configs=None, **kwargs):
+     return _check_lazy_references(apps)
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 187349a460..92a09c5840 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1723,7 +1723,6 @@ class Query(BaseExpression):
+                     "relations deeper than the relation_name (got %r for "
+                     "%r)." % (lookup, filtered_relation.relation_name)
+                 )
+-        filtered_relation = filtered_relation.clone()
+         filtered_relation.condition = rename_prefix_from_q(
+             filtered_relation.relation_name,
+             alias,
+diff --git a/django/http/request.py b/django/http/request.py
+index c26a4954d1..6438f26268 100644
+--- a/django/http/request.py
++++ b/django/http/request.py
+@@ -694,13 +694,13 @@ class QueryDict(MultiValueDict):
+ 
+ class MediaType:
+     def __init__(self, media_type_raw_line):
+-        full_type, self.params = parse_header_parameters(
++        full_type, self._params = parse_header_parameters(
+             media_type_raw_line if media_type_raw_line else ""
+         )
+         self.main_type, _, self.sub_type = full_type.partition("/")
+ 
+     def __str__(self):
+-        params_str = "".join("; %s=%s" % (k, v) for k, v in self.params.items())
++        params_str = "".join("; %s=%s" % (k, v) for k, v in self._params.items())
+         return "%s%s%s" % (
+             self.main_type,
+             ("/%s" % self.sub_type) if self.sub_type else "",
+@@ -711,8 +711,8 @@ class MediaType:
+         return "<%s: %s>" % (self.__class__.__qualname__, self)
+ 
+     @cached_property
+-    def range_params(self):
+-        params = self.params.copy()
++    def params(self):
++        params = self._params.copy()
+         params.pop("q", None)
+         return params
+ 
+@@ -735,19 +735,20 @@ class MediaType:
+             if this_type != other_type and this_type != "*" and other_type != "*":
+                 return False
+ 
+-        if bool(self.range_params) == bool(other.range_params):
++        if bool(self.params) == bool(other.params):
+             # If both have params or neither have params, they must be identical.
+-            result = self.range_params == other.range_params
++            result = self.params == other.params
+         else:
+             # If self has params and other does not, it's a match.
+             # If other has params and self does not, don't match.
+-            result = bool(self.range_params or not other.range_params)
++            result = bool(self.params or not other.params)
++
+         return result
+ 
+     @cached_property
+     def quality(self):
+         try:
+-            quality = float(self.params.get("q", 1))
++            quality = float(self._params.get("q", 1))
+         except ValueError:
+             # Discard invalid values.
+             return 1
+@@ -767,7 +768,7 @@ class MediaType:
+             return 0
+         elif self.sub_type == "*":
+             return 1
+-        elif not self.range_params:
++        elif not self.params:
+             return 2
+         return 3
+ 
+diff --git a/docs/intro/contributing.txt b/docs/intro/contributing.txt
+index ad1b8a8413..65789bdc78 100644
+--- a/docs/intro/contributing.txt
++++ b/docs/intro/contributing.txt
+@@ -231,7 +231,7 @@ While Django's test suite is running, you'll see a stream of characters
+ representing the status of each test as it completes. ``E`` indicates that an
+ error was raised during a test, and ``F`` indicates that a test's assertions
+ failed. Both of these are considered to be test failures. Meanwhile, ``x`` and
+-``s`` indicate expected failures and skipped tests, respectively. Dots indicate
++``s`` indicated expected failures and skipped tests, respectively. Dots indicate
+ passing tests.
+ 
+ Skipped tests are typically due to missing external libraries required to run
+diff --git a/docs/intro/tutorial08.txt b/docs/intro/tutorial08.txt
+index d0c55c32e4..6ef3b0b6e1 100644
+--- a/docs/intro/tutorial08.txt
++++ b/docs/intro/tutorial08.txt
+@@ -63,7 +63,7 @@ toolbar may not render. When this happens and you're unable to
+ resolve the issue yourself, there are options available to you.
+ 
+ #. If the problem is with a specific package, check if there's a
+-   troubleshooting guide or FAQ in the package's documentation. For example the
++   troubleshooting of FAQ in the package's documentation. For example the
+    Django Debug Toolbar has a `Tips section
+    <https://django-debug-toolbar.readthedocs.io/en/latest/tips.html>`_ that
+    outlines troubleshooting options.
+diff --git a/docs/ref/contrib/gis/forms-api.txt b/docs/ref/contrib/gis/forms-api.txt
+index c05cef65d0..61308c5933 100644
+--- a/docs/ref/contrib/gis/forms-api.txt
++++ b/docs/ref/contrib/gis/forms-api.txt
+@@ -96,14 +96,6 @@ Widget attributes
+ GeoDjango widgets are template-based, so their attributes are mostly different
+ from other Django widget attributes.
+ 
+-.. attribute:: BaseGeometryWidget.base_layer
+-
+-    .. versionadded:: 6.0
+-
+-    A string that specifies the identifier for the default base map layer to be
+-    used by the corresponding JavaScript map widget. It is passed as part of
+-    the widget options when rendering, allowing the ``MapWidget`` to determine
+-    which map tile provider or base layer to initialize (default is ``None``).
+ 
+ .. attribute:: BaseGeometryWidget.geom_type
+ 
+@@ -145,29 +137,15 @@ Widget classes
+ 
+     This is an abstract base widget containing the logic needed by subclasses.
+     You cannot directly use this widget for a geometry field.
+-    Note that the rendering of GeoDjango widgets is based on a base layer name,
+-    identified by the :attr:`base_layer` class attribute.
++    Note that the rendering of GeoDjango widgets is based on a template,
++    identified by the :attr:`template_name` class attribute.
+ 
+ ``OpenLayersWidget``
+ 
+ .. class:: OpenLayersWidget
+ 
+-    This is the default widget used by all GeoDjango form fields. Attributes
+-    are:
+-
+-    .. attribute:: base_layer
+-
+-       .. versionadded:: 6.0
+-
+-        ``nasaWorldview``
+-
+-    .. attribute:: template_name
+-
+-        ``gis/openlayers.html``.
+-
+-    .. attribute:: map_srid
+-
+-        ``3857``
++    This is the default widget used by all GeoDjango form fields.
++    ``template_name`` is ``gis/openlayers.html``.
+ 
+     ``OpenLayersWidget`` and :class:`OSMWidget` use the ``ol.js`` file hosted
+     on the ``cdn.jsdelivr.net`` content-delivery network. You can subclass
+@@ -179,14 +157,12 @@ Widget classes
+ 
+ .. class:: OSMWidget
+ 
+-    This widget specialized :class:`OpenLayersWidget` and uses an OpenStreetMap
+-    base layer to display geographic objects on. Attributes are:
++    This widget uses an OpenStreetMap base layer to display geographic objects
++    on. Attributes are:
+ 
+-    .. attribute:: base_layer
+-
+-        .. versionadded:: 6.0
++    .. attribute:: template_name
+ 
+-        ``osm``
++        ``gis/openlayers-osm.html``
+ 
+     .. attribute:: default_lat
+     .. attribute:: default_lon
+@@ -203,37 +179,3 @@ Widget classes
+     tiles.
+ 
+     .. _FAQ answer: https://help.openstreetmap.org/questions/10920/how-to-embed-a-map-in-my-https-site
+-
+-    .. versionchanged:: 6.0
+-
+-        The ``OSMWidget`` no longer uses a custom template. Consequently, the
+-        ``gis/openlayers-osm.html`` template was removed.
+-
+-.. _geometry-widgets-customization:
+-
+-Customizing the base layer used in OpenLayers-based widgets
+------------------------------------------------------------
+-
+-.. versionadded:: 6.0
+-
+-To customize the base layer displayed in OpenLayers-based geometry widgets,
+-define a new layer builder in a custom JavaScript file. For example:
+-
+-.. code-block:: javascript
+-   :caption: ``path-to-file.js``
+-
+-    MapWidget.layerBuilder.custom_layer_name = function () {
+-        // Return an OpenLayers layer instance.
+-        return new ol.layer.Tile({source: new ol.source.<ChosenSource>()});
+-    };
+-
+-Then, subclass a standard geometry widget and set the ``base_layer``::
+-
+-    from django.contrib.gis.forms.widgets import OpenLayersWidget
+-
+-
+-    class YourCustomWidget(OpenLayersWidget):
+-        base_layer = "custom_layer_name"
+-
+-        class Media:
+-            js = ["path-to-file.js"]
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 372f86657f..845a2fb515 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -1405,8 +1405,7 @@ The default form widget for this field is a
+ 
+ .. class:: IntegerField(**options)
+ 
+-An integer. Values are only allowed between certain (database-dependent)
+-points. Values from ``-2147483648`` to ``2147483647`` are compatible in all
++An integer. Values from ``-2147483648`` to ``2147483647`` are safe in all
+ databases supported by Django.
+ 
+ It uses :class:`~django.core.validators.MinValueValidator` and
+@@ -1490,7 +1489,7 @@ To query ``JSONField`` in the database, see :ref:`querying-jsonfield`.
+ 
+ Like a :class:`PositiveIntegerField`, but only allows values under a certain
+ (database-dependent) point. Values from ``0`` to ``9223372036854775807`` are
+-compatible in all databases supported by Django.
++safe in all databases supported by Django.
+ 
+ ``PositiveIntegerField``
+ ------------------------
+@@ -1498,9 +1497,8 @@ compatible in all databases supported by Django.
+ .. class:: PositiveIntegerField(**options)
+ 
+ Like an :class:`IntegerField`, but must be either positive or zero (``0``).
+-Values are only allowed under a certain (database-dependent) point. Values from
+-``0`` to ``2147483647`` are compatible in all databases supported by Django.
+-The value ``0`` is accepted for backward compatibility reasons.
++Values from ``0`` to ``2147483647`` are safe in all databases supported by
++Django. The value ``0`` is accepted for backward compatibility reasons.
+ 
+ ``PositiveSmallIntegerField``
+ -----------------------------
+@@ -1508,8 +1506,8 @@ The value ``0`` is accepted for backward compatibility reasons.
+ .. class:: PositiveSmallIntegerField(**options)
+ 
+ Like a :class:`PositiveIntegerField`, but only allows values under a certain
+-(database-dependent) point. Values from ``0`` to ``32767`` are compatible in
+-all databases supported by Django.
++(database-dependent) point. Values from ``0`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``SlugField``
+ -------------
+@@ -1545,8 +1543,8 @@ It uses :class:`~django.core.validators.validate_slug` or
+ .. class:: SmallAutoField(**options)
+ 
+ Like an :class:`AutoField`, but only allows values under a certain
+-(database-dependent) limit. Values from ``1`` to ``32767`` are compatible in
+-all databases supported by Django.
++(database-dependent) limit. Values from ``1`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``SmallIntegerField``
+ ---------------------
+@@ -1554,8 +1552,8 @@ all databases supported by Django.
+ .. class:: SmallIntegerField(**options)
+ 
+ Like an :class:`IntegerField`, but only allows values under a certain
+-(database-dependent) point. Values from ``-32768`` to ``32767`` are compatible
+-in all databases supported by Django.
++(database-dependent) point. Values from ``-32768`` to ``32767`` are safe in all
++databases supported by Django.
+ 
+ ``TextField``
+ -------------
+diff --git a/docs/releases/5.2.3.txt b/docs/releases/5.2.3.txt
+index 70aa5aedb0..927ec16d34 100644
+--- a/docs/releases/5.2.3.txt
++++ b/docs/releases/5.2.3.txt
+@@ -17,6 +17,3 @@ Bugfixes
+ * Fixed a regression in Django 5.2 that caused :meth:`.QuerySet.bulk_update` to
+   incorrectly convert ``None`` to JSON ``null`` instead of SQL ``NULL`` for
+   ``JSONField`` (:ticket:`36419`).
+-
+-* Fixed a regression in Django 5.2.2 where the ``q`` parameter was removed from
+-  the internal ``django.http.MediaType.params`` property (:ticket:`36446`).
+diff --git a/docs/releases/5.2.4.txt b/docs/releases/5.2.4.txt
+deleted file mode 100644
+index 028ef68290..0000000000
+--- a/docs/releases/5.2.4.txt
++++ /dev/null
+@@ -1,12 +0,0 @@
+-==========================
+-Django 5.2.4 release notes
+-==========================
+-
+-*Expected July 2, 2025*
+-
+-Django 5.2.4 fixes several bugs in 5.2.3.
+-
+-Bugfixes
+-========
+-
+-* ...
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 118ad43cc9..ade85a2173 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -73,9 +73,6 @@ Minor features
+   function rotates a geometry by a specified angle around the origin or a
+   specified point.
+ 
+-* The new :attr:`.BaseGeometryWidget.base_layer` attribute allows specifying a
+-  JavaScript map base layer, enabling customization of map tile providers.
+-
+ :mod:`django.contrib.messages`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+@@ -335,11 +332,6 @@ Miscellaneous
+   refactored to use Python's :py:class:`email.message.Message` for parsing.
+   Input headers exceeding 10000 characters will now raise :exc:`ValueError`.
+ 
+-* Widgets from :mod:`django.contrib.gis.forms.widgets` now render without
+-  inline JavaScript in templates. If you have customized any geometry widgets
+-  or their templates, you may need to :ref:`update them
+-  <geometry-widgets-customization>` to match the new layout.
+-
+ .. _deprecated-features-6.0:
+ 
+ Features deprecated in 6.0
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 89b10be54d..6cbf2306bb 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.2.4
+    5.2.3
+    5.2.2
+    5.2.1
+diff --git a/docs/releases/security.txt b/docs/releases/security.txt
+index 353f1a9b96..e676a965bd 100644
+--- a/docs/releases/security.txt
++++ b/docs/releases/security.txt
+@@ -47,14 +47,6 @@ Potential log injection via unescaped request path.
+ * Django 5.1 :commit:`(patch) <596542ddb46cdabe011322917e1655f0d24eece2>`
+ * Django 4.2 :commit:`(patch) <ac03c5e7df8680c61cdb0d3bdb8be9095dba841e>`
+ 
+-There was an additional hardening with new patch releases published on June 10,
+-2025. `Full description
+-<https://www.djangoproject.com/weblog/2025/jun/10/bugfix-releases/>`__
+-
+-* Django 5.2.3 :commit:`(patch) <8fcc83953c350e158a484bf1da0aa1b79b69bb07>`
+-* Django 5.1.11 :commit:`(patch) <31f4bd31fa16f7f5302f65b9b8b7a49b69a7c4a6>`
+-* Django 4.2.23 :commit:`(patch) <b597d46bb19c8567615e62029210dab16c70db7d>`
+-
+ May 7, 2025 - :cve:`2025-32873`
+ -------------------------------
+ 
+diff --git a/docs/topics/composite-primary-key.txt b/docs/topics/composite-primary-key.txt
+index 553f277b49..68356593b4 100644
+--- a/docs/topics/composite-primary-key.txt
++++ b/docs/topics/composite-primary-key.txt
+@@ -113,8 +113,8 @@ To work around this limitation, ``ForeignObject`` can be used as an
+ alternative::
+ 
+     class Foo(models.Model):
+-        item_order_id = models.CharField(max_length=20)
+-        item_product_id = models.IntegerField()
++        item_order_id = models.IntegerField()
++        item_product_id = models.CharField(max_length=20)
+         item = models.ForeignObject(
+             OrderLineItem,
+             on_delete=models.CASCADE,
+@@ -124,7 +124,7 @@ alternative::
+ 
+ ``ForeignObject`` is much like ``ForeignKey``, except that it doesn't create
+ any columns (e.g. ``item_id``), foreign key constraints or indexes in the
+-database, and the ``on_delete`` argument is ignored.
++database.
+ 
+ .. warning::
+ 
+diff --git a/docs/topics/migrations.txt b/docs/topics/migrations.txt
+index 21c3bf108f..799c7f19f4 100644
+--- a/docs/topics/migrations.txt
++++ b/docs/topics/migrations.txt
+@@ -580,7 +580,7 @@ which takes two arguments - the first is an :doc:`app registry
+ loaded into it to match where in your history the migration sits, and the
+ second is a :doc:`SchemaEditor </ref/schema-editor>`, which you can use to
+ manually effect database schema changes (but beware, doing this can confuse
+-the migration autodetector).
++the migration autodetector!)
+ 
+ Let's write a migration that populates our new ``name`` field with the combined
+ values of ``first_name`` and ``last_name`` (we've come to our senses and
+@@ -680,7 +680,7 @@ write it back out into a new set of migration files.
+ 
+ These files are marked to say they replace the previously-squashed migrations,
+ so they can coexist with the old migration files, and Django will intelligently
+-switch between them depending on where you are in the history. If you're still
++switch between them depending where you are in the history. If you're still
+ part-way through the set of migrations that you squashed, it will keep using
+ them until it hits the end and then switch to the squashed history, while new
+ installs will use the new squashed migration and skip all the old ones.
+@@ -775,7 +775,7 @@ for basic values, and doesn't specify import paths).
+ Django can serialize the following:
+ 
+ - ``int``, ``float``, ``bool``, ``str``, ``bytes``, ``None``, ``NoneType``
+-- ``list``, ``set``, ``tuple``, ``dict``, ``range``
++- ``list``, ``set``, ``tuple``, ``dict``, ``range``.
+ - ``datetime.date``, ``datetime.time``, and ``datetime.datetime`` instances
+   (include those that are timezone-aware)
+ - :class:`zoneinfo.ZoneInfo` instances
+@@ -783,14 +783,14 @@ Django can serialize the following:
+ - ``enum.Enum``  and ``enum.Flag`` instances
+ - ``uuid.UUID`` instances
+ - :func:`functools.partial` and :class:`functools.partialmethod` instances
+-  which have serializable ``func``, ``args``, and ``keywords`` values
++  which have serializable ``func``, ``args``, and ``keywords`` values.
+ - Pure and concrete path objects from :mod:`pathlib`. Concrete paths are
+   converted to their pure path equivalent, e.g. :class:`pathlib.PosixPath` to
+-  :class:`pathlib.PurePosixPath`
++  :class:`pathlib.PurePosixPath`.
+ - :class:`os.PathLike` instances, e.g. :class:`os.DirEntry`, which are
+-  converted to ``str`` or ``bytes`` using :func:`os.fspath`
+-- ``LazyObject`` instances which wrap a serializable value
+-- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances
++  converted to ``str`` or ``bytes`` using :func:`os.fspath`.
++- ``LazyObject`` instances which wrap a serializable value.
++- Enumeration types (e.g. ``TextChoices`` or ``IntegerChoices``) instances.
+ - Any Django field
+ - Any function or method reference (e.g. ``datetime.datetime.today``) (must be
+   in module's top-level scope)
+diff --git a/js_tests/gis/mapwidget.test.js b/js_tests/gis/mapwidget.test.js
+index 723c63d22b..e0cc617a1e 100644
+--- a/js_tests/gis/mapwidget.test.js
++++ b/js_tests/gis/mapwidget.test.js
+@@ -1,4 +1,4 @@
+-/* global QUnit, MapWidget, ol */
++/* global QUnit, MapWidget */
+ 'use strict';
+ 
+ QUnit.module('gis.OLMapWidget');
+@@ -91,84 +91,3 @@ QUnit.test('MapWidget.IsCollection', function(assert) {
+     widget = new MapWidget(options);
+     assert.ok(widget.options.is_collection);
+ });
+-
+-QUnit.test('MapWidget.layerBuilder.osm returns OSM layer', function(assert) {
+-    const layer = MapWidget.layerBuilder.osm();
+-    assert.ok(layer instanceof ol.layer.Tile, 'Layer is Tile');
+-    assert.ok(layer.getSource() instanceof ol.source.OSM, 'Source is OSM');
+-});
+-
+-QUnit.test('MapWidget.layerBuilder.nasaWorldview returns XYZ layer', function(assert) {
+-    const layer = MapWidget.layerBuilder.nasaWorldview();
+-    assert.ok(layer instanceof ol.layer.Tile, 'Layer is Tile');
+-    assert.ok(layer.getSource() instanceof ol.source.XYZ, 'Source is XYZ');
+-    assert.ok(layer.getSource().getUrls()[0].includes('earthdata.nasa.gov'), 'URL is NASA-hosted');
+-});
+-
+-QUnit.test('MapWidget uses default OSM base layer when none specified', function(assert) {
+-    const widget = new MapWidget({
+-        id: 'id_point',
+-        map_id: 'id_point_map',
+-        geom_name: 'Point'
+-    });
+-    assert.ok(widget.baseLayer.getSource() instanceof ol.source.OSM, 'Default base layer is OSM');
+-});
+-
+-QUnit.test('MapWidget uses named base layer from layerBuilder', function(assert) {
+-    const widget = new MapWidget({
+-        id: 'id_point',
+-        map_id: 'id_point_map',
+-        geom_name: 'Point',
+-        base_layer: 'nasaWorldview'
+-    });
+-    assert.ok(widget.baseLayer.getSource() instanceof ol.source.XYZ, 'Uses named base layer from builder');
+-});
+-
+-QUnit.test('MapWidget uses passed-in base layer object directly', function(assert) {
+-    const customLayer = new ol.layer.Tile({source: new ol.source.OSM()});
+-    const widget = new MapWidget({
+-        id: 'id_point',
+-        map_id: 'id_point_map',
+-        geom_name: 'Point',
+-        base_layer: customLayer
+-    });
+-    assert.strictEqual(widget.baseLayer, customLayer, 'Uses provided layer object');
+-});
+-
+-QUnit.test('initMapWidgetInSection initializes widgets and skips __prefix__', function(assert) {
+-    const wrapper1 = document.createElement('div');
+-    wrapper1.className = 'dj_map_wrapper';
+-    wrapper1.id = 'id_point_map_wrapper';
+-    wrapper1.innerHTML = `
+-        <textarea id="id_point"></textarea>
+-        <div class="dj_map" id="id_point_map"></div>
+-        <script type="application/json" id="mapwidget-options">
+-            { "geom_name": "Point" }
+-        </script>
+-    `;
+-    document.body.appendChild(wrapper1);
+-
+-    const wrapper2 = document.createElement('div');
+-    wrapper2.className = 'dj_map_wrapper';
+-    wrapper2.id = 'form-__prefix__-map_wrapper';
+-    wrapper2.innerHTML = `
+-        <textarea id="id_fake"></textarea>
+-        <div class="dj_map" id="id_fake_map"></div>
+-        <script type="application/json" id="mapwidget-options">
+-            { "geom_name": "MultiPoint" }
+-        </script>
+-    `;
+-
+-    document.body.appendChild(wrapper2);
+-
+-    const maps = window.initMapWidgetInSection(document);
+-
+-    assert.equal(maps.length, 1, 'Only one map widget is initialized');
+-    assert.ok(maps[0] instanceof MapWidget, 'Map is instance of MapWidget');
+-    assert.equal(maps[0].options.id, 'id_point', 'Correct widget was initialized');
+-    assert.equal(maps[0].options.map_id, 'id_point_map', 'Map ID is correct');
+-
+-    // Clean up
+-    wrapper1.remove();
+-    wrapper2.remove();
+-});
+diff --git a/tests/custom_pk/fields.py b/tests/custom_pk/fields.py
+index 245ede9bc8..2d70c6b6dc 100644
+--- a/tests/custom_pk/fields.py
++++ b/tests/custom_pk/fields.py
+@@ -19,9 +19,6 @@ class MyWrapper:
+             return self.value == other.value
+         return self.value == other
+ 
+-    def __hash__(self):
+-        return hash(self.value)
+-
+ 
+ class MyWrapperField(models.CharField):
+     def __init__(self, *args, **kwargs):
+diff --git a/tests/filtered_relation/tests.py b/tests/filtered_relation/tests.py
+index cdcd5c19af..a9c6e00567 100644
+--- a/tests/filtered_relation/tests.py
++++ b/tests/filtered_relation/tests.py
+@@ -604,28 +604,6 @@ class FilteredRelationTests(TestCase):
+             qs.filter(my_readers=borrower).values_list("name", flat=True), ["Alice"]
+         )
+ 
+-    def test_reuse_same_filtered_relation(self):
+-        borrower = Borrower.objects.create(name="Jenny")
+-        Reservation.objects.create(
+-            borrower=borrower,
+-            book=self.book1,
+-            state=Reservation.STOPPED,
+-        )
+-        condition = Q(book__reservation__state=Reservation.STOPPED)
+-        my_reserved_books = FilteredRelation("book__reservation", condition=condition)
+-        first_query = list(
+-            Author.objects.annotate(
+-                my_reserved_books=my_reserved_books,
+-            )
+-        )
+-        self.assertEqual(my_reserved_books.condition, condition)
+-        second_query = list(
+-            Author.objects.annotate(
+-                my_reserved_books=my_reserved_books,
+-            )
+-        )
+-        self.assertEqual(first_query, second_query)
+-
+     def test_deep_nested_foreign_key(self):
+         qs = (
+             Book.objects.annotate(
+diff --git a/tests/gis_tests/gis_migrations/test_commands.py b/tests/gis_tests/gis_migrations/test_commands.py
+index 89a14092c5..318cd12278 100644
+--- a/tests/gis_tests/gis_migrations/test_commands.py
++++ b/tests/gis_tests/gis_migrations/test_commands.py
+@@ -5,7 +5,7 @@ from django.test import TransactionTestCase
+ 
+ class MigrateTests(TransactionTestCase):
+     """
+-    Tests running the migrate command in GeoDjango.
++    Tests running the migrate command in Geodjango.
+     """
+ 
+     available_apps = ["gis_tests.gis_migrations"]
+@@ -24,7 +24,7 @@ class MigrateTests(TransactionTestCase):
+ 
+     def test_migrate_gis(self):
+         """
+-        Tests basic usage of the migrate command when a model uses GeoDjango
++        Tests basic usage of the migrate command when a model uses Geodjango
+         fields (#22001).
+ 
+         It's also used to showcase an error in migrations where spatialite is
+diff --git a/tests/gis_tests/test_geoforms.py b/tests/gis_tests/test_geoforms.py
+index 23f94edd0e..c351edaaad 100644
+--- a/tests/gis_tests/test_geoforms.py
++++ b/tests/gis_tests/test_geoforms.py
+@@ -4,7 +4,6 @@ from django.contrib.gis import forms
+ from django.contrib.gis.forms import BaseGeometryWidget, OpenLayersWidget
+ from django.contrib.gis.geos import GEOSGeometry
+ from django.core.exceptions import ValidationError
+-from django.template.defaultfilters import json_script
+ from django.test import SimpleTestCase, override_settings
+ from django.utils.html import escape
+ 
+@@ -184,37 +183,6 @@ class GeometryFieldTest(SimpleTestCase):
+             "unrecognized as WKT EWKT, and HEXEWKB.)",
+         )
+ 
+-    def test_override_attrs(self):
+-        self.assertIsNone(forms.BaseGeometryWidget.base_layer)
+-        self.assertEqual(forms.BaseGeometryWidget.geom_type, "GEOMETRY")
+-        self.assertEqual(forms.BaseGeometryWidget.map_srid, 4326)
+-        self.assertIs(forms.BaseGeometryWidget.display_raw, False)
+-
+-        class PointForm(forms.Form):
+-            p = forms.PointField(
+-                widget=forms.OpenLayersWidget(
+-                    attrs={
+-                        "base_layer": "some-test-file",
+-                        "map_srid": 1234,
+-                    }
+-                ),
+-            )
+-
+-        form = PointForm()
+-        rendered = form.as_p()
+-
+-        attrs = {
+-            "base_layer": "some-test-file",
+-            "geom_type": "POINT",
+-            "map_srid": 1234,
+-            "display_raw": False,
+-            "required": True,
+-            "id": "id_p",
+-            "geom_name": "Point",
+-        }
+-        expected = json_script(attrs, "mapwidget-options")
+-        self.assertInHTML(expected, rendered)
+-
+ 
+ class SpecializedFieldTest(SimpleTestCase):
+     def setUp(self):
+@@ -282,29 +250,15 @@ class SpecializedFieldTest(SimpleTestCase):
+             ),
+         }
+ 
+-    def assertMapWidget(self, form_instance, geom_name):
++    def assertMapWidget(self, form_instance):
+         """
+         Make sure the MapWidget js is passed in the form media and a MapWidget
+         is actually created
+         """
+         self.assertTrue(form_instance.is_valid())
+         rendered = form_instance.as_p()
+-
+-        map_fields = [
+-            f for f in form_instance if isinstance(f.field, forms.GeometryField)
+-        ]
+-        for map_field in map_fields:
+-            attrs = {
+-                "base_layer": "nasaWorldview",
+-                "geom_type": map_field.field.geom_type,
+-                "map_srid": 3857,
+-                "display_raw": False,
+-                "required": True,
+-                "id": map_field.id_for_label,
+-                "geom_name": geom_name,
+-            }
+-            expected = json_script(attrs, "mapwidget-options")
+-            self.assertInHTML(expected, rendered)
++        self.assertIn("new MapWidget(options);", rendered)
++        self.assertIn("map_srid: 3857,", rendered)
+         self.assertIn("gis/js/OLMapWidget.js", str(form_instance.media))
+ 
+     def assertTextarea(self, geom, rendered):
+@@ -325,7 +279,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["point"]
+         form = PointForm(data={"p": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "Point")
++        self.assertMapWidget(form)
+         self.assertFalse(PointForm().is_valid())
+         invalid = PointForm(data={"p": "some invalid geom"})
+         self.assertFalse(invalid.is_valid())
+@@ -341,7 +295,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["multipoint"]
+         form = PointForm(data={"p": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "MultiPoint")
++        self.assertMapWidget(form)
+         self.assertFalse(PointForm().is_valid())
+ 
+         for invalid in [
+@@ -356,7 +310,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["linestring"]
+         form = LineStringForm(data={"f": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "LineString")
++        self.assertMapWidget(form)
+         self.assertFalse(LineStringForm().is_valid())
+ 
+         for invalid in [
+@@ -371,7 +325,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["multilinestring"]
+         form = LineStringForm(data={"f": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "MultiLineString")
++        self.assertMapWidget(form)
+         self.assertFalse(LineStringForm().is_valid())
+ 
+         for invalid in [
+@@ -386,7 +340,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["polygon"]
+         form = PolygonForm(data={"p": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "Polygon")
++        self.assertMapWidget(form)
+         self.assertFalse(PolygonForm().is_valid())
+ 
+         for invalid in [
+@@ -401,7 +355,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["multipolygon"]
+         form = PolygonForm(data={"p": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "MultiPolygon")
++        self.assertMapWidget(form)
+         self.assertFalse(PolygonForm().is_valid())
+ 
+         for invalid in [
+@@ -416,7 +370,7 @@ class SpecializedFieldTest(SimpleTestCase):
+         geom = self.geometries["geometrycollection"]
+         form = GeometryForm(data={"g": geom})
+         self.assertTextarea(geom, form.as_p())
+-        self.assertMapWidget(form, "GeometryCollection")
++        self.assertMapWidget(form)
+         self.assertFalse(GeometryForm().is_valid())
+ 
+         for invalid in [
+@@ -439,8 +393,8 @@ class OSMWidgetTest(SimpleTestCase):
+         form = PointForm(data={"p": geom})
+         rendered = form.as_p()
+ 
+-        self.assertIn('"base_layer": "osm"', rendered)
+-        self.assertIn('<textarea id="id_p"', rendered)
++        self.assertIn("ol.source.OSM()", rendered)
++        self.assertIn("id: 'id_p',", rendered)
+ 
+     def test_default_lat_lon(self):
+         self.assertEqual(forms.OSMWidget.default_lon, 5)
+@@ -461,20 +415,9 @@ class OSMWidgetTest(SimpleTestCase):
+         form = PointForm()
+         rendered = form.as_p()
+ 
+-        attrs = {
+-            "base_layer": "osm",
+-            "geom_type": "POINT",
+-            "map_srid": 3857,
+-            "display_raw": False,
+-            "default_lon": 20,
+-            "default_lat": 30,
+-            "default_zoom": 17,
+-            "required": True,
+-            "id": "id_p",
+-            "geom_name": "Point",
+-        }
+-        expected = json_script(attrs, "mapwidget-options")
+-        self.assertInHTML(expected, rendered)
++        self.assertIn("options['default_lon'] = 20;", rendered)
++        self.assertIn("options['default_lat'] = 30;", rendered)
++        self.assertIn("options['default_zoom'] = 17;", rendered)
+ 
+ 
+ class GeometryWidgetTests(SimpleTestCase):
+@@ -482,15 +425,15 @@ class GeometryWidgetTests(SimpleTestCase):
+         # The Widget.get_context() attrs argument overrides self.attrs.
+         widget = BaseGeometryWidget(attrs={"geom_type": "POINT"})
+         context = widget.get_context("point", None, attrs={"geom_type": "POINT2"})
+-        self.assertEqual(context["widget"]["attrs"]["geom_type"], "POINT2")
++        self.assertEqual(context["geom_type"], "POINT2")
+         # Widget.get_context() returns expected name for geom_type.
+         widget = BaseGeometryWidget(attrs={"geom_type": "POLYGON"})
+         context = widget.get_context("polygon", None, None)
+-        self.assertEqual(context["widget"]["attrs"]["geom_name"], "Polygon")
++        self.assertEqual(context["geom_type"], "Polygon")
+         # Widget.get_context() returns 'Geometry' instead of 'Unknown'.
+         widget = BaseGeometryWidget(attrs={"geom_type": "GEOMETRY"})
+         context = widget.get_context("geometry", None, None)
+-        self.assertEqual(context["widget"]["attrs"]["geom_name"], "Geometry")
++        self.assertEqual(context["geom_type"], "Geometry")
+ 
+     def test_subwidgets(self):
+         widget = forms.BaseGeometryWidget()
+@@ -500,10 +443,7 @@ class GeometryWidgetTests(SimpleTestCase):
+                 {
+                     "is_hidden": False,
+                     "attrs": {
+-                        "base_layer": None,
+-                        "display_raw": False,
+                         "map_srid": 4326,
+-                        "geom_name": "Geometry",
+                         "geom_type": "GEOMETRY",
+                         "display_raw": False,
+                     },
+diff --git a/tests/i18n/test_compilation.py b/tests/i18n/test_compilation.py
+index 3a57dbf076..4b0bb9f6bb 100644
+--- a/tests/i18n/test_compilation.py
++++ b/tests/i18n/test_compilation.py
+@@ -1,6 +1,5 @@
+ import gettext as gettext_module
+ import os
+-import re
+ import stat
+ import unittest
+ from io import StringIO
+@@ -9,12 +8,10 @@ from subprocess import run
+ from unittest import mock
+ 
+ from django.core.management import CommandError, call_command, execute_from_command_line
+-from django.core.management.utils import find_command, popen_wrapper
++from django.core.management.utils import find_command
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.utils import translation
+-from django.utils.encoding import DEFAULT_LOCALE_ENCODING
+-from django.utils.functional import cached_property
+ from django.utils.translation import gettext
+ 
+ from .utils import RunInTmpDirMixin, copytree
+@@ -257,17 +254,6 @@ class IgnoreDirectoryCompilationTests(MessageCompilationTests):
+ 
+ 
+ class CompilationErrorHandling(MessageCompilationTests):
+-    @cached_property
+-    def msgfmt_version(self):
+-        # Note that msgfmt is installed via GNU gettext tools, hence the msgfmt
+-        # version should align to gettext.
+-        out, err, status = popen_wrapper(
+-            ["msgfmt", "--version"],
+-            stdout_encoding=DEFAULT_LOCALE_ENCODING,
+-        )
+-        m = re.search(r"(\d+)\.(\d+)\.?(\d+)?", out)
+-        return tuple(int(d) for d in m.groups() if d is not None)
+-
+     def test_error_reported_by_msgfmt(self):
+         # po file contains wrong po formatting.
+         with self.assertRaises(CommandError):
+@@ -292,14 +278,7 @@ class CompilationErrorHandling(MessageCompilationTests):
+                 call_command(
+                     "compilemessages", locale=["ko"], stdout=StringIO(), stderr=stderr
+                 )
+-            if self.msgfmt_version < (0, 25):
+-                error_msg = "' cannot start a field name"
+-            else:
+-                error_msg = (
+-                    "a field name starts with a character that is not alphanumerical "
+-                    "or underscore"
+-                )
+-            self.assertIn(error_msg, stderr.getvalue())
++            self.assertIn("' cannot start a field name", stderr.getvalue())
+ 
+ 
+ class ProjectAndAppTests(MessageCompilationTests):
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index 7e4d267f4c..e19fbca521 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -2,7 +2,7 @@ import collections.abc
+ from datetime import datetime
+ from math import ceil
+ from operator import attrgetter
+-from unittest import mock, skipUnless
++from unittest import skipUnless
+ 
+ from django.core.exceptions import FieldError
+ from django.db import connection, models
+@@ -261,15 +261,20 @@ class LookupTests(TestCase):
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_preserve_ordering_with_batch_size(self):
+-        qs = Article.objects.order_by("author_id", "-pub_date").distinct("author_id")
+-        with (
+-            mock.patch.object(connection.features.__class__, "max_query_params", 1),
+-            self.assertNumQueries(2),
+-        ):
++        old_max_query_params = connection.features.max_query_params
++        connection.features.max_query_params = 1
++        try:
++            articles = (
++                Article.objects.order_by("author_id", "-pub_date")
++                .distinct("author_id")
++                .in_bulk([self.au1.id, self.au2.id], field_name="author_id")
++            )
+             self.assertEqual(
+-                qs.in_bulk([self.au1.id, self.au2.id], field_name="author_id"),
++                articles,
+                 {self.au1.id: self.a4, self.au2.id: self.a5},
+             )
++        finally:
++            connection.features.max_query_params = old_max_query_params
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_distinct_field(self):
+diff --git a/tests/model_forms/models.py b/tests/model_forms/models.py
+index 6d984379f0..f6c34a3521 100644
+--- a/tests/model_forms/models.py
++++ b/tests/model_forms/models.py
+@@ -529,6 +529,7 @@ class ConstraintsModel(models.Model):
+     price = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+ 
+     class Meta:
++        required_db_features = {"supports_table_check_constraints"}
+         constraints = [
+             models.UniqueConstraint(
+                 "name",
+diff --git a/tests/model_forms/tests.py b/tests/model_forms/tests.py
+index 59e5ee0242..57249820ed 100644
+--- a/tests/model_forms/tests.py
++++ b/tests/model_forms/tests.py
+@@ -3721,6 +3721,7 @@ class ModelToDictTests(TestCase):
+         self.assertEqual(data, [blue])
+ 
+ 
++@skipUnlessDBFeature("supports_table_check_constraints")
+ class ConstraintValidationTests(TestCase):
+     def test_unique_constraint_refs_excluded_field(self):
+         obj = ConstraintsModel.objects.create(name="product", price="1.00")
+diff --git a/tests/queries/test_bulk_update.py b/tests/queries/test_bulk_update.py
+index a9025bddcc..480fac6784 100644
+--- a/tests/queries/test_bulk_update.py
++++ b/tests/queries/test_bulk_update.py
+@@ -3,7 +3,7 @@ from math import ceil
+ 
+ from django.core.exceptions import FieldDoesNotExist
+ from django.db import connection
+-from django.db.models import F, IntegerField, Value
++from django.db.models import F
+ from django.db.models.functions import Coalesce, Lower
+ from django.db.utils import IntegrityError
+ from django.test import TestCase, override_settings, skipUnlessDBFeature
+@@ -305,11 +305,7 @@ class BulkUpdateTests(TestCase):
+         obj = JSONFieldNullable.objects.create(json_field={})
+         test_cases = [
+             ("direct_none_assignment", None),
+-            ("value_none_assignment", Value(None)),
+-            (
+-                "expression_none_assignment",
+-                Coalesce(None, None, output_field=IntegerField()),
+-            ),
++            ("expression_none_assignment", Coalesce(None, None)),
+         ]
+         for label, value in test_cases:
+             with self.subTest(case=label):
+diff --git a/tests/requests_tests/test_accept_header.py b/tests/requests_tests/test_accept_header.py
+index 608af58b62..37826278e2 100644
+--- a/tests/requests_tests/test_accept_header.py
++++ b/tests/requests_tests/test_accept_header.py
+@@ -15,10 +15,6 @@ class MediaTypeTests(TestCase):
+     def test_str(self):
+         self.assertEqual(str(MediaType("*/*; q=0.8")), "*/*; q=0.8")
+         self.assertEqual(str(MediaType("application/xml")), "application/xml")
+-        self.assertEqual(
+-            str(MediaType("application/xml;type=madeup;q=42")),
+-            "application/xml; type=madeup; q=42",
+-        )
+ 
+     def test_repr(self):
+         self.assertEqual(repr(MediaType("*/*; q=0.8")), "<MediaType: */*; q=0.8>")
+@@ -38,7 +34,6 @@ class MediaTypeTests(TestCase):
+             (" application/xml ", "application/xml"),
+             ("application/xml", " application/xml "),
+             ("text/vcard; version=4.0", "text/vcard; version=4.0"),
+-            ("text/vcard; version=4.0; q=0.7", "text/vcard; version=4.0"),
+             ("text/vcard; version=4.0", "text/vcard"),
+         ]
+         for accepted_type, mime_type in tests:
+@@ -63,64 +58,12 @@ class MediaTypeTests(TestCase):
+             # All main and sub types are defined, but there is no match.
+             ("application/xml", "application/html"),
+             ("text/vcard; version=4.0", "text/vcard; version=3.0"),
+-            ("text/vcard; q=0.7", "text/vcard; version=3.0"),
+             ("text/vcard", "text/vcard; version=3.0"),
+         ]
+         for accepted_type, mime_type in tests:
+             with self.subTest(accepted_type, mime_type=mime_type):
+                 self.assertIs(MediaType(accepted_type).match(mime_type), False)
+ 
+-    def test_params(self):
+-        tests = [
+-            ("text/plain", {}, {}),
+-            ("text/plain;q=0.7", {"q": "0.7"}, {}),
+-            ("text/plain;q=1.5", {"q": "1.5"}, {}),
+-            ("text/plain;q=xyz", {"q": "xyz"}, {}),
+-            ("text/plain;q=0.1234", {"q": "0.1234"}, {}),
+-            ("text/plain;version=2", {"version": "2"}, {"version": "2"}),
+-            (
+-                "text/plain;version=2;q=0.8",
+-                {"version": "2", "q": "0.8"},
+-                {"version": "2"},
+-            ),
+-            (
+-                "text/plain;q=0.8;version=2",
+-                {"q": "0.8", "version": "2"},
+-                {"version": "2"},
+-            ),
+-            (
+-                "text/plain; charset=UTF-8; q=0.3",
+-                {"charset": "UTF-8", "q": "0.3"},
+-                {"charset": "UTF-8"},
+-            ),
+-            (
+-                "text/plain ; q = 0.5 ; version = 3.0",
+-                {"q": "0.5", "version": "3.0"},
+-                {"version": "3.0"},
+-            ),
+-            ("text/plain; format=flowed", {"format": "flowed"}, {"format": "flowed"}),
+-            (
+-                "text/plain; format=flowed; q=0.4",
+-                {"format": "flowed", "q": "0.4"},
+-                {"format": "flowed"},
+-            ),
+-            ("text/*;q=0.2", {"q": "0.2"}, {}),
+-            ("*/json;q=0.9", {"q": "0.9"}, {}),
+-            ("application/json;q=0.9999", {"q": "0.9999"}, {}),
+-            ("text/html;q=0.0001", {"q": "0.0001"}, {}),
+-            ("text/html;q=0", {"q": "0"}, {}),
+-            ("text/html;q=0.", {"q": "0."}, {}),
+-            ("text/html;q=.8", {"q": ".8"}, {}),
+-            ("text/html;q= 0.9", {"q": "0.9"}, {}),
+-            ('text/html ; q = "0.6"', {"q": "0.6"}, {}),
+-        ]
+-        for accepted_type, params, range_params in tests:
+-            media_type = MediaType(accepted_type)
+-            with self.subTest(accepted_type, attr="params"):
+-                self.assertEqual(media_type.params, params)
+-            with self.subTest(accepted_type, attr="range_params"):
+-                self.assertEqual(media_type.range_params, range_params)
+-
+     def test_quality(self):
+         tests = [
+             ("*/*; q=0.8", 0.8),

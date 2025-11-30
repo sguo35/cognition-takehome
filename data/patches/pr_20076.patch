@@ -1,0 +1,250 @@
+diff --git a/.github/workflows/schedule_tests.yml b/.github/workflows/schedule_tests.yml
+index e2d3e55590..5490c35a4c 100644
+--- a/.github/workflows/schedule_tests.yml
++++ b/.github/workflows/schedule_tests.yml
+@@ -98,7 +98,7 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 2
+ 
+   selenium-postgresql:
+     runs-on: ubuntu-latest
+@@ -136,7 +136,7 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 2
+ 
+   postgresql:
+     strategy:
+diff --git a/.github/workflows/screenshots.yml b/.github/workflows/screenshots.yml
+index 1a835fe1a6..239b6958d8 100644
+--- a/.github/workflows/screenshots.yml
++++ b/.github/workflows/screenshots.yml
+@@ -33,7 +33,7 @@ jobs:
+ 
+       - name: Run Selenium tests with screenshots
+         working-directory: ./tests/
+-        run: python -Wall runtests.py --verbosity=2 --noinput --selenium=chrome --headless --screenshots --settings=test_sqlite --parallel=1
++        run: python -Wall runtests.py --verbosity=2 --noinput --selenium=chrome --headless --screenshots --settings=test_sqlite --parallel=2
+ 
+       - name: Cache oxipng
+         uses: actions/cache@v4
+diff --git a/.github/workflows/selenium.yml b/.github/workflows/selenium.yml
+index d62268658f..b9a573e37b 100644
+--- a/.github/workflows/selenium.yml
++++ b/.github/workflows/selenium.yml
+@@ -35,7 +35,7 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_sqlite --parallel 2
+ 
+   selenium-postgresql:
+     if: contains(github.event.pull_request.labels.*.name, 'selenium')
+@@ -74,4 +74,4 @@ jobs:
+       - name: Run Selenium tests
+         working-directory: ./tests/
+         run: |
+-          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 1
++          python -Wall runtests.py --verbosity 2 --noinput --selenium=chrome --headless --settings=test_postgres --parallel 2
+diff --git a/AUTHORS b/AUTHORS
+index 5acbe27233..5e7bca67f5 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -159,6 +159,7 @@ answer newbie questions, and generally made Django that much better:
+     Ben Slavin <benjamin.slavin@gmail.com>
+     Ben Sturmfels <ben@sturm.com.au>
+     Bendegúz Csirmaz <csirmazbendeguz@gmail.com>
++    Benedict Etzel <developer@beheh.de>
+     Berker Peksag <berker.peksag@gmail.com>
+     Bernd Schlapsi
+     Bernhard Essl <me@bernhardessl.com>
+diff --git a/django/contrib/admin/sites.py b/django/contrib/admin/sites.py
+index 17af19fd1b..410bf20da0 100644
+--- a/django/contrib/admin/sites.py
++++ b/django/contrib/admin/sites.py
+@@ -416,29 +416,27 @@ class AdminSite:
+         """
+         Display the login form for the given HttpRequest.
+         """
+-        if request.method == "GET" and self.has_permission(request):
+-            # Already logged-in, redirect to admin index
+-            index_path = reverse("admin:index", current_app=self.name)
+-            return HttpResponseRedirect(index_path)
+-
+         # Since this module gets imported in the application's root package,
+         # it cannot import models from other applications at the module level,
+         # and django.contrib.admin.forms eventually imports User.
+         from django.contrib.admin.forms import AdminAuthenticationForm
+         from django.contrib.auth.views import LoginView
+ 
++        redirect_url = LoginView().get_redirect_url(request) or reverse(
++            "admin:index", current_app=self.name
++        )
++        if request.method == "GET" and self.has_permission(request):
++            # Already logged-in, redirect accordingly.
++            return HttpResponseRedirect(redirect_url)
++
+         context = {
+             **self.each_context(request),
+             "title": _("Log in"),
+             "subtitle": None,
+             "app_path": request.get_full_path(),
+             "username": request.user.get_username(),
++            REDIRECT_FIELD_NAME: redirect_url,
+         }
+-        if (
+-            REDIRECT_FIELD_NAME not in request.GET
+-            and REDIRECT_FIELD_NAME not in request.POST
+-        ):
+-            context[REDIRECT_FIELD_NAME] = reverse("admin:index", current_app=self.name)
+         context.update(extra_context or {})
+ 
+         defaults = {
+diff --git a/django/contrib/admin/static/admin/js/SelectFilter2.js b/django/contrib/admin/static/admin/js/SelectFilter2.js
+index fde59d3029..2100280220 100644
+--- a/django/contrib/admin/static/admin/js/SelectFilter2.js
++++ b/django/contrib/admin/static/admin/js/SelectFilter2.js
+@@ -32,8 +32,9 @@ Requires core.js and SelectBox.js.
+ 
+             // <div class="selector"> or <div class="selector stacked">
+             const selector_div = quickElement('div', from_box.parentNode);
+-            // Make sure the selector div appears between the label and the add link.
+-            from_box.parentNode.insertBefore(selector_div, from_box.nextSibling);
++            // Make sure the selector div is at the beginning so that the
++            // add link would be displayed to the right of the widget.
++            from_box.parentNode.prepend(selector_div);
+             selector_div.className = is_stacked ? 'selector stacked' : 'selector';
+ 
+             // <div class="selector-available">
+diff --git a/django/contrib/auth/views.py b/django/contrib/auth/views.py
+index 295f2219cf..dcffb4aca6 100644
+--- a/django/contrib/auth/views.py
++++ b/django/contrib/auth/views.py
+@@ -40,20 +40,28 @@ class RedirectURLMixin:
+     def get_success_url(self):
+         return self.get_redirect_url() or self.get_default_redirect_url()
+ 
+-    def get_redirect_url(self):
+-        """Return the user-originating redirect URL if it's safe."""
+-        redirect_to = self.request.POST.get(
+-            self.redirect_field_name, self.request.GET.get(self.redirect_field_name)
++    def get_redirect_url(self, request=None):
++        """Return the user-originating redirect URL if it's safe.
++
++        Optionally takes a request argument, allowing use outside class-based
++        views.
++        """
++        if request is None:
++            request = self.request
++        redirect_to = request.POST.get(
++            self.redirect_field_name, request.GET.get(self.redirect_field_name)
+         )
+         url_is_safe = url_has_allowed_host_and_scheme(
+             url=redirect_to,
+-            allowed_hosts=self.get_success_url_allowed_hosts(),
+-            require_https=self.request.is_secure(),
++            allowed_hosts=self.get_success_url_allowed_hosts(request),
++            require_https=request.is_secure(),
+         )
+         return redirect_to if url_is_safe else ""
+ 
+-    def get_success_url_allowed_hosts(self):
+-        return {self.request.get_host(), *self.success_url_allowed_hosts}
++    def get_success_url_allowed_hosts(self, request=None):
++        if request is None:
++            request = self.request
++        return {request.get_host(), *self.success_url_allowed_hosts}
+ 
+     def get_default_redirect_url(self):
+         """Return the default redirect URL."""
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 036fee53cf..e0edf6876a 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -92,7 +92,8 @@ Minor features
+ :mod:`django.contrib.admin`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* ...
++* The admin site login view now redirects authenticated users to the next URL,
++  if available, instead of always redirecting to the admin index page.
+ 
+ :mod:`django.contrib.admindocs`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+diff --git a/js_tests/admin/SelectFilter2.test.js b/js_tests/admin/SelectFilter2.test.js
+index 9a020d2c53..533c24811c 100644
+--- a/js_tests/admin/SelectFilter2.test.js
++++ b/js_tests/admin/SelectFilter2.test.js
+@@ -10,11 +10,8 @@ QUnit.test('init', function(assert) {
+     $('<div class="helptext">This is helpful.</div>').appendTo('#test');
+     $('<select id="id"><option value="0">A</option></select>').appendTo('#test');
+     SelectFilter.init('id', 'things', 0);
+-    assert.deepEqual(
+-        Array.from($('#test')[0].children).map(child => child.tagName),
+-        ["LABEL", "DIV", "DIV"]
+-    );
+-    assert.equal($('.helptext')[0].nextSibling.getAttribute("class"), "selector");
++    assert.equal($('#test').children().first().prop("tagName"), "DIV");
++    assert.equal($('#test').children().first().attr("class"), "selector");
+     assert.equal($('.selector-available label').text().trim(), "Available things");
+     assert.equal($('.selector-available label').attr("id"), "id_from_label");
+     assert.equal($('.selector-chosen label').text().trim(), "Chosen things");
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index 868b616d76..f7eaad659e 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -2413,6 +2413,32 @@ class AdminViewPermissionsTest(TestCase):
+         self.assertEqual(response.status_code, 200)
+         self.assertEqual(response.context[REDIRECT_FIELD_NAME], reverse("admin:index"))
+ 
++    def test_login_redirect_when_logged_in(self):
++        self.client.force_login(self.superuser)
++        response = self.client.get(reverse("admin:login"))
++        self.assertRedirects(response, reverse("admin:index"))
++
++    def test_login_redirect_to_next_url_when_logged_in(self):
++        self.client.force_login(self.superuser)
++        next_url = reverse("admin:admin_views_article_add")
++        response = self.client.get(
++            reverse("admin:login"),
++            query_params={REDIRECT_FIELD_NAME: next_url},
++        )
++        self.assertRedirects(response, next_url)
++
++    def test_login_redirect_unsafe_next_url_when_logged_in(self):
++        self.client.force_login(self.superuser)
++        response = self.client.get(
++            reverse("admin:login"),
++            query_params={
++                REDIRECT_FIELD_NAME: "https://example.com/bad",
++            },
++        )
++        self.assertRedirects(
++            response, reverse("admin:index"), fetch_redirect_response=False
++        )
++
+     def test_login_has_permission(self):
+         # Regular User should not be able to login.
+         response = self.client.get(reverse("has_permission_admin:index"))
+diff --git a/tests/runtests.py b/tests/runtests.py
+index 974ec257d5..ccfc3279ff 100755
+--- a/tests/runtests.py
++++ b/tests/runtests.py
+@@ -746,10 +746,7 @@ if __name__ == "__main__":
+         options.settings = os.environ["DJANGO_SETTINGS_MODULE"]
+ 
+     if options.selenium:
+-        if (
+-            multiprocessing.get_start_method() in {"spawn", "forkserver"}
+-            and options.parallel != 1
+-        ):
++        if multiprocessing.get_start_method() == "spawn" and options.parallel != 1:
+             parser.error(
+                 "You cannot use --selenium with parallel tests on this system. "
+                 "Pass --parallel=1 to use --selenium."

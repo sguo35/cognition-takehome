@@ -1,0 +1,2596 @@
+diff --git a/AUTHORS b/AUTHORS
+index c058559787..2b1c185e36 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -743,7 +743,6 @@ answer newbie questions, and generally made Django that much better:
+     Michal Chruszcz <troll@pld-linux.org>
+     michal@plovarna.cz
+     Michał Modzelewski <michal.modzelewski@gmail.com>
+-    Michał Pokusa <https://github.com/michalpokusa>
+     Mihai Damian <yang_damian@yahoo.com>
+     Mihai Preda <mihai_preda@yahoo.com>
+     Mikaël Barbero <mikael.barbero nospam at nospam free.fr>
+diff --git a/django/contrib/admin/static/admin/css/rtl.css b/django/contrib/admin/static/admin/css/rtl.css
+index 713f9f4188..f484d55275 100644
+--- a/django/contrib/admin/static/admin/css/rtl.css
++++ b/django/contrib/admin/static/admin/css/rtl.css
+@@ -242,10 +242,18 @@ fieldset .fieldBox {
+     background-position: 0 -168px;
+ }
+ 
++.selector-chooseall {
++    background: url(../img/selector-icons.svg) right -128px no-repeat;
++}
++
+ :enabled.selector-chooseall:focus, :enabled.selector-chooseall:hover {
+     background-position: 100% -144px;
+ }
+ 
++.selector-clearall {
++    background: url(../img/selector-icons.svg) 0 -160px no-repeat;
++}
++
+ :enabled.selector-clearall:focus, :enabled.selector-clearall:hover {
+     background-position: 0 -176px;
+ }
+diff --git a/django/contrib/admin/static/admin/css/widgets.css b/django/contrib/admin/static/admin/css/widgets.css
+index 6a61821254..538af2eb06 100644
+--- a/django/contrib/admin/static/admin/css/widgets.css
++++ b/django/contrib/admin/static/admin/css/widgets.css
+@@ -162,21 +162,21 @@
+ 
+ .selector-chooseall, .selector-clearall {
+     display: inline-block;
++    height: 16px;
+     text-align: left;
+-    padding: 4px 5px;
+     margin: 0 auto;
+     overflow: hidden;
+-    color: var(--button-fg);
+-    background-color: var(--button-bg);
++    font-weight: bold;
++    line-height: 16px;
++    color: var(--body-quiet-color);
+     text-decoration: none;
+     opacity: 0.55;
+     border: none;
+-    border-radius: 4px;
+ }
+ 
+ :enabled.selector-chooseall:focus, :enabled.selector-clearall:focus,
+ :enabled.selector-chooseall:hover, :enabled.selector-clearall:hover {
+-    background-color: var(--button-hover-bg);
++    color: var(--link-fg);
+ }
+ 
+ :enabled.selector-chooseall, :enabled.selector-clearall {
+@@ -187,10 +187,22 @@
+     cursor: pointer;
+ }
+ 
++.selector-chooseall {
++    padding: 0 18px 0 0;
++    background: url(../img/selector-icons.svg) right -160px no-repeat;
++    cursor: default;
++}
++
+ :enabled.selector-chooseall:focus, :enabled.selector-chooseall:hover {
+     background-position: 100% -176px;
+ }
+ 
++.selector-clearall {
++    padding: 0 0 0 18px;
++    background: url(../img/selector-icons.svg) 0 -128px no-repeat;
++    cursor: default;
++}
++
+ :enabled.selector-clearall:focus, :enabled.selector-clearall:hover {
+     background-position: 0 -144px;
+ }
+diff --git a/django/contrib/admin/static/admin/img/selector-icons.svg b/django/contrib/admin/static/admin/img/selector-icons.svg
+index a953b29b8c..6ed1d55864 100644
+--- a/django/contrib/admin/static/admin/img/selector-icons.svg
++++ b/django/contrib/admin/static/admin/img/selector-icons.svg
+@@ -1,4 +1,4 @@
+-<svg width="16" height="128" viewBox="0 0 512 4096" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
++<svg width="16" height="192" viewBox="0 0 512 6144" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+   <!--!Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2025 Fonticons, Inc.-->
+   <defs>
+     <g id="up">
+@@ -33,6 +33,22 @@
+       -->
+       <path d="M512 256A256 256 0 1 0 0 256a256 256 0 1 0 512 0zM215 127c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-71 71L392 232c13.3 0 24 10.7 24 24s-10.7 24-24 24l-214.1 0 71 71c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0L103 273c-9.4-9.4-9.4-24.6 0-33.9L215 127z"/>
+     </g>
++    <g id="clearall">
++      <!--
++        Icon Name: circle-chevron-left
++        Icon Family: classic
++        Icon Style: solid
++      -->
++      <path d="M512 256A256 256 0 1 0 0 256a256 256 0 1 0 512 0zM271 135c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-87 87 87 87c9.4 9.4 9.4 24.6 0 33.9s-24.6 9.4-33.9 0L167 273c-9.4-9.4-9.4-24.6 0-33.9L271 135z"/>
++    </g>
++    <g id="chooseall">
++      <!--
++        Icon Name: circle-chevron-right
++        Icon Family: classic
++        Icon Style: solid
++      -->
++      <path d="M0 256a256 256 0 1 0 512 0A256 256 0 1 0 0 256zM241 377c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l87-87-87-87c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0L345 239c9.4 9.4 9.4 24.6 0 33.9L241 377z"/>
++    </g>
+   </defs>
+   <use xlink:href="#up" x="0" y="0" fill="#666666" />
+   <use xlink:href="#up" x="0" y="512" fill="#447e9b" />
+@@ -42,4 +58,8 @@
+   <use xlink:href="#left" x="0" y="2560" fill="#447e9b" />
+   <use xlink:href="#right" x="0" y="3072" fill="#666666" />
+   <use xlink:href="#right" x="0" y="3584" fill="#447e9b" />
++  <use xlink:href="#clearall" x="0" y="4096" fill="#666666" />
++  <use xlink:href="#clearall" x="0" y="4608" fill="#447e9b" />
++  <use xlink:href="#chooseall" x="0" y="5120" fill="#666666" />
++  <use xlink:href="#chooseall" x="0" y="5632" fill="#447e9b" />
+ </svg>
+diff --git a/django/contrib/contenttypes/management/__init__.py b/django/contrib/contenttypes/management/__init__.py
+index 929e44f390..903b9ab1a0 100644
+--- a/django/contrib/contenttypes/management/__init__.py
++++ b/django/contrib/contenttypes/management/__init__.py
+@@ -89,6 +89,20 @@ def inject_rename_contenttypes_operations(
+             migration.operations.insert(inserted + index, operation)
+ 
+ 
++def get_contenttypes_and_models(app_config, using, ContentType):
++    if not router.allow_migrate_model(using, ContentType):
++        return None, None
++
++    ContentType.objects.clear_cache()
++
++    content_types = {
++        ct.model: ct
++        for ct in ContentType.objects.using(using).filter(app_label=app_config.label)
++    }
++    app_models = {model._meta.model_name: model for model in app_config.get_models()}
++    return content_types, app_models
++
++
+ def create_contenttypes(
+     app_config,
+     verbosity=2,
+@@ -103,33 +117,29 @@ def create_contenttypes(
+     if not app_config.models_module:
+         return
+ 
++    app_label = app_config.label
+     try:
+-        app_config = apps.get_app_config(app_config.label)
++        app_config = apps.get_app_config(app_label)
+         ContentType = apps.get_model("contenttypes", "ContentType")
+     except LookupError:
+         return
+ 
+-    if not router.allow_migrate_model(using, ContentType):
+-        return
+-
+-    all_model_names = {model._meta.model_name for model in app_config.get_models()}
++    content_types, app_models = get_contenttypes_and_models(
++        app_config, using, ContentType
++    )
+ 
+-    if not all_model_names:
++    if not app_models:
+         return
+ 
+-    ContentType.objects.clear_cache()
+-
+-    existing_model_names = set(
+-        ContentType.objects.using(using)
+-        .filter(app_label=app_config.label)
+-        .values_list("model", flat=True)
+-    )
+-
+     cts = [
+-        ContentType(app_label=app_config.label, model=model_name)
+-        for model_name in sorted(all_model_names - existing_model_names)
++        ContentType(
++            app_label=app_label,
++            model=model_name,
++        )
++        for (model_name, model) in app_models.items()
++        if model_name not in content_types
+     ]
+     ContentType.objects.using(using).bulk_create(cts)
+     if verbosity >= 2:
+         for ct in cts:
+-            print(f"Adding content type '{ct.app_label} | {ct.model}'")
++            print("Adding content type '%s | %s'" % (ct.app_label, ct.model))
+diff --git a/django/core/management/commands/makemessages.py b/django/core/management/commands/makemessages.py
+index bf4ce5fc44..60fe295ac1 100644
+--- a/django/core/management/commands/makemessages.py
++++ b/django/core/management/commands/makemessages.py
+@@ -382,15 +382,10 @@ class Command(BaseCommand):
+             self.invoked_for_django = True
+         else:
+             if self.settings_available:
+-                for path in settings.LOCALE_PATHS:
+-                    locale_path = os.path.abspath(path)
+-                    if locale_path not in self.locale_paths:
+-                        self.locale_paths.append(locale_path)
++                self.locale_paths.extend(settings.LOCALE_PATHS)
+             # Allow to run makemessages inside an app dir
+             if os.path.isdir("locale"):
+-                locale_path = os.path.abspath("locale")
+-                if locale_path not in self.locale_paths:
+-                    self.locale_paths.append(locale_path)
++                self.locale_paths.append(os.path.abspath("locale"))
+             if self.locale_paths:
+                 self.default_locale_path = self.locale_paths[0]
+                 os.makedirs(self.default_locale_path, exist_ok=True)
+@@ -556,10 +551,9 @@ class Command(BaseCommand):
+                         self.stdout.write("ignoring directory %s" % dirname)
+                 elif dirname == "locale":
+                     dirnames.remove(dirname)
+-                    locale_dir = os.path.join(os.path.abspath(dirpath), dirname)
+-                    if locale_dir in self.locale_paths:
+-                        self.locale_paths.remove(locale_dir)
+-                    self.locale_paths.insert(0, locale_dir)
++                    self.locale_paths.insert(
++                        0, os.path.join(os.path.abspath(dirpath), dirname)
++                    )
+             for filename in filenames:
+                 file_path = os.path.normpath(os.path.join(dirpath, filename))
+                 file_ext = os.path.splitext(filename)[1]
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+index e83dc106f7..2ad8627dfe 100644
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -126,6 +126,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "IPAddressField": "char(15)",
+         "GenericIPAddressField": "char(39)",
+         "JSONField": "json",
++        "OneToOneField": "integer",
+         "PositiveBigIntegerField": "bigint UNSIGNED",
+         "PositiveIntegerField": "integer UNSIGNED",
+         "PositiveSmallIntegerField": "smallint UNSIGNED",
+diff --git a/django/db/backends/oracle/base.py b/django/db/backends/oracle/base.py
+index c8b49609bd..c2ad881ecc 100644
+--- a/django/db/backends/oracle/base.py
++++ b/django/db/backends/oracle/base.py
+@@ -135,6 +135,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "BigIntegerField": "NUMBER(19)",
+         "IPAddressField": "VARCHAR2(15)",
+         "GenericIPAddressField": "VARCHAR2(39)",
++        "OneToOneField": "NUMBER(11)",
+         "PositiveBigIntegerField": "NUMBER(19)",
+         "PositiveIntegerField": "NUMBER(11)",
+         "PositiveSmallIntegerField": "NUMBER(11)",
+diff --git a/django/db/backends/postgresql/base.py b/django/db/backends/postgresql/base.py
+index 17ac417fff..cafa4c7a9c 100644
+--- a/django/db/backends/postgresql/base.py
++++ b/django/db/backends/postgresql/base.py
+@@ -113,6 +113,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "IPAddressField": "inet",
+         "GenericIPAddressField": "inet",
+         "JSONField": "jsonb",
++        "OneToOneField": "integer",
+         "PositiveBigIntegerField": "bigint",
+         "PositiveIntegerField": "integer",
+         "PositiveSmallIntegerField": "smallint",
+diff --git a/django/db/backends/sqlite3/base.py b/django/db/backends/sqlite3/base.py
+index 1548dbb307..e378975207 100644
+--- a/django/db/backends/sqlite3/base.py
++++ b/django/db/backends/sqlite3/base.py
+@@ -81,6 +81,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "IPAddressField": "char(15)",
+         "GenericIPAddressField": "char(39)",
+         "JSONField": "text",
++        "OneToOneField": "integer",
+         "PositiveBigIntegerField": "bigint unsigned",
+         "PositiveIntegerField": "integer unsigned",
+         "PositiveSmallIntegerField": "smallint unsigned",
+diff --git a/django/db/backends/sqlite3/operations.py b/django/db/backends/sqlite3/operations.py
+index 2a5179755b..4a1693768c 100644
+--- a/django/db/backends/sqlite3/operations.py
++++ b/django/db/backends/sqlite3/operations.py
+@@ -32,9 +32,6 @@ class DatabaseOperations(BaseDatabaseOperations):
+         """
+         SQLite has a variable limit defined by SQLITE_LIMIT_VARIABLE_NUMBER
+         (reflected in max_query_params).
+-
+-        If there's only a single field to insert, the limit is 500
+-        (SQLITE_MAX_COMPOUND_SELECT).
+         """
+         fields = list(
+             chain.from_iterable(
+@@ -46,9 +43,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+                 for field in fields
+             )
+         )
+-        if len(fields) == 1:
+-            return 500
+-        elif len(fields) > 1:
++        if fields:
+             return self.connection.features.max_query_params // len(fields)
+         else:
+             return len(objs)
+diff --git a/django/db/models/expressions.py b/django/db/models/expressions.py
+index 0d47366d2c..8a2ee1ef64 100644
+--- a/django/db/models/expressions.py
++++ b/django/db/models/expressions.py
+@@ -1804,9 +1804,7 @@ class Subquery(BaseExpression, Combinable):
+                 self.output_field
+             except AttributeError:
+                 return resolved.query
+-            if self.output_field and type(self.output_field) is not type(
+-                resolved.query.output_field
+-            ):
++            if self.output_field and self.output_field != resolved.query.output_field:
+                 return ExpressionWrapper(resolved.query, output_field=self.output_field)
+             return resolved.query
+         return resolved
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 9f245b02ca..6cdc5ad825 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -5,7 +5,6 @@ The main QuerySet implementation. This provides the public API for the ORM.
+ import copy
+ import operator
+ import warnings
+-from contextlib import nullcontext
+ from functools import reduce
+ from itertools import chain, islice
+ 
+@@ -803,11 +802,7 @@ class QuerySet(AltersData):
+         fields = [f for f in opts.concrete_fields if not f.generated]
+         objs = list(objs)
+         objs_with_pk, objs_without_pk = self._prepare_for_bulk_create(objs)
+-        if objs_with_pk and objs_without_pk:
+-            context = transaction.atomic(using=self.db, savepoint=False)
+-        else:
+-            context = nullcontext()
+-        with context:
++        with transaction.atomic(using=self.db, savepoint=False):
+             self._handle_order_with_respect_to(objs)
+             if objs_with_pk:
+                 returned_columns = self._batched_insert(
+@@ -1187,10 +1182,8 @@ class QuerySet(AltersData):
+             if not id_list:
+                 return {}
+             filter_key = "{}__in".format(field_name)
+-            max_params = connections[self.db].features.max_query_params or 0
+-            num_fields = len(opts.pk_fields) if field_name == "pk" else 1
+-            batch_size = max_params // num_fields
+             id_list = tuple(id_list)
++            batch_size = connections[self.db].ops.bulk_batch_size([opts.pk], id_list)
+             # If the database has a limit on the number of query parameters
+             # (e.g. SQLite), retrieve objects in batches if necessary.
+             if batch_size and batch_size < len(id_list):
+@@ -1923,21 +1916,11 @@ class QuerySet(AltersData):
+         max_batch_size = max(ops.bulk_batch_size(fields, objs), 1)
+         batch_size = min(batch_size, max_batch_size) if batch_size else max_batch_size
+         inserted_rows = []
+-        returning_fields = (
+-            self.model._meta.db_returning_fields
+-            if (
+-                connection.features.can_return_rows_from_bulk_insert
+-                and (on_conflict is None or on_conflict == OnConflict.UPDATE)
+-            )
+-            else None
+-        )
+-        batches = [objs[i : i + batch_size] for i in range(0, len(objs), batch_size)]
+-        if len(batches) > 1:
+-            context = transaction.atomic(using=self.db, savepoint=False)
+-        else:
+-            context = nullcontext()
+-        with context:
+-            for item in batches:
++        bulk_return = connection.features.can_return_rows_from_bulk_insert
++        for item in [objs[i : i + batch_size] for i in range(0, len(objs), batch_size)]:
++            if bulk_return and (
++                on_conflict is None or on_conflict == OnConflict.UPDATE
++            ):
+                 inserted_rows.extend(
+                     self._insert(
+                         item,
+@@ -1946,9 +1929,18 @@ class QuerySet(AltersData):
+                         on_conflict=on_conflict,
+                         update_fields=update_fields,
+                         unique_fields=unique_fields,
+-                        returning_fields=returning_fields,
++                        returning_fields=self.model._meta.db_returning_fields,
+                     )
+                 )
++            else:
++                self._insert(
++                    item,
++                    fields=fields,
++                    using=self.db,
++                    on_conflict=on_conflict,
++                    update_fields=update_fields,
++                    unique_fields=unique_fields,
++                )
+         return inserted_rows
+ 
+     def _chain(self):
+diff --git a/django/template/__init__.py b/django/template/__init__.py
+index 92568da793..adb431c00d 100644
+--- a/django/template/__init__.py
++++ b/django/template/__init__.py
+@@ -61,7 +61,6 @@ from .base import (  # NOQA isort:skip
+     Node,
+     NodeList,
+     Origin,
+-    PartialTemplate,
+     Template,
+     Variable,
+ )
+diff --git a/django/template/base.py b/django/template/base.py
+index 74b3987410..3e8a59fbe7 100644
+--- a/django/template/base.py
++++ b/django/template/base.py
+@@ -88,11 +88,6 @@ UNKNOWN_SOURCE = "<unknown source>"
+ # than instantiating SimpleLazyObject with _lazy_re_compile().
+ tag_re = re.compile(r"({%.*?%}|{{.*?}}|{#.*?#})")
+ 
+-combined_partial_re = re.compile(
+-    r"{%\s*partialdef\s+(?P<name>[\w-]+)(?:\s+inline)?\s*%}"
+-    r"|{%\s*endpartialdef(?:\s+[\w-]+)?\s*%}"
+-)
+-
+ logger = logging.getLogger("django.template")
+ 
+ 
+@@ -293,57 +288,6 @@ class Template:
+         }
+ 
+ 
+-class PartialTemplate:
+-    """
+-    A lightweight Template lookalike used for template partials.
+-
+-    Wraps nodelist as a partial, in order to be able to bind context.
+-    """
+-
+-    def __init__(self, nodelist, origin, name):
+-        self.nodelist = nodelist
+-        self.origin = origin
+-        self.name = name
+-
+-    def get_exception_info(self, exception, token):
+-        template = self.origin.loader.get_template(self.origin.template_name)
+-        return template.get_exception_info(exception, token)
+-
+-    def find_partial_source(self, full_source, partial_name):
+-        start_match = None
+-        nesting = 0
+-
+-        for match in combined_partial_re.finditer(full_source):
+-            if name := match["name"]:  # Opening tag.
+-                if start_match is None and name == partial_name:
+-                    start_match = match
+-                if start_match is not None:
+-                    nesting += 1
+-            elif start_match is not None:
+-                nesting -= 1
+-                if nesting == 0:
+-                    return full_source[start_match.start() : match.end()]
+-
+-        return ""
+-
+-    @property
+-    def source(self):
+-        template = self.origin.loader.get_template(self.origin.template_name)
+-        return self.find_partial_source(template.source, self.name)
+-
+-    def _render(self, context):
+-        return self.nodelist.render(context)
+-
+-    def render(self, context):
+-        with context.render_context.push_state(self):
+-            if context.template is None:
+-                with context.bind_template(self):
+-                    context.template_name = self.name
+-                    return self._render(context)
+-            else:
+-                return self._render(context)
+-
+-
+ def linebreak_iter(template_source):
+     yield 0
+     p = template_source.find("\n")
+diff --git a/django/template/defaulttags.py b/django/template/defaulttags.py
+index 4cbaf852e1..a20598152c 100644
+--- a/django/template/defaulttags.py
++++ b/django/template/defaulttags.py
+@@ -12,7 +12,6 @@ from itertools import groupby
+ from django.conf import settings
+ from django.http import QueryDict
+ from django.utils import timezone
+-from django.utils.datastructures import DeferredSubDict
+ from django.utils.html import conditional_escape, escape, format_html
+ from django.utils.lorem_ipsum import paragraphs, words
+ from django.utils.safestring import mark_safe
+@@ -30,7 +29,6 @@ from .base import (
+     VARIABLE_TAG_START,
+     Node,
+     NodeList,
+-    PartialTemplate,
+     TemplateSyntaxError,
+     VariableDoesNotExist,
+     kwarg_re,
+@@ -410,31 +408,6 @@ class NowNode(Node):
+             return formatted
+ 
+ 
+-class PartialDefNode(Node):
+-    def __init__(self, partial_name, inline, nodelist):
+-        self.partial_name = partial_name
+-        self.inline = inline
+-        self.nodelist = nodelist
+-
+-    def render(self, context):
+-        return self.nodelist.render(context) if self.inline else ""
+-
+-
+-class PartialNode(Node):
+-    def __init__(self, partial_name, partial_mapping):
+-        # Defer lookup in `partial_mapping` and nodelist to runtime.
+-        self.partial_name = partial_name
+-        self.partial_mapping = partial_mapping
+-
+-    def render(self, context):
+-        try:
+-            return self.partial_mapping[self.partial_name].render(context)
+-        except KeyError:
+-            raise TemplateSyntaxError(
+-                f"Partial '{self.partial_name}' is not defined in the current template."
+-            )
+-
+-
+ class ResetCycleNode(Node):
+     def __init__(self, node):
+         self.node = node
+@@ -1201,75 +1174,6 @@ def now(parser, token):
+     return NowNode(format_string, asvar)
+ 
+ 
+-@register.tag(name="partialdef")
+-def partialdef_func(parser, token):
+-    """
+-    Declare a partial that can be used in the template.
+-
+-    Usage::
+-
+-        {% partialdef partial_name %}
+-        Content goes here.
+-        {% endpartialdef %}
+-
+-    Store the nodelist in the context under the key "partials". It can be
+-    retrieved using the ``{% partial %}`` tag.
+-
+-    The optional ``inline`` argument renders the partial's contents
+-    immediately, at the point where it is defined.
+-    """
+-    match token.split_contents():
+-        case "partialdef", partial_name, "inline":
+-            inline = True
+-        case "partialdef", partial_name, _:
+-            raise TemplateSyntaxError(
+-                "The 'inline' argument does not have any parameters; either use "
+-                "'inline' or remove it completely."
+-            )
+-        case "partialdef", partial_name:
+-            inline = False
+-        case ["partialdef"]:
+-            raise TemplateSyntaxError("'partialdef' tag requires a name")
+-        case _:
+-            raise TemplateSyntaxError("'partialdef' tag takes at most 2 arguments")
+-
+-    # Parse the content until the end tag.
+-    valid_endpartials = ("endpartialdef", f"endpartialdef {partial_name}")
+-    nodelist = parser.parse(valid_endpartials)
+-    endpartial = parser.next_token()
+-    if endpartial.contents not in valid_endpartials:
+-        parser.invalid_block_tag(endpartial, "endpartialdef", valid_endpartials)
+-
+-    # Store the partial nodelist in the parser.extra_data attribute.
+-    partials = parser.extra_data.setdefault("partials", {})
+-    if partial_name in partials:
+-        raise TemplateSyntaxError(
+-            f"Partial '{partial_name}' is already defined in the "
+-            f"'{parser.origin.name}' template."
+-        )
+-    partials[partial_name] = PartialTemplate(nodelist, parser.origin, partial_name)
+-
+-    return PartialDefNode(partial_name, inline, nodelist)
+-
+-
+-@register.tag(name="partial")
+-def partial_func(parser, token):
+-    """
+-    Render a partial previously declared with the ``{% partialdef %}`` tag.
+-
+-    Usage::
+-
+-        {% partial partial_name %}
+-    """
+-    match token.split_contents():
+-        case "partial", partial_name:
+-            extra_data = parser.extra_data
+-            partial_mapping = DeferredSubDict(extra_data, "partials")
+-            return PartialNode(partial_name, partial_mapping=partial_mapping)
+-        case _:
+-            raise TemplateSyntaxError("'partial' tag requires a single argument")
+-
+-
+ @register.simple_tag(name="querystring", takes_context=True)
+ def querystring(context, *args, **kwargs):
+     """
+diff --git a/django/template/engine.py b/django/template/engine.py
+index df5c8316b9..9882d3a16d 100644
+--- a/django/template/engine.py
++++ b/django/template/engine.py
+@@ -174,31 +174,11 @@ class Engine:
+         Return a compiled Template object for the given template name,
+         handling template inheritance recursively.
+         """
+-        original_name = template_name
+-        try:
+-            template_name, _, partial_name = template_name.partition("#")
+-        except AttributeError:
+-            raise TemplateDoesNotExist(original_name)
+-
+-        if not template_name:
+-            raise TemplateDoesNotExist(original_name)
+-
+         template, origin = self.find_template(template_name)
+         if not hasattr(template, "render"):
+             # template needs to be compiled
+             template = Template(template, origin, template_name, engine=self)
+-
+-        if not partial_name:
+-            return template
+-
+-        extra_data = getattr(template, "extra_data", {})
+-        try:
+-            partial = extra_data["partials"][partial_name]
+-        except (KeyError, TypeError):
+-            raise TemplateDoesNotExist(partial_name, tried=[template_name])
+-        partial.engine = self
+-
+-        return partial
++        return template
+ 
+     def render_to_string(self, template_name, context=None):
+         """
+diff --git a/django/test/utils.py b/django/test/utils.py
+index 3661010463..ea39794e1a 100644
+--- a/django/test/utils.py
++++ b/django/test/utils.py
+@@ -24,7 +24,7 @@ from django.core.exceptions import ImproperlyConfigured
+ from django.core.signals import request_started, setting_changed
+ from django.db import DEFAULT_DB_ALIAS, connections, reset_queries
+ from django.db.models.options import Options
+-from django.template import PartialTemplate, Template
++from django.template import Template
+ from django.test.signals import template_rendered
+ from django.urls import get_script_prefix, set_script_prefix
+ from django.utils.translation import deactivate
+@@ -147,9 +147,7 @@ def setup_test_environment(debug=None):
+     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+ 
+     saved_data.template_render = Template._render
+-    saved_data.partial_template_render = PartialTemplate._render
+     Template._render = instrumented_test_render
+-    PartialTemplate._render = instrumented_test_render
+ 
+     mail.outbox = []
+ 
+@@ -167,7 +165,6 @@ def teardown_test_environment():
+     settings.DEBUG = saved_data.debug
+     settings.EMAIL_BACKEND = saved_data.email_backend
+     Template._render = saved_data.template_render
+-    PartialTemplate._render = saved_data.partial_template_render
+ 
+     del _TestState.saved_data
+     del mail.outbox
+diff --git a/django/utils/datastructures.py b/django/utils/datastructures.py
+index 7118c814b5..7c8669a350 100644
+--- a/django/utils/datastructures.py
++++ b/django/utils/datastructures.py
+@@ -345,21 +345,3 @@ class CaseInsensitiveMapping(Mapping):
+                     "Element key %r invalid, only strings are allowed" % elem[0]
+                 )
+             yield elem
+-
+-
+-class DeferredSubDict:
+-    """
+-    Wrap a dict, allowing deferred access to a sub-dict under a given key.
+-
+-    The value at ``deferred_key`` must itself be a dict. Accessing
+-    ``DeferredSubDict(parent_dict, deferred_key)[key]`` retrieves
+-    ``parent_dict[deferred_key][key]`` at access time, so updates to
+-    the parent dict are reflected.
+-    """
+-
+-    def __init__(self, parent_dict, deferred_key):
+-        self.parent_dict = parent_dict
+-        self.deferred_key = deferred_key
+-
+-    def __getitem__(self, key):
+-        return self.parent_dict[self.deferred_key][key]
+diff --git a/docs/ref/models/constraints.txt b/docs/ref/models/constraints.txt
+index eefe741805..f7549c0252 100644
+--- a/docs/ref/models/constraints.txt
++++ b/docs/ref/models/constraints.txt
+@@ -26,9 +26,8 @@ option.
+     (including ``name``) each time. To work around name collisions, part of the
+     name may contain ``'%(app_label)s'`` and ``'%(class)s'``, which are
+     replaced, respectively, by the lowercased app label and class name of the
+-    concrete model. For example::
+-
+-        CheckConstraint(condition=Q(age__gte=18), name="%(app_label)s_%(class)s_is_adult")
++    concrete model. For example ``CheckConstraint(condition=Q(age__gte=18),
++    name='%(app_label)s_%(class)s_is_adult')``.
+ 
+ .. admonition:: Validation of Constraints
+ 
+@@ -100,10 +99,7 @@ This method must be implemented by a subclass.
+ A :class:`Q` object or boolean :class:`~django.db.models.Expression` that
+ specifies the conditional check you want the constraint to enforce.
+ 
+-For example::
+-
+-    CheckConstraint(condition=Q(age__gte=18), name="age_gte_18")
+-
++For example, ``CheckConstraint(condition=Q(age__gte=18), name='age_gte_18')``
+ ensures the age field is never less than 18.
+ 
+ .. admonition:: Expression order
+@@ -160,11 +156,9 @@ Functional unique constraints have the same database restrictions as
+ A list of field names that specifies the unique set of columns you want the
+ constraint to enforce.
+ 
+-For example::
+-
+-    UniqueConstraint(fields=["room", "date"], name="unique_booking")
+-
+-ensures each room can only be booked once for each date.
++For example, ``UniqueConstraint(fields=['room', 'date'],
++name='unique_booking')`` ensures each room can only be booked once for each
++date.
+ 
+ ``condition``
+ -------------
+diff --git a/docs/ref/templates/builtins.txt b/docs/ref/templates/builtins.txt
+index 464c4d83ac..1eb391d8c0 100644
+--- a/docs/ref/templates/builtins.txt
++++ b/docs/ref/templates/builtins.txt
+@@ -957,80 +957,6 @@ output (as a string) inside a variable. This is useful if you want to use
+     {% now "Y" as current_year %}
+     {% blocktranslate %}Copyright {{ current_year }}{% endblocktranslate %}
+ 
+-.. templatetag:: partial
+-
+-``partial``
+------------
+-
+-.. versionadded:: 6.0
+-
+-Renders a template fragment that was defined with :ttag:`partialdef`, inserting
+-the matching partial at this location.
+-
+-Usage:
+-
+-.. code-block:: html+django
+-
+-    {% partial partial_name %}
+-
+-The ``partial_name`` argument is the name of the template fragment to render.
+-
+-In the following example, a partial named ``button`` is defined and then
+-rendered three times:
+-
+-.. code-block:: html+django
+-
+-    {% partialdef button %}
+-        <button>Submit</button>
+-    {% endpartialdef %}
+-
+-    {% partial button %}
+-    {% partial button %}
+-    {% partial button %}
+-
+-.. templatetag:: partialdef
+-
+-``partialdef``
+---------------
+-
+-.. versionadded:: 6.0
+-
+-Defines a reusable template fragment that can be rendered multiple times within
+-the same template or accessed directly via :ref:`template loading or inclusion
+-<template-partials-direct-access>`.
+-
+-Usage:
+-
+-.. code-block:: html+django
+-
+-    {% partialdef partial_name %}
+-        {# Reusable content. #}
+-    {% endpartialdef %}
+-
+-The ``partial_name`` argument is required and must be a valid template
+-identifier.
+-
+-In the following example, a new fragment named ``card`` is defined:
+-
+-.. code-block:: html+django
+-
+-    {% partialdef card %}
+-        <div class="card">
+-            <h3>{{ title }}</h3>
+-            <p>{{ content }}</p>
+-        </div>
+-    {% endpartialdef %}
+-
+-This partial can then be rendered using the :ttag:`partial` tag:
+-
+-.. code-block:: html+django
+-
+-    {% partial card %}
+-    {% partial card %}
+-
+-To :ref:`render a fragment immediately in place  <template-partials-inline>`,
+-use the ``inline`` option. The partial is still stored and can be reused later.
+-
+ .. templatetag:: querystring
+ 
+ ``querystring``
+diff --git a/docs/ref/templates/language.txt b/docs/ref/templates/language.txt
+index e8812666fa..16a3682086 100644
+--- a/docs/ref/templates/language.txt
++++ b/docs/ref/templates/language.txt
+@@ -475,150 +475,6 @@ it also defines the content that fills the hole in the *parent*. If there were
+ two similarly-named :ttag:`block` tags in a template, that template's parent
+ wouldn't know which one of the blocks' content to use.
+ 
+-.. _template-partials:
+-
+-Template partials
+-=================
+-
+-.. versionadded:: 6.0
+-
+-Template partials define reusable template fragments within a template file.
+-They are self-contained components that can be rendered multiple times within
+-the same template, helping to avoid repetition and maintain consistent output.
+-
+-Basic syntax
+-------------
+-
+-A partial can be defined using the :ttag:`partialdef` tag:
+-
+-.. code-block:: html+django
+-    :caption: ``authors.html``
+-
+-    {% partialdef user-info %}
+-        <div id="user-info-{{ user.username }}">
+-            <h3>{{ user.name }}</h3>
+-            <p>{{ user.bio }}</p>
+-        </div>
+-    {% endpartialdef %}
+-
+-For extra readability, the name can be included in the ``{% endpartialdef %}``
+-closing tag:
+-
+-.. code-block:: html+django
+-
+-    {% partialdef user-info %}
+-        {# ... #}
+-    {% endpartialdef user-info %}
+-
+-The template fragment can be rendered using the :ttag:`partial` tag:
+-
+-.. code-block:: html+django
+-
+-    {% partial user-info %}
+-
+-Fragment reuse
+---------------
+-
+-A template fragment can be reused multiple times:
+-
+-.. code-block:: html+django
+-    :caption: ``authors.html``
+-
+-    {% block content %}
+-        <h2>Authors</h2>
+-        {% for user in authors %}
+-            {% partial user-info %}
+-        {% endfor %}
+-
+-        <h2>Editors</h2>
+-        {% for user in editors %}
+-            {% partial user-info %}
+-        {% endfor %}
+-    {% endblock %}
+-
+-The partial content is rendered each time the named partial is used, with the
+-current template context.
+-
+-.. _template-partials-inline:
+-
+-Inline partials
+----------------
+-
+-A template fragment can be defined and rendered in-place using the ``inline``
+-argument. This defines the partial for later reuse while also rendering it
+-immediately at its definition:
+-
+-.. code-block:: html+django
+-
+-    {# Define and render immediately. #}
+-    {% partialdef user-info inline %}
+-        <div id="user-info-{{ user.username }}">
+-            <h3>{{ user.name }}</h3>
+-            <p>{{ user.bio }}</p>
+-        </div>
+-    {% endpartialdef %}
+-
+-    {# Other page content here. #}
+-
+-    {# Reuse later elsewhere in the template. #}
+-    <section class="featured-authors">
+-        <h2>Featured Authors</h2>
+-        {% for user in featured %}
+-            {% partial user-info %}
+-        {% endfor %}
+-    </section>
+-
+-.. _template-partials-direct-access:
+-
+-Accessing partials directly
+----------------------------
+-
+-Template fragments defined with :ttag:`partialdef` can be accessed directly via
+-template loading or inclusion using the ``template.html#partial_name`` syntax.
+-
+-For example, using the :func:`~django.shortcuts.render` shortcut, the following
+-code renders only the partial named ``user-info`` defined in the
+-``authors.html`` template::
+-
+-    from django.contrib.auth.models import User
+-    from django.shortcuts import get_object_or_404, render
+-
+-
+-    def user_info_partial(request, user_id):
+-        user = get_object_or_404(User, id=user_id)
+-        return render(request, "authors.html#user-info", {"user": user})
+-
+-This approach is particularly useful for AJAX-style requests that update only
+-specific portions of a page with the rendered template fragment.
+-
+-Template partials can also be included using the :ttag:`include` template tag
+-with the same ``#`` directive:
+-
+-.. code-block:: html+django
+-
+-    {% include "authors.html#user-info" %}
+-
+-Context handling
+-----------------
+-
+-Template partials are rendered with the current template context. They work as
+-expected in loops and with context variables:
+-
+-.. code-block:: html+django
+-
+-    {% for user in users %}
+-        {% partial user-info %}
+-    {% endfor %}
+-
+-Context variables can be adjusted using the :ttag:`with` tag:
+-
+-.. code-block:: html+django
+-
+-    {% with user=featured_author %}
+-        <h2>Featured Author of the Month</h2>
+-        {% partial user-info %}
+-    {% endwith %}
+-
+ .. _next section: #automatic-html-escaping
+ .. _automatic-html-escaping:
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 3e250706ec..6e213f890a 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -91,21 +91,6 @@ Notably, the return type of the :class:`EmailMessage.message()
+ previous ``SafeMIMEText`` and ``SafeMIMEMultipart`` return types, but is not an
+ instance of those now-deprecated classes.
+ 
+-Template Partials
+------------------
+-
+-The :ref:`Django Template Language <template-language-intro>` now supports
+-:ref:`template partials <template-partials>` , making it easier to encapsulate
+-and reuse small named fragments within a template file. The new tags
+-:ttag:`{% partialdef %} <partialdef>` and :ttag:`{% partial %} <partial>`
+-define a partial and render it, respectively.
+-
+-Partials can also be referenced using the ``template_name#partial_name`` syntax
+-with :func:`~django.template.Engine.get_template`,
+-:func:`~django.shortcuts.render`, :ttag:`{% include %}<include>`, and other
+-template-loading tools, enabling more modular and maintainable templates
+-without needing to split components into separate files.
+-
+ Minor features
+ --------------
+ 
+@@ -312,9 +297,6 @@ Models
+ * :meth:`.QuerySet.raw` now supports models with a
+   :class:`~django.db.models.CompositePrimaryKey`.
+ 
+-* Subqueries returning a :class:`~django.db.models.CompositePrimaryKey` can now
+-  be used as the target of lookups other than ``__in``, such as ``__exact``.
+-
+ * :class:`~django.db.models.JSONField` now supports
+   :ref:`negative array indexing <key-index-and-path-transforms>` on SQLite.
+ 
+diff --git a/docs/topics/templates.txt b/docs/topics/templates.txt
+index 1b5559db5a..df55cccb06 100644
+--- a/docs/topics/templates.txt
++++ b/docs/topics/templates.txt
+@@ -306,33 +306,6 @@ The ``django.template.loader`` module defines two functions to load templates.
+     If you want to restrict the search to a particular template engine, pass
+     the engine's :setting:`NAME <TEMPLATES-NAME>` in the ``using`` argument.
+ 
+-    **Partial loading:**
+-
+-    When using the :class:`~django.template.backends.django.DjangoTemplates`
+-    backend, a specific fragment from a template can be loaded by name. This
+-    fragment should have been previously defined using the :ttag:`partialdef`
+-    template tag::
+-
+-        from django.template.loader import get_template
+-
+-        # Load an entire template.
+-        template = get_template("template.html")
+-
+-        # Load a specific fragment from a template.
+-        partial = get_template("template.html#partial_name")
+-
+-    When loading a partial, the returned object behaves like a regular
+-    ``Template`` but contains only the partial's content.
+-
+-    See :ref:`template-partials` for more information about defining and using
+-    template fragments.
+-
+-    .. versionchanged:: 6.0
+-
+-        Support for loading template partials when using the
+-        :class:`~django.template.backends.django.DjangoTemplates` backend was
+-        added.
+-
+ .. function:: select_template(template_name_list, using=None)
+ 
+     ``select_template()`` is just like ``get_template()``, except it takes a
+diff --git a/tests/backends/sqlite/test_operations.py b/tests/backends/sqlite/test_operations.py
+index ab6efaa771..0c2772301b 100644
+--- a/tests/backends/sqlite/test_operations.py
++++ b/tests/backends/sqlite/test_operations.py
+@@ -93,7 +93,8 @@ class SQLiteOperationsTests(TestCase):
+         first_name_field = Person._meta.get_field("first_name")
+         last_name_field = Person._meta.get_field("last_name")
+         self.assertEqual(
+-            connection.ops.bulk_batch_size([first_name_field], [Person()]), 500
++            connection.ops.bulk_batch_size([first_name_field], [Person()]),
++            connection.features.max_query_params,
+         )
+         self.assertEqual(
+             connection.ops.bulk_batch_size(
+diff --git a/tests/bulk_create/tests.py b/tests/bulk_create/tests.py
+index 4fd9e6c7bf..d590a292de 100644
+--- a/tests/bulk_create/tests.py
++++ b/tests/bulk_create/tests.py
+@@ -14,11 +14,10 @@ from django.db.models import FileField, Value
+ from django.db.models.functions import Lower, Now
+ from django.test import (
+     TestCase,
+-    TransactionTestCase,
++    override_settings,
+     skipIfDBFeature,
+     skipUnlessDBFeature,
+ )
+-from django.test.utils import CaptureQueriesContext
+ from django.utils import timezone
+ 
+ from .models import (
+@@ -217,11 +216,12 @@ class BulkCreateTests(TestCase):
+ 
+     @skipUnlessDBFeature("has_bulk_insert")
+     def test_large_batch_efficiency(self):
+-        with CaptureQueriesContext(connection) as ctx:
++        with override_settings(DEBUG=True):
++            connection.queries_log.clear()
+             TwoFields.objects.bulk_create(
+                 [TwoFields(f1=i, f2=i + 1) for i in range(0, 1001)]
+             )
+-            self.assertLess(len(ctx), 10)
++            self.assertLess(len(connection.queries), 10)
+ 
+     def test_large_batch_mixed(self):
+         """
+@@ -247,14 +247,15 @@ class BulkCreateTests(TestCase):
+         Test inserting a large batch with objects having primary key set
+         mixed together with objects without PK set.
+         """
+-        with CaptureQueriesContext(connection) as ctx:
++        with override_settings(DEBUG=True):
++            connection.queries_log.clear()
+             TwoFields.objects.bulk_create(
+                 [
+                     TwoFields(id=i if i % 2 == 0 else None, f1=i, f2=i + 1)
+                     for i in range(100000, 101000)
+                 ]
+             )
+-            self.assertLess(len(ctx), 10)
++            self.assertLess(len(connection.queries), 10)
+ 
+     def test_explicit_batch_size(self):
+         objs = [TwoFields(f1=i, f2=i) for i in range(0, 4)]
+@@ -883,35 +884,3 @@ class BulkCreateTests(TestCase):
+     def test_db_default_primary_key(self):
+         (obj,) = DbDefaultPrimaryKey.objects.bulk_create([DbDefaultPrimaryKey()])
+         self.assertIsInstance(obj.id, datetime)
+-
+-
+-@skipUnlessDBFeature("supports_transactions", "has_bulk_insert")
+-class BulkCreateTransactionTests(TransactionTestCase):
+-    available_apps = ["bulk_create"]
+-
+-    def test_no_unnecessary_transaction(self):
+-        with self.assertNumQueries(1):
+-            Country.objects.bulk_create(
+-                [Country(id=1, name="France", iso_two_letter="FR")]
+-            )
+-        with self.assertNumQueries(1):
+-            Country.objects.bulk_create([Country(name="Canada", iso_two_letter="CA")])
+-
+-    def test_objs_with_and_without_pk(self):
+-        with self.assertNumQueries(4):
+-            Country.objects.bulk_create(
+-                [
+-                    Country(id=1, name="France", iso_two_letter="FR"),
+-                    Country(name="Canada", iso_two_letter="CA"),
+-                ]
+-            )
+-
+-    def test_multiple_batches(self):
+-        with self.assertNumQueries(4):
+-            Country.objects.bulk_create(
+-                [
+-                    Country(name="France", iso_two_letter="FR"),
+-                    Country(name="Canada", iso_two_letter="CA"),
+-                ],
+-                batch_size=1,
+-            )
+diff --git a/tests/composite_pk/tests.py b/tests/composite_pk/tests.py
+index cc78f3495a..c4a8e6ca8c 100644
+--- a/tests/composite_pk/tests.py
++++ b/tests/composite_pk/tests.py
+@@ -147,20 +147,24 @@ class CompositePKTests(TestCase):
+         result = Comment.objects.in_bulk([self.comment.pk])
+         self.assertEqual(result, {self.comment.pk: self.comment})
+ 
+-    @unittest.mock.patch.object(
+-        type(connection.features), "max_query_params", new_callable=lambda: 10
+-    )
+-    def test_in_bulk_batching(self, mocked_max_query_params):
++    def test_in_bulk_batching(self):
+         Comment.objects.all().delete()
+-        num_requiring_batching = (connection.features.max_query_params // 2) + 1
+-        comments = [
+-            Comment(id=i, tenant=self.tenant, user=self.user)
+-            for i in range(1, num_requiring_batching + 1)
+-        ]
+-        Comment.objects.bulk_create(comments)
+-        id_list = list(Comment.objects.values_list("pk", flat=True))
+-        with self.assertNumQueries(2):
+-            comment_dict = Comment.objects.in_bulk(id_list=id_list)
++        batching_required = connection.features.max_query_params is not None
++        expected_queries = 2 if batching_required else 1
++        with unittest.mock.patch.object(
++            type(connection.features), "max_query_params", 10
++        ):
++            num_requiring_batching = (
++                connection.ops.bulk_batch_size([Comment._meta.pk], []) + 1
++            )
++            comments = [
++                Comment(id=i, tenant=self.tenant, user=self.user)
++                for i in range(1, num_requiring_batching + 1)
++            ]
++            Comment.objects.bulk_create(comments)
++            id_list = list(Comment.objects.values_list("pk", flat=True))
++            with self.assertNumQueries(expected_queries):
++                comment_dict = Comment.objects.in_bulk(id_list=id_list)
+         self.assertQuerySetEqual(comment_dict, id_list)
+ 
+     def test_iterator(self):
+diff --git a/tests/i18n/commands/app_with_locale/some_file.py b/tests/i18n/commands/app_with_locale/some_file.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/i18n/test_extraction.py b/tests/i18n/test_extraction.py
+index deac15ef8f..b02b24ab5b 100644
+--- a/tests/i18n/test_extraction.py
++++ b/tests/i18n/test_extraction.py
+@@ -14,10 +14,7 @@ from django.core import management
+ from django.core.management import execute_from_command_line
+ from django.core.management.base import CommandError
+ from django.core.management.commands.makemessages import Command as MakeMessagesCommand
+-from django.core.management.commands.makemessages import (
+-    TranslatableFile,
+-    write_pot_file,
+-)
++from django.core.management.commands.makemessages import write_pot_file
+ from django.core.management.utils import find_command
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+@@ -603,79 +600,6 @@ class BasicExtractorTests(ExtractorTests):
+             self.assertIn("Content-Type: text/plain; charset=UTF-8", pot_contents)
+             self.assertIn("mañana; charset=CHARSET", pot_contents)
+ 
+-    def test_no_duplicate_locale_paths(self):
+-        for locale_paths in [
+-            [],
+-            [os.path.join(self.test_dir, "locale")],
+-            [Path(self.test_dir, "locale")],
+-        ]:
+-            with self.subTest(locale_paths=locale_paths):
+-                with override_settings(LOCALE_PATHS=locale_paths):
+-                    cmd = MakeMessagesCommand()
+-                    management.call_command(cmd, locale=["en", "ru"], verbosity=0)
+-                    self.assertTrue(
+-                        all(isinstance(path, str) for path in cmd.locale_paths)
+-                    )
+-                    self.assertEqual(len(cmd.locale_paths), len(set(cmd.locale_paths)))
+-
+-    def test_no_duplicate_write_po_file_calls(self):
+-        with mock.patch.object(
+-            MakeMessagesCommand, "write_po_file"
+-        ) as mock_write_po_file:
+-            cmd = MakeMessagesCommand()
+-            management.call_command(cmd, locale=["en", "ru"], verbosity=0)
+-            self.assertEqual(
+-                len(mock_write_po_file.call_args_list),
+-                len({call.args for call in mock_write_po_file.call_args_list}),
+-            )
+-
+-    def test_correct_translatable_file_locale_dir(self):
+-
+-        class ReturnTrackingMock(mock.Mock):
+-            def __init__(self, *args, **kwargs):
+-                super().__init__(*args, **kwargs)
+-                self.call_return_value_list = []
+-
+-            def __call__(self, *args, **kwargs):
+-                value = super().__call__(*args, **kwargs)
+-                self.call_return_value_list.append(value)
+-                return value
+-
+-        for locale_paths in [
+-            [],
+-            [
+-                os.path.join(self.test_dir, "app_with_locale", "locale"),
+-            ],
+-            [
+-                os.path.join(self.test_dir, "locale"),
+-                os.path.join(self.test_dir, "app_with_locale", "locale"),
+-            ],
+-        ]:
+-            with self.subTest(locale_paths=locale_paths):
+-                with override_settings(LOCALE_PATHS=locale_paths):
+-                    cmd = MakeMessagesCommand()
+-                    rtm = ReturnTrackingMock(wraps=cmd.find_files)
+-
+-                    with mock.patch.object(cmd, "find_files", new=rtm):
+-                        management.call_command(cmd, locale=["en", "ru"], verbosity=0)
+-                        self.assertEqual(len(rtm.call_args_list), 1)
+-                        self.assertEqual(len(rtm.call_return_value_list), 1)
+-
+-                        for tf in rtm.call_return_value_list[0]:
+-                            self.assertIsInstance(tf, TranslatableFile)
+-                            abs_file_path = os.path.abspath(
+-                                os.path.join(self.test_dir, tf.dirpath, tf.file)
+-                            )
+-                            max_common_path = max(
+-                                [
+-                                    os.path.commonpath([abs_file_path, locale_path])
+-                                    for locale_path in cmd.locale_paths
+-                                ],
+-                                key=len,
+-                            )
+-                            correct_locale_dir = os.path.join(max_common_path, "locale")
+-                            self.assertEqual(tf.locale_dir, correct_locale_dir)
+-
+ 
+ class JavaScriptExtractorTests(ExtractorTests):
+     PO_FILE = "locale/%s/LC_MESSAGES/djangojs.po" % LOCALE
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index 25336cbee7..ef54472e54 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -248,28 +248,21 @@ class LookupTests(TestCase):
+         with self.assertRaisesMessage(ValueError, msg):
+             Article.objects.in_bulk([self.au1], field_name="author")
+ 
+-    @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_preserve_ordering(self):
+-        articles = (
+-            Article.objects.order_by("author_id", "-pub_date")
+-            .distinct("author_id")
+-            .in_bulk([self.au1.id, self.au2.id], field_name="author_id")
+-        )
+         self.assertEqual(
+-            articles,
+-            {self.au1.id: self.a4, self.au2.id: self.a5},
++            list(Article.objects.in_bulk([self.au2.id, self.au1.id])),
++            [self.au2.id, self.au1.id],
+         )
+ 
+-    @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_preserve_ordering_with_batch_size(self):
+-        qs = Article.objects.order_by("author_id", "-pub_date").distinct("author_id")
++        qs = Article.objects.all()
+         with (
+-            mock.patch.object(connection.features.__class__, "max_query_params", 1),
++            mock.patch.object(connection.ops, "bulk_batch_size", return_value=2),
+             self.assertNumQueries(2),
+         ):
+             self.assertEqual(
+-                qs.in_bulk([self.au1.id, self.au2.id], field_name="author_id"),
+-                {self.au1.id: self.a4, self.au2.id: self.a5},
++                list(qs.in_bulk([self.a4.id, self.a3.id, self.a2.id, self.a1.id])),
++                [self.a4.id, self.a3.id, self.a2.id, self.a1.id],
+             )
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+diff --git a/tests/template_tests/syntax_tests/test_partials.py b/tests/template_tests/syntax_tests/test_partials.py
+deleted file mode 100644
+index a2cd3ae96a..0000000000
+--- a/tests/template_tests/syntax_tests/test_partials.py
++++ /dev/null
+@@ -1,652 +0,0 @@
+-from django.template import (
+-    Context,
+-    TemplateDoesNotExist,
+-    TemplateSyntaxError,
+-    VariableDoesNotExist,
+-)
+-from django.template.base import Token, TokenType
+-from django.test import SimpleTestCase
+-from django.views.debug import ExceptionReporter
+-
+-from ..utils import setup
+-
+-partial_templates = {
+-    "partial_base.html": (
+-        "<main>{% block main %}Default main content.{% endblock main %}</main>"
+-    ),
+-    "partial_included.html": (
+-        "INCLUDED TEMPLATE START\n"
+-        "{% partialdef included-partial %}\n"
+-        "THIS IS CONTENT FROM THE INCLUDED PARTIAL\n"
+-        "{% endpartialdef %}\n\n"
+-        "Now using the partial: {% partial included-partial %}\n"
+-        "INCLUDED TEMPLATE END\n"
+-    ),
+-}
+-
+-valid_partialdef_names = (
+-    "dot.in.name",
+-    "'space in name'",
+-    "exclamation!",
+-    "@at",
+-    "slash/something",
+-    "inline",
+-    "inline-inline",
+-    "INLINE" "with+plus",
+-    "with&amp",
+-    "with%percent",
+-    "with,comma",
+-    "with:colon",
+-    "with;semicolon",
+-    "[brackets]",
+-    "(parens)",
+-    "{curly}",
+-)
+-
+-
+-def gen_partial_template(name, *args, **kwargs):
+-    if args or kwargs:
+-        extra = " ".join((args, *("{k}={v}" for k, v in kwargs.items()))) + " "
+-    else:
+-        extra = ""
+-    return (
+-        f"{{% partialdef {name} {extra}%}}TEST with {name}!{{% endpartialdef %}}"
+-        f"{{% partial {name} %}}"
+-    )
+-
+-
+-class PartialTagTests(SimpleTestCase):
+-    libraries = {"bad_tag": "template_tests.templatetags.bad_tag"}
+-
+-    @setup({name: gen_partial_template(name) for name in valid_partialdef_names})
+-    def test_valid_partialdef_names(self):
+-        for template_name in valid_partialdef_names:
+-            with self.subTest(template_name=template_name):
+-                output = self.engine.render_to_string(template_name)
+-                self.assertEqual(output, f"TEST with {template_name}!")
+-
+-    @setup(
+-        {
+-            "basic": (
+-                "{% partialdef testing-name %}"
+-                "HERE IS THE TEST CONTENT"
+-                "{% endpartialdef %}"
+-                "{% partial testing-name %}"
+-            ),
+-            "basic_inline": (
+-                "{% partialdef testing-name inline %}"
+-                "HERE IS THE TEST CONTENT"
+-                "{% endpartialdef %}"
+-            ),
+-            "inline_inline": (
+-                "{% partialdef inline inline %}"
+-                "HERE IS THE TEST CONTENT"
+-                "{% endpartialdef %}"
+-            ),
+-            "with_newlines": (
+-                "{% partialdef testing-name %}\n"
+-                "HERE IS THE TEST CONTENT\n"
+-                "{% endpartialdef testing-name %}\n"
+-                "{% partial testing-name %}"
+-            ),
+-        }
+-    )
+-    def test_basic_usage(self):
+-        for template_name in (
+-            "basic",
+-            "basic_inline",
+-            "inline_inline",
+-            "with_newlines",
+-        ):
+-            with self.subTest(template_name=template_name):
+-                output = self.engine.render_to_string(template_name)
+-                self.assertEqual(output.strip(), "HERE IS THE TEST CONTENT")
+-
+-    @setup(
+-        {
+-            "inline_partial_with_context": (
+-                "BEFORE\n"
+-                "{% partialdef testing-name inline %}"
+-                "HERE IS THE TEST CONTENT"
+-                "{% endpartialdef %}\n"
+-                "AFTER"
+-            )
+-        }
+-    )
+-    def test_partial_inline_only_with_before_and_after_content(self):
+-        output = self.engine.render_to_string("inline_partial_with_context")
+-        self.assertEqual(output.strip(), "BEFORE\nHERE IS THE TEST CONTENT\nAFTER")
+-
+-    @setup(
+-        {
+-            "inline_partial_explicit_end": (
+-                "{% partialdef testing-name inline %}"
+-                "HERE IS THE TEST CONTENT"
+-                "{% endpartialdef testing-name %}\n"
+-                "{% partial testing-name %}"
+-            )
+-        }
+-    )
+-    def test_partial_inline_and_used_once(self):
+-        output = self.engine.render_to_string("inline_partial_explicit_end")
+-        self.assertEqual(output, "HERE IS THE TEST CONTENT\nHERE IS THE TEST CONTENT")
+-
+-    @setup(
+-        {
+-            "inline_partial_with_usage": (
+-                "BEFORE\n"
+-                "{% partialdef content_snippet inline %}"
+-                "HERE IS THE TEST CONTENT"
+-                "{% endpartialdef %}\n"
+-                "AFTER\n"
+-                "{% partial content_snippet %}"
+-            )
+-        }
+-    )
+-    def test_partial_inline_and_used_once_with_before_and_after_content(self):
+-        output = self.engine.render_to_string("inline_partial_with_usage")
+-        self.assertEqual(
+-            output.strip(),
+-            "BEFORE\nHERE IS THE TEST CONTENT\nAFTER\nHERE IS THE TEST CONTENT",
+-        )
+-
+-    @setup(
+-        {
+-            "partial_used_before_definition": (
+-                "TEMPLATE START\n"
+-                "{% partial testing-name %}\n"
+-                "MIDDLE CONTENT\n"
+-                "{% partialdef testing-name %}\n"
+-                "THIS IS THE PARTIAL CONTENT\n"
+-                "{% endpartialdef %}\n"
+-                "TEMPLATE END"
+-            ),
+-        }
+-    )
+-    def test_partial_used_before_definition(self):
+-        output = self.engine.render_to_string("partial_used_before_definition")
+-        expected = (
+-            "TEMPLATE START\n\nTHIS IS THE PARTIAL CONTENT\n\n"
+-            "MIDDLE CONTENT\n\nTEMPLATE END"
+-        )
+-        self.assertEqual(output, expected)
+-
+-    @setup(
+-        {
+-            "partial_with_extends": (
+-                "{% extends 'partial_base.html' %}"
+-                "{% partialdef testing-name %}Inside Content{% endpartialdef %}"
+-                "{% block main %}"
+-                "Main content with {% partial testing-name %}"
+-                "{% endblock %}"
+-            ),
+-        },
+-        partial_templates,
+-    )
+-    def test_partial_defined_outside_main_block(self):
+-        output = self.engine.render_to_string("partial_with_extends")
+-        self.assertIn("<main>Main content with Inside Content</main>", output)
+-
+-    @setup(
+-        {
+-            "partial_with_extends_and_block_super": (
+-                "{% extends 'partial_base.html' %}"
+-                "{% partialdef testing-name %}Inside Content{% endpartialdef %}"
+-                "{% block main %}{{ block.super }} "
+-                "Main content with {% partial testing-name %}"
+-                "{% endblock %}"
+-            ),
+-        },
+-        partial_templates,
+-    )
+-    def test_partial_used_with_block_super(self):
+-        output = self.engine.render_to_string("partial_with_extends_and_block_super")
+-        self.assertIn(
+-            "<main>Default main content. Main content with Inside Content</main>",
+-            output,
+-        )
+-
+-    @setup(
+-        {
+-            "partial_with_include": (
+-                "MAIN TEMPLATE START\n"
+-                "{% include 'partial_included.html' %}\n"
+-                "MAIN TEMPLATE END"
+-            )
+-        },
+-        partial_templates,
+-    )
+-    def test_partial_in_included_template(self):
+-        output = self.engine.render_to_string("partial_with_include")
+-        expected = (
+-            "MAIN TEMPLATE START\nINCLUDED TEMPLATE START\n\n\n"
+-            "Now using the partial: \n"
+-            "THIS IS CONTENT FROM THE INCLUDED PARTIAL\n\n"
+-            "INCLUDED TEMPLATE END\n\nMAIN TEMPLATE END"
+-        )
+-        self.assertEqual(output, expected)
+-
+-    @setup(
+-        {
+-            "partial_as_include_in_other_template": (
+-                "MAIN TEMPLATE START\n"
+-                "{% include 'partial_included.html#included-partial' %}\n"
+-                "MAIN TEMPLATE END"
+-            )
+-        },
+-        partial_templates,
+-    )
+-    def test_partial_as_include_in_template(self):
+-        output = self.engine.render_to_string("partial_as_include_in_other_template")
+-        expected = (
+-            "MAIN TEMPLATE START\n\n"
+-            "THIS IS CONTENT FROM THE INCLUDED PARTIAL\n\n"
+-            "MAIN TEMPLATE END"
+-        )
+-        self.assertEqual(output, expected)
+-
+-    @setup(
+-        {
+-            "nested_simple": (
+-                "{% extends 'base.html' %}"
+-                "{% block content %}"
+-                "This is my main page."
+-                "{% partialdef outer inline %}"
+-                "    It hosts a couple of partials.\n"
+-                "    {% partialdef inner inline %}"
+-                "        And an inner one."
+-                "    {% endpartialdef inner %}"
+-                "{% endpartialdef outer %}"
+-                "{% endblock content %}"
+-            ),
+-            "use_outer": "{% include 'nested_simple#outer' %}",
+-            "use_inner": "{% include 'nested_simple#inner' %}",
+-        }
+-    )
+-    def test_nested_partials(self):
+-        with self.subTest(template_name="use_outer"):
+-            output = self.engine.render_to_string("use_outer")
+-            self.assertEqual(
+-                [line.strip() for line in output.split("\n")],
+-                ["It hosts a couple of partials.", "And an inner one."],
+-            )
+-        with self.subTest(template_name="use_inner"):
+-            output = self.engine.render_to_string("use_inner")
+-            self.assertEqual(output.strip(), "And an inner one.")
+-
+-    @setup(
+-        {
+-            "partial_undefined_name": "{% partial undefined %}",
+-            "partial_missing_name": "{% partial %}",
+-            "partial_closing_tag": (
+-                "{% partialdef testing-name %}TEST{% endpartialdef %}"
+-                "{% partial testing-name %}{% endpartial %}"
+-            ),
+-            "partialdef_missing_name": "{% partialdef %}{% endpartialdef %}",
+-            "partialdef_missing_close_tag": "{% partialdef name %}TEST",
+-            "partialdef_opening_closing_name_mismatch": (
+-                "{% partialdef testing-name %}TEST{% endpartialdef invalid %}"
+-            ),
+-            "partialdef_invalid_name": gen_partial_template("with\nnewline"),
+-            "partialdef_extra_params": (
+-                "{% partialdef testing-name inline extra %}TEST{% endpartialdef %}"
+-            ),
+-            "partialdef_duplicated_names": (
+-                "{% partialdef testing-name %}TEST{% endpartialdef %}"
+-                "{% partialdef testing-name %}TEST{% endpartialdef %}"
+-                "{% partial testing-name %}"
+-            ),
+-            "partialdef_duplicated_nested_names": (
+-                "{% partialdef testing-name %}"
+-                "TEST"
+-                "{% partialdef testing-name %}TEST{% endpartialdef %}"
+-                "{% endpartialdef %}"
+-                "{% partial testing-name %}"
+-            ),
+-        },
+-    )
+-    def test_basic_parse_errors(self):
+-        for template_name, error_msg in (
+-            (
+-                "partial_undefined_name",
+-                "Partial 'undefined' is not defined in the current template.",
+-            ),
+-            ("partial_missing_name", "'partial' tag requires a single argument"),
+-            ("partial_closing_tag", "Invalid block tag on line 1: 'endpartial'"),
+-            ("partialdef_missing_name", "'partialdef' tag requires a name"),
+-            ("partialdef_missing_close_tag", "Unclosed tag on line 1: 'partialdef'"),
+-            (
+-                "partialdef_opening_closing_name_mismatch",
+-                "expected 'endpartialdef' or 'endpartialdef testing-name'.",
+-            ),
+-            ("partialdef_invalid_name", "Invalid block tag on line 3: 'endpartialdef'"),
+-            ("partialdef_extra_params", "'partialdef' tag takes at most 2 arguments"),
+-            (
+-                "partialdef_duplicated_names",
+-                "Partial 'testing-name' is already defined in the "
+-                "'partialdef_duplicated_names' template.",
+-            ),
+-            (
+-                "partialdef_duplicated_nested_names",
+-                "Partial 'testing-name' is already defined in the "
+-                "'partialdef_duplicated_nested_names' template.",
+-            ),
+-        ):
+-            with (
+-                self.subTest(template_name=template_name),
+-                self.assertRaisesMessage(TemplateSyntaxError, error_msg),
+-            ):
+-                self.engine.render_to_string(template_name)
+-
+-    @setup(
+-        {
+-            "with_params": (
+-                "{% partialdef testing-name inline=true %}TEST{% endpartialdef %}"
+-            ),
+-            "uppercase": "{% partialdef testing-name INLINE %}TEST{% endpartialdef %}",
+-        }
+-    )
+-    def test_partialdef_invalid_inline(self):
+-        error_msg = "The 'inline' argument does not have any parameters"
+-        for template_name in ("with_params", "uppercase"):
+-            with (
+-                self.subTest(template_name=template_name),
+-                self.assertRaisesMessage(TemplateSyntaxError, error_msg),
+-            ):
+-                self.engine.render_to_string(template_name)
+-
+-    @setup(
+-        {
+-            "partial_broken_unclosed": (
+-                "<div>Before partial</div>"
+-                "{% partialdef unclosed_partial %}"
+-                "<p>This partial has no closing tag</p>"
+-                "<div>After partial content</div>"
+-            )
+-        }
+-    )
+-    def test_broken_partial_unclosed_exception_info(self):
+-        with self.assertRaises(TemplateSyntaxError) as cm:
+-            self.engine.get_template("partial_broken_unclosed")
+-
+-        self.assertIn("endpartialdef", str(cm.exception))
+-        self.assertIn("Unclosed tag", str(cm.exception))
+-
+-        reporter = ExceptionReporter(None, cm.exception.__class__, cm.exception, None)
+-        traceback_data = reporter.get_traceback_data()
+-
+-        exception_value = str(traceback_data.get("exception_value", ""))
+-        self.assertIn("Unclosed tag", exception_value)
+-
+-    @setup(
+-        {
+-            "partial_with_variable_error": (
+-                "<h1>Title</h1>\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>{{ nonexistent|default:alsonotthere }}</p>\n"
+-                "{% endpartialdef %}\n"
+-                "<h2>Sub Title</h2>\n"
+-                "{% partial testing-name %}\n"
+-            ),
+-        }
+-    )
+-    def test_partial_runtime_exception_has_debug_info(self):
+-        template = self.engine.get_template("partial_with_variable_error")
+-        context = Context({})
+-
+-        if hasattr(self.engine, "string_if_invalid") and self.engine.string_if_invalid:
+-            output = template.render(context)
+-            # The variable should be replaced with INVALID
+-            self.assertIn("INVALID", output)
+-        else:
+-            with self.assertRaises(VariableDoesNotExist) as cm:
+-                template.render(context)
+-
+-            if self.engine.debug:
+-                exc_info = cm.exception.template_debug
+-
+-                self.assertEqual(
+-                    exc_info["during"], "{{ nonexistent|default:alsonotthere }}"
+-                )
+-                self.assertEqual(exc_info["line"], 3)
+-                self.assertEqual(exc_info["name"], "partial_with_variable_error")
+-                self.assertIn("Failed lookup", exc_info["message"])
+-
+-    @setup(
+-        {
+-            "partial_exception_info_test": (
+-                "<h1>Title</h1>\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>Content</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        }
+-    )
+-    def test_partial_template_get_exception_info_delegation(self):
+-        if self.engine.debug:
+-            template = self.engine.get_template("partial_exception_info_test")
+-
+-            partial_template = template.extra_data["partials"]["testing-name"]
+-
+-            test_exc = Exception("Test exception")
+-            token = Token(
+-                token_type=TokenType.VAR,
+-                contents="test",
+-                position=(0, 4),
+-            )
+-
+-            exc_info = partial_template.get_exception_info(test_exc, token)
+-            self.assertIn("message", exc_info)
+-            self.assertIn("line", exc_info)
+-            self.assertIn("name", exc_info)
+-            self.assertEqual(exc_info["name"], "partial_exception_info_test")
+-            self.assertEqual(exc_info["message"], "Test exception")
+-
+-    @setup(
+-        {
+-            "partial_with_undefined_reference": (
+-                "<h1>Header</h1>\n"
+-                "{% partial undefined %}\n"
+-                "<p>After undefined partial</p>\n"
+-            ),
+-        }
+-    )
+-    def test_undefined_partial_exception_info(self):
+-        template = self.engine.get_template("partial_with_undefined_reference")
+-        with self.assertRaises(TemplateSyntaxError) as cm:
+-            template.render(Context())
+-
+-        self.assertIn("undefined", str(cm.exception))
+-        self.assertIn("is not defined", str(cm.exception))
+-
+-        if self.engine.debug:
+-            exc_debug = cm.exception.template_debug
+-
+-            self.assertEqual(exc_debug["during"], "{% partial undefined %}")
+-            self.assertEqual(exc_debug["line"], 2)
+-            self.assertEqual(exc_debug["name"], "partial_with_undefined_reference")
+-            self.assertIn("undefined", exc_debug["message"])
+-
+-    @setup(
+-        {
+-            "existing_template": (
+-                "<h1>Header</h1><p>This template has no partials defined</p>"
+-            ),
+-        }
+-    )
+-    def test_undefined_partial_exception_info_template_does_not_exist(self):
+-        with self.assertRaises(TemplateDoesNotExist) as cm:
+-            self.engine.get_template("existing_template#undefined")
+-
+-        self.assertIn("undefined", str(cm.exception))
+-
+-    @setup(
+-        {
+-            "partial_with_syntax_error": (
+-                "<h1>Title</h1>\n"
+-                "{% partialdef syntax_error_partial %}\n"
+-                "    {% if user %}\n"
+-                "        <p>User: {{ user.name }}</p>\n"
+-                "    {% endif\n"
+-                "    <p>Missing closing tag above</p>\n"
+-                "{% endpartialdef %}\n"
+-                "{% partial syntax_error_partial %}\n"
+-            ),
+-        }
+-    )
+-    def test_partial_with_syntax_error_exception_info(self):
+-        with self.assertRaises(TemplateSyntaxError) as cm:
+-            self.engine.get_template("partial_with_syntax_error")
+-
+-        self.assertIn("endif", str(cm.exception).lower())
+-
+-        if self.engine.debug:
+-            exc_debug = cm.exception.template_debug
+-
+-            self.assertIn("endpartialdef", exc_debug["during"])
+-            self.assertEqual(exc_debug["name"], "partial_with_syntax_error")
+-            self.assertIn("endif", exc_debug["message"].lower())
+-
+-    @setup(
+-        {
+-            "partial_with_runtime_error": (
+-                "<h1>Title</h1>\n"
+-                "{% load bad_tag %}\n"
+-                "{% partialdef runtime_error_partial %}\n"
+-                "    <p>This will raise an error:</p>\n"
+-                "    {% badsimpletag %}\n"
+-                "{% endpartialdef %}\n"
+-                "{% partial runtime_error_partial %}\n"
+-            ),
+-        }
+-    )
+-    def test_partial_runtime_error_exception_info(self):
+-        template = self.engine.get_template("partial_with_runtime_error")
+-        context = Context()
+-
+-        with self.assertRaises(RuntimeError) as cm:
+-            template.render(context)
+-
+-        if self.engine.debug:
+-            exc_debug = cm.exception.template_debug
+-
+-            self.assertIn("badsimpletag", exc_debug["during"])
+-            self.assertEqual(exc_debug["line"], 5)  # Line 5 is where badsimpletag is
+-            self.assertEqual(exc_debug["name"], "partial_with_runtime_error")
+-            self.assertIn("bad simpletag", exc_debug["message"])
+-
+-    @setup(
+-        {
+-            "nested_partial_with_undefined_var": (
+-                "<h1>Title</h1>\n"
+-                "{% partialdef outer_partial %}\n"
+-                '    <div class="outer">\n'
+-                "        {% partialdef inner_partial %}\n"
+-                "            <p>{{ undefined_var }}</p>\n"
+-                "        {% endpartialdef %}\n"
+-                "        {% partial inner_partial %}\n"
+-                "    </div>\n"
+-                "{% endpartialdef %}\n"
+-                "{% partial outer_partial %}\n"
+-            ),
+-        }
+-    )
+-    def test_nested_partial_error_exception_info(self):
+-        template = self.engine.get_template("nested_partial_with_undefined_var")
+-        context = Context()
+-        output = template.render(context)
+-
+-        # When string_if_invalid is set, it will show INVALID
+-        # When not set, undefined variables just render as empty string
+-        if hasattr(self.engine, "string_if_invalid") and self.engine.string_if_invalid:
+-            self.assertIn("INVALID", output)
+-        else:
+-            self.assertIn("<p>", output)
+-            self.assertIn("</p>", output)
+-
+-    @setup(
+-        {
+-            "parent.html": (
+-                "<!DOCTYPE html>\n"
+-                "<html>\n"
+-                "<head>{% block title %}Default Title{% endblock %}</head>\n"
+-                "<body>\n"
+-                "    {% block content %}{% endblock %}\n"
+-                "</body>\n"
+-                "</html>\n"
+-            ),
+-            "child.html": (
+-                "{% extends 'parent.html' %}\n"
+-                "{% block content %}\n"
+-                "    {% partialdef content_partial %}\n"
+-                "        <p>{{ missing_variable|undefined_filter }}</p>\n"
+-                "    {% endpartialdef %}\n"
+-                "    {% partial content_partial %}\n"
+-                "{% endblock %}\n"
+-            ),
+-        }
+-    )
+-    def test_partial_in_extended_template_error(self):
+-        with self.assertRaises(TemplateSyntaxError) as cm:
+-            self.engine.get_template("child.html")
+-
+-        self.assertIn("undefined_filter", str(cm.exception))
+-
+-        if self.engine.debug:
+-            exc_debug = cm.exception.template_debug
+-
+-            self.assertIn("undefined_filter", exc_debug["during"])
+-            self.assertEqual(exc_debug["name"], "child.html")
+-            self.assertIn("undefined_filter", exc_debug["message"])
+-
+-    @setup(
+-        {
+-            "partial_broken_nesting": (
+-                "<div>Before partial</div>\n"
+-                "{% partialdef outer %}\n"
+-                "{% partialdef inner %}...{% endpartialdef outer %}\n"
+-                "{% endpartialdef inner %}\n"
+-                "<div>After partial content</div>"
+-            )
+-        }
+-    )
+-    def test_broken_partial_nesting(self):
+-        with self.assertRaises(TemplateSyntaxError) as cm:
+-            self.engine.get_template("partial_broken_nesting")
+-
+-        self.assertIn("endpartialdef", str(cm.exception))
+-        self.assertIn("Invalid block tag", str(cm.exception))
+-        self.assertIn("'endpartialdef inner'", str(cm.exception))
+-
+-        reporter = ExceptionReporter(None, cm.exception.__class__, cm.exception, None)
+-        traceback_data = reporter.get_traceback_data()
+-
+-        exception_value = str(traceback_data.get("exception_value", ""))
+-        self.assertIn("Invalid block tag", exception_value)
+-        self.assertIn("'endpartialdef inner'", str(cm.exception))
+-
+-    @setup(
+-        {
+-            "partial_broken_nesting_mixed": (
+-                "<div>Before partial</div>\n"
+-                "{% partialdef outer %}\n"
+-                "{% partialdef inner %}...{% endpartialdef %}\n"
+-                "{% endpartialdef inner %}\n"
+-                "<div>After partial content</div>"
+-            )
+-        }
+-    )
+-    def test_broken_partial_nesting_mixed(self):
+-        with self.assertRaises(TemplateSyntaxError) as cm:
+-            self.engine.get_template("partial_broken_nesting_mixed")
+-
+-        self.assertIn("endpartialdef", str(cm.exception))
+-        self.assertIn("Invalid block tag", str(cm.exception))
+-        self.assertIn("'endpartialdef outer'", str(cm.exception))
+-
+-        reporter = ExceptionReporter(None, cm.exception.__class__, cm.exception, None)
+-        traceback_data = reporter.get_traceback_data()
+-
+-        exception_value = str(traceback_data.get("exception_value", ""))
+-        self.assertIn("Invalid block tag", exception_value)
+-        self.assertIn("'endpartialdef outer'", str(cm.exception))
+diff --git a/tests/template_tests/templates/partial_base.html b/tests/template_tests/templates/partial_base.html
+deleted file mode 100644
+index c23da046f5..0000000000
+--- a/tests/template_tests/templates/partial_base.html
++++ /dev/null
+@@ -1,2 +0,0 @@
+-{% block main %}
+-{% endblock main %}
+diff --git a/tests/template_tests/templates/partial_child.html b/tests/template_tests/templates/partial_child.html
+deleted file mode 100644
+index ac059dc87e..0000000000
+--- a/tests/template_tests/templates/partial_child.html
++++ /dev/null
+@@ -1,9 +0,0 @@
+-{% extends 'partial_base.html' %}
+-
+-{% partialdef extra-content %}
+-Extra Content
+-{% endpartialdef %}
+-
+-{% block main %}
+-Main Content
+-{% endblock %}
+diff --git a/tests/template_tests/templates/partial_examples.html b/tests/template_tests/templates/partial_examples.html
+deleted file mode 100644
+index 61ffff4005..0000000000
+--- a/tests/template_tests/templates/partial_examples.html
++++ /dev/null
+@@ -1,15 +0,0 @@
+-{% partialdef test-partial %}
+-TEST-PARTIAL-CONTENT
+-{% endpartialdef %}
+-
+-{% block main %}
+-BEGINNING
+-{% partial test-partial %}
+-MIDDLE
+-{% partial test-partial %}
+-END
+-{% endblock main %}
+-
+-{% partialdef inline-partial inline %}
+-INLINE-CONTENT
+-{% endpartialdef %}
+diff --git a/tests/template_tests/test_partials.py b/tests/template_tests/test_partials.py
+deleted file mode 100644
+index 8f1a74b2ec..0000000000
+--- a/tests/template_tests/test_partials.py
++++ /dev/null
+@@ -1,413 +0,0 @@
+-import os
+-from unittest import mock
+-
+-from django.http import HttpResponse
+-from django.template import (
+-    Context,
+-    Origin,
+-    Template,
+-    TemplateDoesNotExist,
+-    TemplateSyntaxError,
+-    engines,
+-)
+-from django.template.backends.django import DjangoTemplates
+-from django.template.loader import render_to_string
+-from django.test import TestCase, override_settings
+-from django.urls import path, reverse
+-
+-engine = engines["django"]
+-
+-
+-class PartialTagsTests(TestCase):
+-
+-    def test_invalid_template_name_raises_template_does_not_exist(self):
+-        for template_name in [123, None, "", "#", "#name"]:
+-            with (
+-                self.subTest(template_name=template_name),
+-                self.assertRaisesMessage(TemplateDoesNotExist, str(template_name)),
+-            ):
+-                engine.get_template(template_name)
+-
+-    def test_template_source_is_correct(self):
+-        partial = engine.get_template("partial_examples.html#test-partial")
+-        self.assertEqual(
+-            partial.template.source,
+-            "{% partialdef test-partial %}\nTEST-PARTIAL-CONTENT\n{% endpartialdef %}",
+-        )
+-
+-    def test_template_source_inline_is_correct(self):
+-        partial = engine.get_template("partial_examples.html#inline-partial")
+-        self.assertEqual(
+-            partial.template.source,
+-            "{% partialdef inline-partial inline %}\nINLINE-CONTENT\n"
+-            "{% endpartialdef %}",
+-        )
+-
+-    def test_full_template_from_loader(self):
+-        template = engine.get_template("partial_examples.html")
+-        rendered = template.render({})
+-
+-        # Check the partial was rendered twice
+-        self.assertEqual(2, rendered.count("TEST-PARTIAL-CONTENT"))
+-        self.assertEqual(1, rendered.count("INLINE-CONTENT"))
+-
+-    def test_chained_exception_forwarded(self):
+-        with self.assertRaises(TemplateDoesNotExist) as ctx:
+-            engine.get_template("not_there.html#not-a-partial")
+-
+-        exception = ctx.exception
+-        self.assertGreater(len(exception.tried), 0)
+-        origin, _ = exception.tried[0]
+-        self.assertEqual(origin.template_name, "not_there.html")
+-
+-    def test_partials_use_cached_loader_when_configured(self):
+-        template_dir = os.path.join(os.path.dirname(__file__), "templates")
+-        backend = DjangoTemplates(
+-            {
+-                "NAME": "django",
+-                "DIRS": [template_dir],
+-                "APP_DIRS": False,
+-                "OPTIONS": {
+-                    "loaders": [
+-                        (
+-                            "django.template.loaders.cached.Loader",
+-                            ["django.template.loaders.filesystem.Loader"],
+-                        ),
+-                    ],
+-                },
+-            }
+-        )
+-        cached_loader = backend.engine.template_loaders[0]
+-        filesystem_loader = cached_loader.loaders[0]
+-
+-        with mock.patch.object(
+-            filesystem_loader, "get_contents", wraps=filesystem_loader.get_contents
+-        ) as mock_get_contents:
+-            full_template = backend.get_template("partial_examples.html")
+-            self.assertIn("TEST-PARTIAL-CONTENT", full_template.render({}))
+-
+-            partial_template = backend.get_template(
+-                "partial_examples.html#test-partial"
+-            )
+-            self.assertEqual(
+-                "TEST-PARTIAL-CONTENT", partial_template.render({}).strip()
+-            )
+-
+-            mock_get_contents.assert_called_once()
+-
+-    def test_context_available_in_response_for_partial_template(self):
+-        def sample_view(request):
+-            return HttpResponse(
+-                render_to_string("partial_examples.html#test-partial", {"foo": "bar"})
+-            )
+-
+-        class PartialUrls:
+-            urlpatterns = [path("sample/", sample_view, name="sample-view")]
+-
+-        with override_settings(ROOT_URLCONF=PartialUrls):
+-            response = self.client.get(reverse("sample-view"))
+-
+-        self.assertContains(response, "TEST-PARTIAL-CONTENT")
+-        self.assertEqual(response.context.get("foo"), "bar")
+-
+-    def test_response_with_multiple_parts(self):
+-        context = {}
+-        template_partials = ["partial_child.html", "partial_child.html#extra-content"]
+-
+-        response_whole_content_at_once = HttpResponse(
+-            "".join(
+-                render_to_string(template_name, context)
+-                for template_name in template_partials
+-            )
+-        )
+-
+-        response_with_multiple_writes = HttpResponse()
+-        for template_name in template_partials:
+-            response_with_multiple_writes.write(
+-                render_to_string(template_name, context)
+-            )
+-
+-        response_with_generator = HttpResponse(
+-            render_to_string(template_name, context)
+-            for template_name in template_partials
+-        )
+-
+-        for label, response in [
+-            ("response_whole_content_at_once", response_whole_content_at_once),
+-            ("response_with_multiple_writes", response_with_multiple_writes),
+-            ("response_with_generator", response_with_generator),
+-        ]:
+-            with self.subTest(response=label):
+-                self.assertIn(b"Main Content", response.content)
+-                self.assertIn(b"Extra Content", response.content)
+-
+-    def test_partial_engine_assignment_with_real_template(self):
+-        template_with_partial = engine.get_template(
+-            "partial_examples.html#test-partial"
+-        )
+-        self.assertEqual(template_with_partial.template.engine, engine.engine)
+-        rendered_content = template_with_partial.render({})
+-        self.assertEqual("TEST-PARTIAL-CONTENT", rendered_content.strip())
+-
+-
+-class RobustPartialHandlingTests(TestCase):
+-
+-    def override_get_template(self, **kwargs):
+-        class TemplateWithCustomAttrs:
+-            def __init__(self, **kwargs):
+-                for k, v in kwargs.items():
+-                    setattr(self, k, v)
+-
+-            def render(self, context):
+-                return "rendered content"
+-
+-        template = TemplateWithCustomAttrs(**kwargs)
+-        origin = self.id()
+-        return mock.patch.object(
+-            engine.engine,
+-            "find_template",
+-            return_value=(template, origin),
+-        )
+-
+-    def test_template_without_extra_data_attribute(self):
+-        partial_name = "some_partial_name"
+-        with (
+-            self.override_get_template(),
+-            self.assertRaisesMessage(TemplateDoesNotExist, partial_name),
+-        ):
+-            engine.get_template(f"some_template.html#{partial_name}")
+-
+-    def test_template_extract_extra_data_robust(self):
+-        partial_name = "some_partial_name"
+-        for extra_data in (
+-            None,
+-            0,
+-            [],
+-            {},
+-            {"wrong-key": {}},
+-            {"partials": None},
+-            {"partials": {}},
+-            {"partials": []},
+-            {"partials": 0},
+-        ):
+-            with (
+-                self.subTest(extra_data=extra_data),
+-                self.override_get_template(extra_data=extra_data),
+-                self.assertRaisesMessage(TemplateDoesNotExist, partial_name),
+-            ):
+-                engine.get_template(f"template.html#{partial_name}")
+-
+-    def test_nested_partials_rendering_with_context(self):
+-        template_source = """
+-        {% partialdef outer inline %}
+-            Hello {{ name }}!
+-            {% partialdef inner inline %}
+-                Your age is {{ age }}.
+-            {% endpartialdef inner %}
+-            Nice to meet you.
+-        {% endpartialdef outer %}
+-        """
+-        template = Template(template_source, origin=Origin(name="template.html"))
+-
+-        context = Context({"name": "Alice", "age": 25})
+-        rendered = template.render(context)
+-
+-        self.assertIn("Hello Alice!", rendered)
+-        self.assertIn("Your age is 25.", rendered)
+-        self.assertIn("Nice to meet you.", rendered)
+-
+-
+-class FindPartialSourceTests(TestCase):
+-
+-    def test_find_partial_source_success(self):
+-        template = engine.get_template("partial_examples.html").template
+-        partial_proxy = template.extra_data["partials"]["test-partial"]
+-
+-        expected = """{% partialdef test-partial %}
+-TEST-PARTIAL-CONTENT
+-{% endpartialdef %}"""
+-        self.assertEqual(partial_proxy.source.strip(), expected.strip())
+-
+-    def test_find_partial_source_with_inline(self):
+-        template = engine.get_template("partial_examples.html").template
+-        partial_proxy = template.extra_data["partials"]["inline-partial"]
+-
+-        expected = """{% partialdef inline-partial inline %}
+-INLINE-CONTENT
+-{% endpartialdef %}"""
+-        self.assertEqual(partial_proxy.source.strip(), expected.strip())
+-
+-    def test_find_partial_source_nonexistent_partial(self):
+-        template = engine.get_template("partial_examples.html").template
+-        partial_proxy = template.extra_data["partials"]["test-partial"]
+-
+-        result = partial_proxy.find_partial_source(
+-            template.source, "nonexistent-partial"
+-        )
+-        self.assertEqual(result, "")
+-
+-    def test_find_partial_source_empty_partial(self):
+-        template_source = "{% partialdef empty %}{% endpartialdef %}"
+-        template = Template(template_source)
+-        partial_proxy = template.extra_data["partials"]["empty"]
+-
+-        result = partial_proxy.find_partial_source(template_source, "empty")
+-        self.assertEqual(result, "{% partialdef empty %}{% endpartialdef %}")
+-
+-    def test_find_partial_source_multiple_consecutive_partials(self):
+-
+-        template_source = (
+-            "{% partialdef empty %}{% endpartialdef %}"
+-            "{% partialdef other %}...{% endpartialdef %}"
+-        )
+-        template = Template(template_source)
+-
+-        empty_proxy = template.extra_data["partials"]["empty"]
+-        other_proxy = template.extra_data["partials"]["other"]
+-
+-        empty_result = empty_proxy.find_partial_source(template_source, "empty")
+-        self.assertEqual(empty_result, "{% partialdef empty %}{% endpartialdef %}")
+-
+-        other_result = other_proxy.find_partial_source(template_source, "other")
+-        self.assertEqual(other_result, "{% partialdef other %}...{% endpartialdef %}")
+-
+-    def test_partials_with_duplicate_names(self):
+-        test_cases = [
+-            (
+-                "nested",
+-                """
+-                {% partialdef duplicate %}{% partialdef duplicate %}
+-                CONTENT
+-                {% endpartialdef %}{% endpartialdef %}
+-                """,
+-            ),
+-            (
+-                "conditional",
+-                """
+-                {% if ... %}
+-                  {% partialdef duplicate %}
+-                  CONTENT
+-                  {% endpartialdef %}
+-                {% else %}
+-                  {% partialdef duplicate %}
+-                  OTHER-CONTENT
+-                  {% endpartialdef %}
+-                {% endif %}
+-                """,
+-            ),
+-        ]
+-
+-        for test_name, template_source in test_cases:
+-            with self.subTest(test_name=test_name):
+-                with self.assertRaisesMessage(
+-                    TemplateSyntaxError,
+-                    "Partial 'duplicate' is already defined in the "
+-                    "'template.html' template.",
+-                ):
+-                    Template(template_source, origin=Origin(name="template.html"))
+-
+-    def test_find_partial_source_supports_named_end_tag(self):
+-        template_source = "{% partialdef thing %}CONTENT{% endpartialdef thing %}"
+-        template = Template(template_source)
+-        partial_proxy = template.extra_data["partials"]["thing"]
+-
+-        result = partial_proxy.find_partial_source(template_source, "thing")
+-        self.assertEqual(
+-            result, "{% partialdef thing %}CONTENT{% endpartialdef thing %}"
+-        )
+-
+-    def test_find_partial_source_supports_nested_partials(self):
+-        template_source = (
+-            "{% partialdef outer %}"
+-            "{% partialdef inner %}...{% endpartialdef %}"
+-            "{% endpartialdef %}"
+-        )
+-        template = Template(template_source)
+-
+-        empty_proxy = template.extra_data["partials"]["outer"]
+-        other_proxy = template.extra_data["partials"]["inner"]
+-
+-        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+-        self.assertEqual(
+-            outer_result,
+-            (
+-                "{% partialdef outer %}{% partialdef inner %}"
+-                "...{% endpartialdef %}{% endpartialdef %}"
+-            ),
+-        )
+-
+-        inner_result = other_proxy.find_partial_source(template_source, "inner")
+-        self.assertEqual(inner_result, "{% partialdef inner %}...{% endpartialdef %}")
+-
+-    def test_find_partial_source_supports_nested_partials_and_named_end_tags(self):
+-        template_source = (
+-            "{% partialdef outer %}"
+-            "{% partialdef inner %}...{% endpartialdef inner %}"
+-            "{% endpartialdef outer %}"
+-        )
+-        template = Template(template_source)
+-
+-        empty_proxy = template.extra_data["partials"]["outer"]
+-        other_proxy = template.extra_data["partials"]["inner"]
+-
+-        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+-        self.assertEqual(
+-            outer_result,
+-            (
+-                "{% partialdef outer %}{% partialdef inner %}"
+-                "...{% endpartialdef inner %}{% endpartialdef outer %}"
+-            ),
+-        )
+-
+-        inner_result = other_proxy.find_partial_source(template_source, "inner")
+-        self.assertEqual(
+-            inner_result, "{% partialdef inner %}...{% endpartialdef inner %}"
+-        )
+-
+-    def test_find_partial_source_supports_nested_partials_and_mixed_end_tags_1(self):
+-        template_source = (
+-            "{% partialdef outer %}"
+-            "{% partialdef inner %}...{% endpartialdef %}"
+-            "{% endpartialdef outer %}"
+-        )
+-        template = Template(template_source)
+-
+-        empty_proxy = template.extra_data["partials"]["outer"]
+-        other_proxy = template.extra_data["partials"]["inner"]
+-
+-        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+-        self.assertEqual(
+-            outer_result,
+-            (
+-                "{% partialdef outer %}{% partialdef inner %}"
+-                "...{% endpartialdef %}{% endpartialdef outer %}"
+-            ),
+-        )
+-
+-        inner_result = other_proxy.find_partial_source(template_source, "inner")
+-        self.assertEqual(inner_result, "{% partialdef inner %}...{% endpartialdef %}")
+-
+-    def test_find_partial_source_supports_nested_partials_and_mixed_end_tags_2(self):
+-        template_source = (
+-            "{% partialdef outer %}"
+-            "{% partialdef inner %}...{% endpartialdef inner %}"
+-            "{% endpartialdef %}"
+-        )
+-        template = Template(template_source)
+-
+-        empty_proxy = template.extra_data["partials"]["outer"]
+-        other_proxy = template.extra_data["partials"]["inner"]
+-
+-        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+-        self.assertEqual(
+-            outer_result,
+-            (
+-                "{% partialdef outer %}{% partialdef inner %}"
+-                "...{% endpartialdef inner %}{% endpartialdef %}"
+-            ),
+-        )
+-
+-        inner_result = other_proxy.find_partial_source(template_source, "inner")
+-        self.assertEqual(
+-            inner_result, "{% partialdef inner %}...{% endpartialdef inner %}"
+-        )
+diff --git a/tests/test_utils/tests.py b/tests/test_utils/tests.py
+index 9c22b61b4f..37e87aa102 100644
+--- a/tests/test_utils/tests.py
++++ b/tests/test_utils/tests.py
+@@ -962,7 +962,7 @@ class HTMLEqualTests(SimpleTestCase):
+             "('Unexpected end tag `div` (Line 1, Column 6)', (1, 6))"
+         )
+         with self.assertRaisesMessage(AssertionError, error_msg):
+-            self.assertHTMLEqual("< div></div>", "<div></div>")
++            self.assertHTMLEqual("< div></ div>", "<div></div>")
+         with self.assertRaises(HTMLParseError):
+             parse_html("</p>")
+ 
+diff --git a/tests/utils_tests/test_datastructures.py b/tests/utils_tests/test_datastructures.py
+index 460ff0042e..d5d90b68fc 100644
+--- a/tests/utils_tests/test_datastructures.py
++++ b/tests/utils_tests/test_datastructures.py
+@@ -9,7 +9,6 @@ import pickle
+ from django.test import SimpleTestCase
+ from django.utils.datastructures import (
+     CaseInsensitiveMapping,
+-    DeferredSubDict,
+     DictWrapper,
+     ImmutableList,
+     MultiValueDict,
+@@ -368,42 +367,3 @@ class CaseInsensitiveMappingTests(SimpleTestCase):
+         with self.assertRaisesMessage(TypeError, msg):
+             self.dict1["New Key"] = 1
+         self.assertEqual(len(self.dict1), 2)
+-
+-
+-class DeferredSubDictTests(SimpleTestCase):
+-    def test_basic(self):
+-        parent = {
+-            "settings": {"theme": "dark", "language": "en"},
+-            "config": {"enabled": True, "timeout": 30},
+-        }
+-        sub = DeferredSubDict(parent, "settings")
+-        self.assertEqual(sub["theme"], "dark")
+-        self.assertEqual(sub["language"], "en")
+-        with self.assertRaises(KeyError):
+-            sub["enabled"]
+-
+-    def test_reflects_changes_in_parent(self):
+-        parent = {"settings": {"theme": "dark"}}
+-        sub = DeferredSubDict(parent, "settings")
+-        parent["settings"]["theme"] = "light"
+-        self.assertEqual(sub["theme"], "light")
+-        parent["settings"]["mode"] = "tight"
+-        self.assertEqual(sub["mode"], "tight")
+-
+-    def test_missing_deferred_key_raises_keyerror(self):
+-        parent = {"settings": {"theme": "dark"}}
+-        sub = DeferredSubDict(parent, "nonexistent")
+-        with self.assertRaises(KeyError):
+-            sub["anything"]
+-
+-    def test_missing_child_key_raises_keyerror(self):
+-        parent = {"settings": {"theme": "dark"}}
+-        sub = DeferredSubDict(parent, "settings")
+-        with self.assertRaises(KeyError):
+-            sub["nonexistent"]
+-
+-    def test_child_not_a_dict_raises_typeerror(self):
+-        parent = {"bad": "not_a_dict"}
+-        sub = DeferredSubDict(parent, "bad")
+-        with self.assertRaises(TypeError):
+-            sub["any_key"]
+diff --git a/tests/utils_tests/test_html.py b/tests/utils_tests/test_html.py
+index f1a29977a7..284f33aedc 100644
+--- a/tests/utils_tests/test_html.py
++++ b/tests/utils_tests/test_html.py
+@@ -1,5 +1,4 @@
+ import os
+-import sys
+ from datetime import datetime
+ 
+ from django.core.exceptions import SuspiciousOperation
+@@ -116,21 +115,6 @@ class TestUtilsHtml(SimpleTestCase):
+                 self.check_output(linebreaks, lazystr(value), output)
+ 
+     def test_strip_tags(self):
+-        # Python fixed a quadratic-time issue in HTMLParser in 3.13.6, 3.12.12,
+-        # 3.11.14, 3.10.19, and 3.9.24. The fix slightly changes HTMLParser's
+-        # output, so tests for particularly malformed input must handle both
+-        # old and new results. The check below is temporary until all supported
+-        # Python versions and CI workers include the fix. See:
+-        # https://github.com/python/cpython/commit/6eb6c5db
+-        min_fixed = {
+-            (3, 14): (3, 14),
+-            (3, 13): (3, 13, 6),
+-            (3, 12): (3, 12, 12),
+-            (3, 11): (3, 11, 14),
+-            (3, 10): (3, 10, 19),
+-            (3, 9): (3, 9, 24),
+-        }
+-        htmlparser_fixed = sys.version_info >= min_fixed[sys.version_info[:2]]
+         items = (
+             (
+                 "<p>See: &#39;&eacute; is an apostrophe followed by e acute</p>",
+@@ -158,16 +142,10 @@ class TestUtilsHtml(SimpleTestCase):
+             ("&gotcha&#;<>", "&gotcha&#;<>"),
+             ("<sc<!-- -->ript>test<<!-- -->/script>", "ript>test"),
+             ("<script>alert()</script>&h", "alert()h"),
+-            (
+-                "><!" + ("&" * 16000) + "D",
+-                ">" if htmlparser_fixed else "><!" + ("&" * 16000) + "D",
+-            ),
++            ("><!" + ("&" * 16000) + "D", "><!" + ("&" * 16000) + "D"),
+             ("X<<<<br>br>br>br>X", "XX"),
+             ("<" * 50 + "a>" * 50, ""),
+-            (
+-                ">" + "<a" * 500 + "a",
+-                ">" if htmlparser_fixed else ">" + "<a" * 500 + "a",
+-            ),
++            (">" + "<a" * 500 + "a", ">" + "<a" * 500 + "a"),
+             ("<a" * 49 + "a" * 951, "<a" * 49 + "a" * 951),
+             ("<" + "a" * 1_002, "<" + "a" * 1_002),
+         )

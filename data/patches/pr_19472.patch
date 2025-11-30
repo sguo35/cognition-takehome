@@ -1,0 +1,95 @@
+diff --git a/AUTHORS b/AUTHORS
+index 89626872ab..a3adeceae1 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -239,6 +239,7 @@ answer newbie questions, and generally made Django that much better:
+     Claude Paroz <claude@2xlibre.net>
+     Clifford Gama <cliffygamy@gmail.com>
+     Clint Ecker
++    Colleen Dunlap <https://medium.com/@colleen85052>
+     colin@owlfish.com
+     Colin Wood <cwood06@gmail.com>
+     Collin Anderson <cmawebsite@gmail.com>
+diff --git a/django/contrib/staticfiles/storage.py b/django/contrib/staticfiles/storage.py
+index 95e71e45fc..dfc3137f76 100644
+--- a/django/contrib/staticfiles/storage.py
++++ b/django/contrib/staticfiles/storage.py
+@@ -80,8 +80,7 @@ class HashedFilesMixin:
+         (
+             "*.css",
+             (
+-                r"""(?P<matched>url\((?P<quote>['"]{0,1})"""
+-                r"""\s*(?P<url>.*?)(?P=quote)\))""",
++                r"""(?P<matched>url\(['"]{0,1}\s*(?P<url>.*?)["']{0,1}\))""",
+                 (
+                     r"""(?P<matched>@import\s*["']\s*(?P<url>.*?)["'])""",
+                     """@import url("%(url)s")""",
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 663f8bade4..8e753e6455 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1550,6 +1550,8 @@ class QuerySet(AltersData):
+             if len(qs) == 1:
+                 return qs[0]
+             return qs[0]._combinator_query("union", *qs[1:], all=all)
++        elif not other_qs:
++            return self
+         return self._combinator_query("union", *other_qs, all=all)
+ 
+     def intersection(self, *other_qs):
+diff --git a/docs/releases/5.2.2.txt b/docs/releases/5.2.2.txt
+index 22f3009c34..f6787bff08 100644
+--- a/docs/releases/5.2.2.txt
++++ b/docs/releases/5.2.2.txt
+@@ -15,3 +15,6 @@ Bugfixes
+ * Fixed a bug in Django 5.2 where subqueries using ``"pk"`` to reference models
+   with a ``CompositePrimaryKey`` failed to raise ``ValueError`` when too many
+   or too few columns were selected (:ticket:`36392`).
++
++* Fixed a regression in Django 5.2 that caused a crash when no arguments were
++  passed into ``QuerySet.union()`` (:ticket:`36388`).
+diff --git a/tests/queries/test_qs_combinators.py b/tests/queries/test_qs_combinators.py
+index ba44b5ed87..e329d0c4f0 100644
+--- a/tests/queries/test_qs_combinators.py
++++ b/tests/queries/test_qs_combinators.py
+@@ -88,6 +88,13 @@ class QuerySetSetOperationTests(TestCase):
+         qs3 = qs1.union(qs2)
+         self.assertNumbersEqual(qs3[:1], [0])
+ 
++    def test_union_empty_slice(self):
++        qs = Number.objects.union()
++        self.assertNumbersEqual(qs[:1], [0])
++        qs = Number.objects.union(all=True)
++        self.assertNumbersEqual(qs[:1], [0])
++        self.assertNumbersEqual(qs.order_by("num")[0:], list(range(0, 10)))
++
+     def test_union_all_none_slice(self):
+         qs = Number.objects.filter(id__in=[])
+         with self.assertNumQueries(0):
+diff --git a/tests/staticfiles_tests/project/documents/cached/data_uri_with_nested_url.css b/tests/staticfiles_tests/project/documents/cached/data_uri_with_nested_url.css
+deleted file mode 100644
+index 86e64e9498..0000000000
+--- a/tests/staticfiles_tests/project/documents/cached/data_uri_with_nested_url.css
++++ /dev/null
+@@ -1,3 +0,0 @@
+-#example {
+-    background-image: url("data:image/svg+xml,url(%23b) url(%23c)");
+-}
+diff --git a/tests/staticfiles_tests/test_storage.py b/tests/staticfiles_tests/test_storage.py
+index 35799f0ff7..9ca4d62553 100644
+--- a/tests/staticfiles_tests/test_storage.py
++++ b/tests/staticfiles_tests/test_storage.py
+@@ -235,13 +235,6 @@ class TestHashedFiles:
+             self.assertIn(b"other.d41d8cd98f00.css", content)
+         self.assertPostCondition()
+ 
+-    def test_css_data_uri_with_nested_url(self):
+-        relpath = self.hashed_file_path("cached/data_uri_with_nested_url.css")
+-        with storage.staticfiles_storage.open(relpath) as relfile:
+-            content = relfile.read()
+-            self.assertIn(b'url("data:image/svg+xml,url(%23b) url(%23c)")', content)
+-        self.assertPostCondition()
+-
+     def test_css_source_map(self):
+         relpath = self.hashed_file_path("cached/source_map.css")
+         self.assertEqual(relpath, "cached/source_map.b2fceaf426aa.css")

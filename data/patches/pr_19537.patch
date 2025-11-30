@@ -1,0 +1,266 @@
+diff --git a/django/http/request.py b/django/http/request.py
+index c26a4954d1..6438f26268 100644
+--- a/django/http/request.py
++++ b/django/http/request.py
+@@ -694,13 +694,13 @@ class QueryDict(MultiValueDict):
+ 
+ class MediaType:
+     def __init__(self, media_type_raw_line):
+-        full_type, self.params = parse_header_parameters(
++        full_type, self._params = parse_header_parameters(
+             media_type_raw_line if media_type_raw_line else ""
+         )
+         self.main_type, _, self.sub_type = full_type.partition("/")
+ 
+     def __str__(self):
+-        params_str = "".join("; %s=%s" % (k, v) for k, v in self.params.items())
++        params_str = "".join("; %s=%s" % (k, v) for k, v in self._params.items())
+         return "%s%s%s" % (
+             self.main_type,
+             ("/%s" % self.sub_type) if self.sub_type else "",
+@@ -711,8 +711,8 @@ class MediaType:
+         return "<%s: %s>" % (self.__class__.__qualname__, self)
+ 
+     @cached_property
+-    def range_params(self):
+-        params = self.params.copy()
++    def params(self):
++        params = self._params.copy()
+         params.pop("q", None)
+         return params
+ 
+@@ -735,19 +735,20 @@ class MediaType:
+             if this_type != other_type and this_type != "*" and other_type != "*":
+                 return False
+ 
+-        if bool(self.range_params) == bool(other.range_params):
++        if bool(self.params) == bool(other.params):
+             # If both have params or neither have params, they must be identical.
+-            result = self.range_params == other.range_params
++            result = self.params == other.params
+         else:
+             # If self has params and other does not, it's a match.
+             # If other has params and self does not, don't match.
+-            result = bool(self.range_params or not other.range_params)
++            result = bool(self.params or not other.params)
++
+         return result
+ 
+     @cached_property
+     def quality(self):
+         try:
+-            quality = float(self.params.get("q", 1))
++            quality = float(self._params.get("q", 1))
+         except ValueError:
+             # Discard invalid values.
+             return 1
+@@ -767,7 +768,7 @@ class MediaType:
+             return 0
+         elif self.sub_type == "*":
+             return 1
+-        elif not self.range_params:
++        elif not self.params:
+             return 2
+         return 3
+ 
+diff --git a/docs/releases/5.2.3.txt b/docs/releases/5.2.3.txt
+index 70aa5aedb0..927ec16d34 100644
+--- a/docs/releases/5.2.3.txt
++++ b/docs/releases/5.2.3.txt
+@@ -17,6 +17,3 @@ Bugfixes
+ * Fixed a regression in Django 5.2 that caused :meth:`.QuerySet.bulk_update` to
+   incorrectly convert ``None`` to JSON ``null`` instead of SQL ``NULL`` for
+   ``JSONField`` (:ticket:`36419`).
+-
+-* Fixed a regression in Django 5.2.2 where the ``q`` parameter was removed from
+-  the internal ``django.http.MediaType.params`` property (:ticket:`36446`).
+diff --git a/tests/custom_pk/fields.py b/tests/custom_pk/fields.py
+index 245ede9bc8..2d70c6b6dc 100644
+--- a/tests/custom_pk/fields.py
++++ b/tests/custom_pk/fields.py
+@@ -19,9 +19,6 @@ class MyWrapper:
+             return self.value == other.value
+         return self.value == other
+ 
+-    def __hash__(self):
+-        return hash(self.value)
+-
+ 
+ class MyWrapperField(models.CharField):
+     def __init__(self, *args, **kwargs):
+diff --git a/tests/gis_tests/gis_migrations/test_commands.py b/tests/gis_tests/gis_migrations/test_commands.py
+index 318cd12278..89a14092c5 100644
+--- a/tests/gis_tests/gis_migrations/test_commands.py
++++ b/tests/gis_tests/gis_migrations/test_commands.py
+@@ -5,7 +5,7 @@ from django.test import TransactionTestCase
+ 
+ class MigrateTests(TransactionTestCase):
+     """
+-    Tests running the migrate command in Geodjango.
++    Tests running the migrate command in GeoDjango.
+     """
+ 
+     available_apps = ["gis_tests.gis_migrations"]
+@@ -24,7 +24,7 @@ class MigrateTests(TransactionTestCase):
+ 
+     def test_migrate_gis(self):
+         """
+-        Tests basic usage of the migrate command when a model uses Geodjango
++        Tests basic usage of the migrate command when a model uses GeoDjango
+         fields (#22001).
+ 
+         It's also used to showcase an error in migrations where spatialite is
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index 7e4d267f4c..e19fbca521 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -2,7 +2,7 @@ import collections.abc
+ from datetime import datetime
+ from math import ceil
+ from operator import attrgetter
+-from unittest import mock, skipUnless
++from unittest import skipUnless
+ 
+ from django.core.exceptions import FieldError
+ from django.db import connection, models
+@@ -261,15 +261,20 @@ class LookupTests(TestCase):
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_preserve_ordering_with_batch_size(self):
+-        qs = Article.objects.order_by("author_id", "-pub_date").distinct("author_id")
+-        with (
+-            mock.patch.object(connection.features.__class__, "max_query_params", 1),
+-            self.assertNumQueries(2),
+-        ):
++        old_max_query_params = connection.features.max_query_params
++        connection.features.max_query_params = 1
++        try:
++            articles = (
++                Article.objects.order_by("author_id", "-pub_date")
++                .distinct("author_id")
++                .in_bulk([self.au1.id, self.au2.id], field_name="author_id")
++            )
+             self.assertEqual(
+-                qs.in_bulk([self.au1.id, self.au2.id], field_name="author_id"),
++                articles,
+                 {self.au1.id: self.a4, self.au2.id: self.a5},
+             )
++        finally:
++            connection.features.max_query_params = old_max_query_params
+ 
+     @skipUnlessDBFeature("can_distinct_on_fields")
+     def test_in_bulk_distinct_field(self):
+diff --git a/tests/queries/test_bulk_update.py b/tests/queries/test_bulk_update.py
+index a9025bddcc..480fac6784 100644
+--- a/tests/queries/test_bulk_update.py
++++ b/tests/queries/test_bulk_update.py
+@@ -3,7 +3,7 @@ from math import ceil
+ 
+ from django.core.exceptions import FieldDoesNotExist
+ from django.db import connection
+-from django.db.models import F, IntegerField, Value
++from django.db.models import F
+ from django.db.models.functions import Coalesce, Lower
+ from django.db.utils import IntegrityError
+ from django.test import TestCase, override_settings, skipUnlessDBFeature
+@@ -305,11 +305,7 @@ class BulkUpdateTests(TestCase):
+         obj = JSONFieldNullable.objects.create(json_field={})
+         test_cases = [
+             ("direct_none_assignment", None),
+-            ("value_none_assignment", Value(None)),
+-            (
+-                "expression_none_assignment",
+-                Coalesce(None, None, output_field=IntegerField()),
+-            ),
++            ("expression_none_assignment", Coalesce(None, None)),
+         ]
+         for label, value in test_cases:
+             with self.subTest(case=label):
+diff --git a/tests/requests_tests/test_accept_header.py b/tests/requests_tests/test_accept_header.py
+index 608af58b62..37826278e2 100644
+--- a/tests/requests_tests/test_accept_header.py
++++ b/tests/requests_tests/test_accept_header.py
+@@ -15,10 +15,6 @@ class MediaTypeTests(TestCase):
+     def test_str(self):
+         self.assertEqual(str(MediaType("*/*; q=0.8")), "*/*; q=0.8")
+         self.assertEqual(str(MediaType("application/xml")), "application/xml")
+-        self.assertEqual(
+-            str(MediaType("application/xml;type=madeup;q=42")),
+-            "application/xml; type=madeup; q=42",
+-        )
+ 
+     def test_repr(self):
+         self.assertEqual(repr(MediaType("*/*; q=0.8")), "<MediaType: */*; q=0.8>")
+@@ -38,7 +34,6 @@ class MediaTypeTests(TestCase):
+             (" application/xml ", "application/xml"),
+             ("application/xml", " application/xml "),
+             ("text/vcard; version=4.0", "text/vcard; version=4.0"),
+-            ("text/vcard; version=4.0; q=0.7", "text/vcard; version=4.0"),
+             ("text/vcard; version=4.0", "text/vcard"),
+         ]
+         for accepted_type, mime_type in tests:
+@@ -63,64 +58,12 @@ class MediaTypeTests(TestCase):
+             # All main and sub types are defined, but there is no match.
+             ("application/xml", "application/html"),
+             ("text/vcard; version=4.0", "text/vcard; version=3.0"),
+-            ("text/vcard; q=0.7", "text/vcard; version=3.0"),
+             ("text/vcard", "text/vcard; version=3.0"),
+         ]
+         for accepted_type, mime_type in tests:
+             with self.subTest(accepted_type, mime_type=mime_type):
+                 self.assertIs(MediaType(accepted_type).match(mime_type), False)
+ 
+-    def test_params(self):
+-        tests = [
+-            ("text/plain", {}, {}),
+-            ("text/plain;q=0.7", {"q": "0.7"}, {}),
+-            ("text/plain;q=1.5", {"q": "1.5"}, {}),
+-            ("text/plain;q=xyz", {"q": "xyz"}, {}),
+-            ("text/plain;q=0.1234", {"q": "0.1234"}, {}),
+-            ("text/plain;version=2", {"version": "2"}, {"version": "2"}),
+-            (
+-                "text/plain;version=2;q=0.8",
+-                {"version": "2", "q": "0.8"},
+-                {"version": "2"},
+-            ),
+-            (
+-                "text/plain;q=0.8;version=2",
+-                {"q": "0.8", "version": "2"},
+-                {"version": "2"},
+-            ),
+-            (
+-                "text/plain; charset=UTF-8; q=0.3",
+-                {"charset": "UTF-8", "q": "0.3"},
+-                {"charset": "UTF-8"},
+-            ),
+-            (
+-                "text/plain ; q = 0.5 ; version = 3.0",
+-                {"q": "0.5", "version": "3.0"},
+-                {"version": "3.0"},
+-            ),
+-            ("text/plain; format=flowed", {"format": "flowed"}, {"format": "flowed"}),
+-            (
+-                "text/plain; format=flowed; q=0.4",
+-                {"format": "flowed", "q": "0.4"},
+-                {"format": "flowed"},
+-            ),
+-            ("text/*;q=0.2", {"q": "0.2"}, {}),
+-            ("*/json;q=0.9", {"q": "0.9"}, {}),
+-            ("application/json;q=0.9999", {"q": "0.9999"}, {}),
+-            ("text/html;q=0.0001", {"q": "0.0001"}, {}),
+-            ("text/html;q=0", {"q": "0"}, {}),
+-            ("text/html;q=0.", {"q": "0."}, {}),
+-            ("text/html;q=.8", {"q": ".8"}, {}),
+-            ("text/html;q= 0.9", {"q": "0.9"}, {}),
+-            ('text/html ; q = "0.6"', {"q": "0.6"}, {}),
+-        ]
+-        for accepted_type, params, range_params in tests:
+-            media_type = MediaType(accepted_type)
+-            with self.subTest(accepted_type, attr="params"):
+-                self.assertEqual(media_type.params, params)
+-            with self.subTest(accepted_type, attr="range_params"):
+-                self.assertEqual(media_type.range_params, range_params)
+-
+     def test_quality(self):
+         tests = [
+             ("*/*; q=0.8", 0.8),

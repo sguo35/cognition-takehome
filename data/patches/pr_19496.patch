@@ -1,0 +1,13 @@
+diff --git a/docs/ref/forms/renderers.txt b/docs/ref/forms/renderers.txt
+index de9a195949..81bdc29cb4 100644
+--- a/docs/ref/forms/renderers.txt
++++ b/docs/ref/forms/renderers.txt
+@@ -40,7 +40,7 @@ discussion.
+ Use one of the :ref:`built-in template form renderers
+ <built-in-template-form-renderers>` or implement your own. Custom renderers
+ must implement a ``render(template_name, context, request=None)`` method. It
+-should return a rendered templates (as a string) or raise
++should return a rendered template (as a string) or raise
+ :exc:`~django.template.TemplateDoesNotExist`.
+ 
+ .. class:: BaseRenderer

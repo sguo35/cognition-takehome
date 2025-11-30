@@ -1,0 +1,431 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index ae2a494747..58bf74dc91 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -891,9 +891,8 @@ class Model(AltersData, metaclass=ModelBase):
+             and using == self._state.db
+         ):
+             field_names = set()
+-            pk_fields = self._meta.pk_fields
+             for field in self._meta.concrete_fields:
+-                if field not in pk_fields and not hasattr(field, "through"):
++                if not field.primary_key and not hasattr(field, "through"):
+                     field_names.add(field.attname)
+             loaded_fields = field_names.difference(deferred_non_generated_fields)
+             if loaded_fields:
+@@ -1493,7 +1492,7 @@ class Model(AltersData, metaclass=ModelBase):
+                 ):
+                     # no value, skip the lookup
+                     continue
+-                if f in self._meta.pk_fields and not self._state.adding:
++                if f.primary_key and not self._state.adding:
+                     # no need to check for unique primary key when editing
+                     continue
+                 lookup_kwargs[str(field_name)] = lookup_value
+diff --git a/django/db/models/fields/tuple_lookups.py b/django/db/models/fields/tuple_lookups.py
+index ffab95a370..2f195f25b9 100644
+--- a/django/db/models/fields/tuple_lookups.py
++++ b/django/db/models/fields/tuple_lookups.py
+@@ -99,8 +99,6 @@ class TupleLookupMixin:
+ 
+ class TupleExact(TupleLookupMixin, Exact):
+     def as_oracle(self, compiler, connection):
+-        # Process right-hand-side to trigger sanitization.
+-        self.process_rhs(compiler, connection)
+         # e.g.: (a, b, c) == (x, y, z) as SQL:
+         # WHERE a = x AND b = y AND c = z
+         lookups = [Exact(col, val) for col, val in zip(self.lhs, self.rhs)]
+@@ -133,8 +131,6 @@ class TupleIsNull(TupleLookupMixin, IsNull):
+ 
+ class TupleGreaterThan(TupleLookupMixin, GreaterThan):
+     def as_oracle(self, compiler, connection):
+-        # Process right-hand-side to trigger sanitization.
+-        self.process_rhs(compiler, connection)
+         # e.g.: (a, b, c) > (x, y, z) as SQL:
+         # WHERE a > x OR (a = x AND (b > y OR (b = y AND c > z)))
+         lookups = itertools.cycle([GreaterThan, Exact])
+@@ -161,8 +157,6 @@ class TupleGreaterThan(TupleLookupMixin, GreaterThan):
+ 
+ class TupleGreaterThanOrEqual(TupleLookupMixin, GreaterThanOrEqual):
+     def as_oracle(self, compiler, connection):
+-        # Process right-hand-side to trigger sanitization.
+-        self.process_rhs(compiler, connection)
+         # e.g.: (a, b, c) >= (x, y, z) as SQL:
+         # WHERE a > x OR (a = x AND (b > y OR (b = y AND (c > z OR c = z))))
+         lookups = itertools.cycle([GreaterThan, Exact])
+@@ -189,8 +183,6 @@ class TupleGreaterThanOrEqual(TupleLookupMixin, GreaterThanOrEqual):
+ 
+ class TupleLessThan(TupleLookupMixin, LessThan):
+     def as_oracle(self, compiler, connection):
+-        # Process right-hand-side to trigger sanitization.
+-        self.process_rhs(compiler, connection)
+         # e.g.: (a, b, c) < (x, y, z) as SQL:
+         # WHERE a < x OR (a = x AND (b < y OR (b = y AND c < z)))
+         lookups = itertools.cycle([LessThan, Exact])
+@@ -217,8 +209,6 @@ class TupleLessThan(TupleLookupMixin, LessThan):
+ 
+ class TupleLessThanOrEqual(TupleLookupMixin, LessThanOrEqual):
+     def as_oracle(self, compiler, connection):
+-        # Process right-hand-side to trigger sanitization.
+-        self.process_rhs(compiler, connection)
+         # e.g.: (a, b, c) <= (x, y, z) as SQL:
+         # WHERE a < x OR (a = x AND (b < y OR (b = y AND (c < z OR c = z))))
+         lookups = itertools.cycle([LessThan, Exact])
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index 28b93ca155..7c4cf2229a 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -1009,7 +1009,7 @@ class Options:
+         """
+         names = []
+         for field in self.concrete_fields:
+-            if field not in self.pk_fields:
++            if not field.primary_key:
+                 names.append(field.name)
+                 if field.name != field.attname:
+                     names.append(field.attname)
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 436233336d..39cae056ae 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -878,7 +878,7 @@ class QuerySet(AltersData):
+         fields = [self.model._meta.get_field(name) for name in fields]
+         if any(not f.concrete or f.many_to_many for f in fields):
+             raise ValueError("bulk_update() can only be used with concrete fields.")
+-        if any(f in self.model._meta.pk_fields for f in fields):
++        if any(f.primary_key for f in fields):
+             raise ValueError("bulk_update() cannot be used with primary key fields.")
+         if not objs:
+             return 0
+@@ -995,10 +995,9 @@ class QuerySet(AltersData):
+                 # This is to maintain backward compatibility as these fields
+                 # are not updated unless explicitly specified in the
+                 # update_fields list.
+-                pk_fields = self.model._meta.pk_fields
+                 for field in self.model._meta.local_concrete_fields:
+                     if not (
+-                        field in pk_fields or field.__class__.pre_save is Field.pre_save
++                        field.primary_key or field.__class__.pre_save is Field.pre_save
+                     ):
+                         update_fields.add(field.name)
+                         if field.name != field.attname:
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 6f90f11f1b..251cc08e51 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -8,7 +8,8 @@ from django.core.exceptions import EmptyResultSet, FieldError, FullResultSet
+ from django.db import DatabaseError, NotSupportedError
+ from django.db.models.constants import LOOKUP_SEP
+ from django.db.models.expressions import ColPairs, F, OrderBy, RawSQL, Ref, Value
+-from django.db.models.fields import AutoField, composite
++from django.db.models.fields import composite
++from django.db.models.fields.composite import CompositePrimaryKey
+ from django.db.models.functions import Cast, Random
+ from django.db.models.lookups import Lookup
+ from django.db.models.query_utils import select_related_descend
+@@ -1910,9 +1911,8 @@ class SQLInsertCompiler(SQLCompiler):
+                     )
+                 ]
+                 cols = [field.get_col(opts.db_table) for field in self.returning_fields]
+-            elif returning_fields and isinstance(
+-                returning_field := returning_fields[0], AutoField
+-            ):
++            elif isinstance(opts.pk, CompositePrimaryKey):
++                returning_field = returning_fields[0]
+                 cols = [returning_field.get_col(opts.db_table)]
+                 rows = [
+                     (
+@@ -1924,12 +1924,21 @@ class SQLInsertCompiler(SQLCompiler):
+                     )
+                 ]
+             else:
+-                # Backend doesn't support returning fields and no auto-field
+-                # that can be retrieved from `last_insert_id` was specified.
+-                return []
++                cols = [opts.pk.get_col(opts.db_table)]
++                rows = [
++                    (
++                        self.connection.ops.last_insert_id(
++                            cursor,
++                            opts.db_table,
++                            opts.pk.column,
++                        ),
++                    )
++                ]
+         converters = self.get_converters(cols)
+         if converters:
+             rows = self.apply_converters(rows, converters)
++        if self.has_composite_fields(cols):
++            rows = self.composite_fields_to_tuples(rows, cols)
+         return list(rows)
+ 
+ 
+diff --git a/docs/ref/models/instances.txt b/docs/ref/models/instances.txt
+index c2feca1181..57ebaf8e17 100644
+--- a/docs/ref/models/instances.txt
++++ b/docs/ref/models/instances.txt
+@@ -552,8 +552,9 @@ object's primary key attribute does **not** define a
+ :attr:`~django.db.models.Field.default` or
+ :attr:`~django.db.models.Field.db_default`, Django follows this algorithm:
+ 
+-* If the object's primary key attribute is set to anything except ``None``,
+-  Django executes an ``UPDATE``.
++* If the object's primary key attribute is set to a value that evaluates to
++  ``True`` (i.e., a value other than ``None`` or the empty string), Django
++  executes an ``UPDATE``.
+ * If the object's primary key attribute is *not* set or if the ``UPDATE``
+   didn't update anything (e.g. if primary key is set to a value that doesn't
+   exist in the database), Django executes an ``INSERT``.
+diff --git a/tests/composite_pk/fixtures/tenant.json b/tests/composite_pk/fixtures/tenant.json
+index b9b2588ada..66a25e94f6 100644
+--- a/tests/composite_pk/fixtures/tenant.json
++++ b/tests/composite_pk/fixtures/tenant.json
+@@ -77,8 +77,7 @@
+         "model": "composite_pk.timestamped",
+         "fields": {
+             "id": 1,
+-            "created": "2022-01-12T05:55:14.956",
+-            "text": ""
++            "created": "2022-01-12T05:55:14.956"
+         }
+     }
+ ]
+diff --git a/tests/composite_pk/models/tenant.py b/tests/composite_pk/models/tenant.py
+index 6286ed2354..9817b40fac 100644
+--- a/tests/composite_pk/models/tenant.py
++++ b/tests/composite_pk/models/tenant.py
+@@ -56,4 +56,3 @@ class TimeStamped(models.Model):
+     pk = models.CompositePrimaryKey("id", "created")
+     id = models.SmallIntegerField(unique=True)
+     created = models.DateTimeField(auto_now_add=True)
+-    text = models.TextField(default="", blank=True)
+diff --git a/tests/composite_pk/test_models.py b/tests/composite_pk/test_models.py
+index 27157a52ad..ca6ad8b5dc 100644
+--- a/tests/composite_pk/test_models.py
++++ b/tests/composite_pk/test_models.py
+@@ -118,10 +118,6 @@ class CompositePKModelsTests(TestCase):
+ 
+                 self.assertSequenceEqual(ctx.exception.messages, messages)
+ 
+-    def test_full_clean_update(self):
+-        with self.assertNumQueries(1):
+-            self.comment_1.full_clean()
+-
+     def test_field_conflicts(self):
+         test_cases = (
+             ({"pk": (1, 1), "id": 2}, (1, 1)),
+diff --git a/tests/composite_pk/test_update.py b/tests/composite_pk/test_update.py
+index 4d45e906cf..6748aa2834 100644
+--- a/tests/composite_pk/test_update.py
++++ b/tests/composite_pk/test_update.py
+@@ -1,7 +1,7 @@
+ from django.db import connection
+ from django.test import TestCase
+ 
+-from .models import Comment, Tenant, TimeStamped, Token, User
++from .models import Comment, Tenant, Token, User
+ 
+ 
+ class CompositePKUpdateTests(TestCase):
+@@ -57,28 +57,6 @@ class CompositePKUpdateTests(TestCase):
+         self.assertEqual(user.email, email)
+         self.assertEqual(count, User.objects.count())
+ 
+-    def test_update_fields_deferred(self):
+-        c = Comment.objects.defer("text", "user_id").get(pk=self.comment_1.pk)
+-        c.text = "Hello"
+-
+-        with self.assertNumQueries(1) as ctx:
+-            c.save()
+-
+-        sql = ctx[0]["sql"]
+-        self.assertEqual(sql.count(connection.ops.quote_name("tenant_id")), 1)
+-        self.assertEqual(sql.count(connection.ops.quote_name("comment_id")), 1)
+-
+-        c = Comment.objects.get(pk=self.comment_1.pk)
+-        self.assertEqual(c.text, "Hello")
+-
+-    def test_update_fields_pk_field(self):
+-        msg = (
+-            "The following fields do not exist in this model, are m2m fields, "
+-            "or are non-concrete fields: id"
+-        )
+-        with self.assertRaisesMessage(ValueError, msg):
+-            self.user_1.save(update_fields=["id"])
+-
+     def test_bulk_update_comments(self):
+         comment_1 = Comment.objects.get(pk=self.comment_1.pk)
+         comment_2 = Comment.objects.get(pk=self.comment_2.pk)
+@@ -99,11 +77,6 @@ class CompositePKUpdateTests(TestCase):
+         self.assertEqual(comment_2.text, "bar")
+         self.assertEqual(comment_3.text, "baz")
+ 
+-    def test_bulk_update_primary_key_fields(self):
+-        message = "bulk_update() cannot be used with primary key fields."
+-        with self.assertRaisesMessage(ValueError, message):
+-            Comment.objects.bulk_update([self.comment_1, self.comment_2], ["id"])
+-
+     def test_update_or_create_user(self):
+         test_cases = (
+             {
+@@ -137,16 +110,6 @@ class CompositePKUpdateTests(TestCase):
+                 self.assertEqual(user.email, fields["defaults"]["email"])
+                 self.assertEqual(count, User.objects.count())
+ 
+-    def test_update_or_create_with_pre_save_pk_field(self):
+-        t = TimeStamped.objects.create(id=1)
+-        self.assertEqual(TimeStamped.objects.count(), 1)
+-        t, created = TimeStamped.objects.update_or_create(
+-            pk=t.pk, defaults={"text": "new text"}
+-        )
+-        self.assertIs(created, False)
+-        self.assertEqual(TimeStamped.objects.count(), 1)
+-        self.assertEqual(t.text, "new text")
+-
+     def test_update_comment_by_user_email(self):
+         result = Comment.objects.filter(user__email=self.user_1.email).update(
+             text="foo"
+diff --git a/tests/composite_pk/tests.py b/tests/composite_pk/tests.py
+index 6b09480fb0..303c6592fb 100644
+--- a/tests/composite_pk/tests.py
++++ b/tests/composite_pk/tests.py
+@@ -340,7 +340,6 @@ class CompositePKFixturesTests(TestCase):
+                     "fields": {
+                         "id": 1,
+                         "created": "2022-01-12T05:55:14.956",
+-                        "text": "",
+                     },
+                 },
+             ],
+diff --git a/tests/forms_tests/templates/forms_tests/custom_field.html b/tests/forms_tests/templates/forms_tests/custom_field.html
+index 5d19c9ed49..eb0ecee6a2 100644
+--- a/tests/forms_tests/templates/forms_tests/custom_field.html
++++ b/tests/forms_tests/templates/forms_tests/custom_field.html
+@@ -1,3 +1,3 @@
+ {{ field.label_tag }}
+-<p>Custom Field<p>
++<p>Custom Field</p>
+ {{ field }}
+diff --git a/tests/forms_tests/tests/test_forms.py b/tests/forms_tests/tests/test_forms.py
+index b41424d43d..55a16ea560 100644
+--- a/tests/forms_tests/tests/test_forms.py
++++ b/tests/forms_tests/tests/test_forms.py
+@@ -5354,7 +5354,7 @@ class TemplateTests(SimpleTestCase):
+         f = MyForm()
+         self.assertHTMLEqual(
+             f.render(),
+-            '<div><label for="id_first_name">First name:</label><p>Custom Field<p>'
++            '<div><label for="id_first_name">First name:</label><p>Custom Field</p>'
+             '<input type="text" name="first_name" required id="id_first_name"></div>',
+         )
+ 
+@@ -5365,7 +5365,7 @@ class TemplateTests(SimpleTestCase):
+         f = MyForm()
+         self.assertHTMLEqual(
+             f["first_name"].render(template_name="forms_tests/custom_field.html"),
+-            '<label for="id_first_name">First name:</label><p>Custom Field<p>'
++            '<label for="id_first_name">First name:</label><p>Custom Field</p>'
+             '<input type="text" name="first_name" required id="id_first_name">',
+         )
+ 
+@@ -5393,7 +5393,7 @@ class OverrideTests(SimpleTestCase):
+         html = t.render(Context({"form": Person()}))
+         expected = """
+         <label for="id_first_name">First name:</label>
+-        <p>Custom Field<p>
++        <p>Custom Field</p>
+         <input type="text" name="first_name" required id="id_first_name">
+         """
+         self.assertHTMLEqual(html, expected)
+diff --git a/tests/migrations/test_operations.py b/tests/migrations/test_operations.py
+index e92b1c4506..2ca8da31f7 100644
+--- a/tests/migrations/test_operations.py
++++ b/tests/migrations/test_operations.py
+@@ -6562,9 +6562,6 @@ class OperationTests(OperationTestBase):
+     def test_composite_pk_operations(self):
+         app_label = "test_d8d90af6"
+         project_state = self.set_up_test_model(app_label)
+-        operation_0 = migrations.AlterField(
+-            "Pony", "id", models.IntegerField(primary_key=True)
+-        )
+         operation_1 = migrations.AddField(
+             "Pony", "pk", models.CompositePrimaryKey("id", "pink")
+         )
+@@ -6574,12 +6571,12 @@ class OperationTests(OperationTestBase):
+ 
+         # 1. Add field (pk).
+         new_state = project_state.clone()
+-        new_state = self.apply_operations(
+-            app_label, new_state, [operation_0, operation_1]
+-        )
++        operation_1.state_forwards(app_label, new_state)
++        with connection.schema_editor() as editor:
++            operation_1.database_forwards(app_label, editor, project_state, new_state)
+         self.assertColumnNotExists(table_name, "pk")
+         Pony = new_state.apps.get_model(app_label, "pony")
+-        obj_1 = Pony.objects.create(id=1, weight=1)
++        obj_1 = Pony.objects.create(weight=1)
+         msg = (
+             f"obj_1={obj_1}, "
+             f"obj_1.id={obj_1.id}, "
+diff --git a/tests/model_fields/models.py b/tests/model_fields/models.py
+index fdea06b23d..599efafe7e 100644
+--- a/tests/model_fields/models.py
++++ b/tests/model_fields/models.py
+@@ -527,19 +527,6 @@ class GeneratedModel(models.Model):
+         required_db_features = {"supports_stored_generated_columns"}
+ 
+ 
+-class GeneratedModelNonAutoPk(models.Model):
+-    id = models.IntegerField(primary_key=True)
+-    a = models.IntegerField()
+-    b = models.GeneratedField(
+-        expression=F("a"),
+-        output_field=models.IntegerField(),
+-        db_persist=True,
+-    )
+-
+-    class Meta:
+-        required_db_features = {"supports_stored_generated_columns"}
+-
+-
+ class GeneratedModelVirtual(models.Model):
+     a = models.IntegerField()
+     b = models.IntegerField()
+diff --git a/tests/model_fields/test_generatedfield.py b/tests/model_fields/test_generatedfield.py
+index e00a665ec8..c185e19d8b 100644
+--- a/tests/model_fields/test_generatedfield.py
++++ b/tests/model_fields/test_generatedfield.py
+@@ -22,7 +22,6 @@ from .models import (
+     GeneratedModelCheckConstraint,
+     GeneratedModelCheckConstraintVirtual,
+     GeneratedModelFieldWithConverters,
+-    GeneratedModelNonAutoPk,
+     GeneratedModelNull,
+     GeneratedModelNullVirtual,
+     GeneratedModelOutputFieldDbCollation,
+@@ -357,12 +356,6 @@ class StoredGeneratedFieldTests(GeneratedFieldTestMixin, TestCase):
+         obj = self._refresh_if_needed(obj)
+         self.assertEqual(obj.field, obj.field_copy)
+ 
+-    def test_create_with_non_auto_pk(self):
+-        obj = GeneratedModelNonAutoPk.objects.create(id=1, a=2)
+-        self.assertEqual(obj.id, 1)
+-        self.assertEqual(obj.a, 2)
+-        self.assertEqual(obj.b, 2)
+-
+ 
+ @skipUnlessDBFeature("supports_virtual_generated_columns")
+ class VirtualGeneratedFieldTests(GeneratedFieldTestMixin, TestCase):
+diff --git a/tests/view_tests/templates/jsi18n-multi-catalogs.html b/tests/view_tests/templates/jsi18n-multi-catalogs.html
+index 11b84d0bfa..b7466e4713 100644
+--- a/tests/view_tests/templates/jsi18n-multi-catalogs.html
++++ b/tests/view_tests/templates/jsi18n-multi-catalogs.html
+@@ -2,6 +2,7 @@
+ <head>
+   <script src="/jsi18n/app1/"></script>
+   <script src="/jsi18n/app2/"></script>
++</head>
+ <body>
+   <p id="app1string">
+     <script>

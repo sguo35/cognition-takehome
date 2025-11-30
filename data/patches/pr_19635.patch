@@ -1,0 +1,65 @@
+diff --git a/docs/faq/general.txt b/docs/faq/general.txt
+index 3861ac7814..3748d41295 100644
+--- a/docs/faq/general.txt
++++ b/docs/faq/general.txt
+@@ -218,3 +218,14 @@ If you need a publication date, use the year of release of the version you're
+ referencing (e.g., 2013 for v1.5)
+ 
+ .. _APA style: https://apastyle.apa.org/
++
++Where can I find more Django resources?
++=======================================
++
++The Steering Council maintains a collection of Django third-party packages,
++organizations and resources at
++https://www.djangoproject.com/community/ecosystem/.
++
++That page will be updated to contain links to various Django content such as
++podcasts, videos, conferences, blogs, books, and learning resources. It also
++features popular, robust, community-maintained packages.
+diff --git a/docs/internals/contributing/index.txt b/docs/internals/contributing/index.txt
+index 0749bc9a6e..ff74c16bb2 100644
+--- a/docs/internals/contributing/index.txt
++++ b/docs/internals/contributing/index.txt
+@@ -110,7 +110,9 @@ encounter or assist in triaging existing tickets to ensure a smooth development
+ workflow.
+ 
+ Django also has a :ref:`process for suggesting ideas <requesting-features>`
+-where you can join the community in discussing ideas for new features.
++where you can join the community in discussing ideas for new features. Beyond
++the Django codebase, there's a `vibrant ecosystem`_ that is maintained by the
++community that you can contribute to.
+ 
+ Explore the ways you can make a difference below, and join us in making Django
+ better for everyone.
+@@ -122,5 +124,6 @@ better for everyone.
+    triaging-tickets
+ 
+ .. _ticket tracker: https://code.djangoproject.com/
++.. _vibrant ecosystem: https://www.djangoproject.com/community/ecosystem/
+ 
+ We're looking forward to working with you. Welcome aboard!
+diff --git a/docs/intro/whatsnext.txt b/docs/intro/whatsnext.txt
+index 9d5ea692d7..22207c217e 100644
+--- a/docs/intro/whatsnext.txt
++++ b/docs/intro/whatsnext.txt
+@@ -11,7 +11,9 @@ So what's next?
+ 
+ Well, we've always been big fans of learning by doing. At this point you should
+ know enough to start a project of your own and start fooling around. As you need
+-to learn new tricks, come back to the documentation.
++to learn new tricks, come back to the documentation. There's also a bigger
++`Django ecosystem`_ out there for you to explore that the community has
++created.
+ 
+ We've put a lot of effort into making Django's documentation useful, clear and
+ as complete as possible. The rest of this document explains more about how the
+@@ -20,6 +22,8 @@ documentation works so that you can get the most out of it.
+ (Yes, this is documentation about documentation. Rest assured we have no plans
+ to write a document about how to read the document about documentation.)
+ 
++.. _Django ecosystem: https://www.djangoproject.com/community/ecosystem/
++
+ Finding documentation
+ =====================
+ 

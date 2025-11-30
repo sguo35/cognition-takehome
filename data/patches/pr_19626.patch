@@ -1,0 +1,608 @@
+diff --git a/AUTHORS b/AUTHORS
+index f492b36357..f7de7f9fdf 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -902,6 +902,7 @@ answer newbie questions, and generally made Django that much better:
+     Rob Nguyen <tienrobertnguyenn@gmail.com>
+     Robin Munn <http://www.geekforgod.com/>
+     Rodrigo Pinheiro Marques de Araújo <fenrrir@gmail.com>
++    Roel Delos Reyes <https://roelzkie.dev>
+     Rohith P R <https://rohithpr.com>
+     Romain Garrigues <romain.garrigues.cs@gmail.com>
+     Ronnie van den Crommenacker
+diff --git a/django/contrib/admin/static/admin/css/base.css b/django/contrib/admin/static/admin/css/base.css
+index e2be6a78fe..c672a3051f 100644
+--- a/django/contrib/admin/static/admin/css/base.css
++++ b/django/contrib/admin/static/admin/css/base.css
+@@ -242,10 +242,10 @@ details summary {
+ 
+ blockquote {
+     font-size: 0.6875rem;
+-    color: var(--body-quiet-color);
++    color: #777;
+     margin-left: 2px;
+     padding-left: 10px;
+-    border-left: 5px solid currentColor;
++    border-left: 5px solid #ddd;
+ }
+ 
+ code, pre {
+diff --git a/django/contrib/admin/tests.py b/django/contrib/admin/tests.py
+index d711f13010..3982142330 100644
+--- a/django/contrib/admin/tests.py
++++ b/django/contrib/admin/tests.py
+@@ -148,14 +148,6 @@ class AdminSeleniumTestCase(SeleniumTestCase, StaticLiveServerTestCase):
+ 
+         self.wait_page_ready(timeout=timeout)
+ 
+-    def trigger_resize(self):
+-        width = self.selenium.get_window_size()["width"]
+-        height = self.selenium.get_window_size()["height"]
+-        self.selenium.set_window_size(width + 1, height)
+-        self.wait_page_ready()
+-        self.selenium.set_window_size(width, height)
+-        self.wait_page_ready()
+-
+     def admin_login(self, username, password, login_url="/admin/"):
+         """
+         Log in to the admin.
+diff --git a/django/contrib/auth/hashers.py b/django/contrib/auth/hashers.py
+index 3c88692845..aa183c3904 100644
+--- a/django/contrib/auth/hashers.py
++++ b/django/contrib/auth/hashers.py
+@@ -16,6 +16,7 @@ from django.utils.crypto import (
+     get_random_string,
+     pbkdf2,
+ )
++from django.utils.encoding import force_bytes, force_str
+ from django.utils.module_loading import import_string
+ from django.utils.translation import gettext_noop as _
+ 
+@@ -252,7 +253,7 @@ class BasePasswordHasher:
+     def _check_encode_args(self, password, salt):
+         if password is None:
+             raise TypeError("password must be provided.")
+-        if not salt or "$" in salt:
++        if not salt or "$" in force_str(salt):  # salt can be str or bytes.
+             raise ValueError("salt must be provided and cannot contain $.")
+ 
+     def encode(self, password, salt):
+@@ -324,6 +325,8 @@ class PBKDF2PasswordHasher(BasePasswordHasher):
+     def encode(self, password, salt, iterations=None):
+         self._check_encode_args(password, salt)
+         iterations = iterations or self.iterations
++        password = force_str(password)
++        salt = force_str(salt)
+         hash = pbkdf2(password, salt, iterations, digest=self.digest)
+         hash = base64.b64encode(hash).decode("ascii").strip()
+         return "%s$%d$%s$%s" % (self.algorithm, iterations, salt, hash)
+@@ -396,8 +399,8 @@ class Argon2PasswordHasher(BasePasswordHasher):
+         argon2 = self._load_library()
+         params = self.params()
+         data = argon2.low_level.hash_secret(
+-            password.encode(),
+-            salt.encode(),
++            force_bytes(password),
++            force_bytes(salt),
+             time_cost=params.time_cost,
+             memory_cost=params.memory_cost,
+             parallelism=params.parallelism,
+@@ -499,7 +502,8 @@ class BCryptSHA256PasswordHasher(BasePasswordHasher):
+ 
+     def encode(self, password, salt):
+         bcrypt = self._load_library()
+-        password = password.encode()
++        password = force_bytes(password)
++        salt = force_bytes(salt)
+         # Hash the password prior to using bcrypt to prevent password
+         # truncation as described in #20138.
+         if self.digest is not None:
+@@ -585,8 +589,8 @@ class ScryptPasswordHasher(BasePasswordHasher):
+         r = r or self.block_size
+         p = p or self.parallelism
+         hash_ = hashlib.scrypt(
+-            password.encode(),
+-            salt=salt.encode(),
++            password=force_bytes(password),
++            salt=force_bytes(salt),
+             n=n,
+             r=r,
+             p=p,
+@@ -594,7 +598,7 @@ class ScryptPasswordHasher(BasePasswordHasher):
+             dklen=64,
+         )
+         hash_ = base64.b64encode(hash_).decode("ascii").strip()
+-        return "%s$%d$%s$%d$%d$%s" % (self.algorithm, n, salt, r, p, hash_)
++        return "%s$%d$%s$%d$%d$%s" % (self.algorithm, n, force_str(salt), r, p, hash_)
+ 
+     def decode(self, encoded):
+         algorithm, work_factor, salt, block_size, parallelism, hash_ = encoded.split(
+@@ -655,6 +659,8 @@ class MD5PasswordHasher(BasePasswordHasher):
+ 
+     def encode(self, password, salt):
+         self._check_encode_args(password, salt)
++        password = force_str(password)
++        salt = force_str(salt)
+         hash = hashlib.md5((salt + password).encode()).hexdigest()
+         return "%s$%s$%s" % (self.algorithm, salt, hash)
+ 
+diff --git a/django/contrib/gis/db/backends/base/operations.py b/django/contrib/gis/db/backends/base/operations.py
+index 23e7fd2c25..8351e71fbd 100644
+--- a/django/contrib/gis/db/backends/base/operations.py
++++ b/django/contrib/gis/db/backends/base/operations.py
+@@ -54,7 +54,6 @@ class BaseSpatialOperations:
+         "FromWKT",
+         "GeoHash",
+         "GeometryDistance",
+-        "GeometryType",
+         "Intersection",
+         "IsEmpty",
+         "IsValid",
+diff --git a/django/contrib/gis/db/backends/oracle/operations.py b/django/contrib/gis/db/backends/oracle/operations.py
+index 3d5dcc7294..b8618ae593 100644
+--- a/django/contrib/gis/db/backends/oracle/operations.py
++++ b/django/contrib/gis/db/backends/oracle/operations.py
+@@ -18,7 +18,6 @@ from django.contrib.gis.geos.geometry import GEOSGeometry, GEOSGeometryBase
+ from django.contrib.gis.geos.prototypes.io import wkb_r
+ from django.contrib.gis.measure import Distance
+ from django.db.backends.oracle.operations import DatabaseOperations
+-from django.utils.functional import cached_property
+ 
+ DEFAULT_TOLERANCE = "0.05"
+ 
+@@ -118,28 +117,23 @@ class OracleOperations(BaseSpatialOperations, DatabaseOperations):
+         "dwithin": SDODWithin(),
+     }
+ 
+-    @cached_property
+-    def unsupported_functions(self):
+-        unsupported = {
+-            "AsKML",
+-            "AsSVG",
+-            "Azimuth",
+-            "ClosestPoint",
+-            "ForcePolygonCW",
+-            "GeoHash",
+-            "GeometryDistance",
+-            "IsEmpty",
+-            "LineLocatePoint",
+-            "MakeValid",
+-            "MemSize",
+-            "Rotate",
+-            "Scale",
+-            "SnapToGrid",
+-            "Translate",
+-        }
+-        if self.connection.oracle_version < (23,):
+-            unsupported.add("GeometryType")
+-        return unsupported
++    unsupported_functions = {
++        "AsKML",
++        "AsSVG",
++        "Azimuth",
++        "ClosestPoint",
++        "ForcePolygonCW",
++        "GeoHash",
++        "GeometryDistance",
++        "IsEmpty",
++        "LineLocatePoint",
++        "MakeValid",
++        "MemSize",
++        "Rotate",
++        "Scale",
++        "SnapToGrid",
++        "Translate",
++    }
+ 
+     def geo_quote_name(self, name):
+         return super().geo_quote_name(name).upper()
+diff --git a/django/contrib/gis/db/backends/postgis/operations.py b/django/contrib/gis/db/backends/postgis/operations.py
+index bd1e79a6d6..7ae22fd00b 100644
+--- a/django/contrib/gis/db/backends/postgis/operations.py
++++ b/django/contrib/gis/db/backends/postgis/operations.py
+@@ -177,7 +177,6 @@ class PostGISOperations(BaseSpatialOperations, DatabaseOperations):
+             "FromWKB": "ST_GeomFromWKB",
+             "FromWKT": "ST_GeomFromText",
+             "NumPoints": "ST_NPoints",
+-            "GeometryType": "GeometryType",
+         }
+         return function_names
+ 
+diff --git a/django/contrib/gis/db/models/functions.py b/django/contrib/gis/db/models/functions.py
+index cafcd32e3b..f26e9ae3e0 100644
+--- a/django/contrib/gis/db/models/functions.py
++++ b/django/contrib/gis/db/models/functions.py
+@@ -9,7 +9,6 @@ from django.db import NotSupportedError
+ from django.db.models import (
+     BinaryField,
+     BooleanField,
+-    CharField,
+     FloatField,
+     Func,
+     IntegerField,
+@@ -423,29 +422,6 @@ class Intersection(OracleToleranceMixin, GeomOutputGeoFunc):
+     geom_param_pos = (0, 1)
+ 
+ 
+-@BaseSpatialField.register_lookup
+-class GeometryType(GeoFuncMixin, Transform):
+-    output_field = CharField()
+-    lookup_name = "geom_type"
+-
+-    def as_oracle(self, compiler, connection, **extra_context):
+-        lhs, params = compiler.compile(self.lhs)
+-        sql = (
+-            "(SELECT DECODE("
+-            f"SDO_GEOMETRY.GET_GTYPE({lhs}),"
+-            "1, 'POINT',"
+-            "2, 'LINESTRING',"
+-            "3, 'POLYGON',"
+-            "4, 'COLLECTION',"
+-            "5, 'MULTIPOINT',"
+-            "6, 'MULTILINESTRING',"
+-            "7, 'MULTIPOLYGON',"
+-            "8, 'SOLID',"
+-            "'UNKNOWN'))"
+-        )
+-        return sql, params
+-
+-
+ @BaseSpatialField.register_lookup
+ class IsEmpty(GeoFuncMixin, Transform):
+     lookup_name = "isempty"
+diff --git a/docs/ref/contrib/gis/db-api.txt b/docs/ref/contrib/gis/db-api.txt
+index be7e5440b4..5ce009e9bb 100644
+--- a/docs/ref/contrib/gis/db-api.txt
++++ b/docs/ref/contrib/gis/db-api.txt
+@@ -339,43 +339,42 @@ divided into the three categories described in the :ref:`raster lookup details
+ <spatial-lookup-raster>`: native support ``N``, bilateral native support ``B``,
+ and geometry conversion support ``C``.
+ 
+-=================================  =========  ========= ============ ============ ========== ========
+-Lookup Type                        PostGIS    Oracle    MariaDB      MySQL [#]_   SpatiaLite PGRaster
+-=================================  =========  ========= ============ ============ ========== ========
+-:lookup:`bbcontains`               X                    X            X            X          N
+-:lookup:`bboverlaps`               X                    X            X            X          N
+-:lookup:`contained`                X                    X            X            X          N
+-:lookup:`contains <gis-contains>`  X          X         X            X            X          B
+-:lookup:`contains_properly`        X                                                         B
+-:lookup:`coveredby`                X          X         X (≥ 12.0.1) X            X          B
+-:lookup:`covers`                   X          X                      X            X          B
+-:lookup:`crosses`                  X                    X            X            X          C
+-:lookup:`disjoint`                 X          X         X            X            X          B
+-:lookup:`distance_gt`              X          X         X            X            X          N
+-:lookup:`distance_gte`             X          X         X            X            X          N
+-:lookup:`distance_lt`              X          X         X            X            X          N
+-:lookup:`distance_lte`             X          X         X            X            X          N
+-:lookup:`dwithin`                  X          X                                   X          B
+-:lookup:`equals`                   X          X         X            X            X          C
+-:lookup:`exact <same_as>`          X          X         X            X            X          B
+-:lookup:`geom_type`                X          X (≥ 23c) X            X            X
+-:lookup:`intersects`               X          X         X            X            X          B
++=================================  =========  ======== ============ ============ ========== ========
++Lookup Type                        PostGIS    Oracle   MariaDB      MySQL [#]_   SpatiaLite PGRaster
++=================================  =========  ======== ============ ============ ========== ========
++:lookup:`bbcontains`               X                   X            X            X          N
++:lookup:`bboverlaps`               X                   X            X            X          N
++:lookup:`contained`                X                   X            X            X          N
++:lookup:`contains <gis-contains>`  X          X        X            X            X          B
++:lookup:`contains_properly`        X                                                        B
++:lookup:`coveredby`                X          X        X (≥ 12.0.1) X            X          B
++:lookup:`covers`                   X          X                     X            X          B
++:lookup:`crosses`                  X                   X            X            X          C
++:lookup:`disjoint`                 X          X        X            X            X          B
++:lookup:`distance_gt`              X          X        X            X            X          N
++:lookup:`distance_gte`             X          X        X            X            X          N
++:lookup:`distance_lt`              X          X        X            X            X          N
++:lookup:`distance_lte`             X          X        X            X            X          N
++:lookup:`dwithin`                  X          X                                  X          B
++:lookup:`equals`                   X          X        X            X            X          C
++:lookup:`exact <same_as>`          X          X        X            X            X          B
++:lookup:`intersects`               X          X        X            X            X          B
+ :lookup:`isempty`                  X
+-:lookup:`isvalid`                  X          X         X (≥ 12.0.1) X            X
+-:lookup:`overlaps`                 X          X         X            X            X          B
+-:lookup:`relate`                   X          X         X                         X          C
+-:lookup:`same_as`                  X          X         X            X            X          B
+-:lookup:`touches`                  X          X         X            X            X          B
+-:lookup:`within`                   X          X         X            X            X          B
+-:lookup:`left`                     X                                                         C
+-:lookup:`right`                    X                                                         C
+-:lookup:`overlaps_left`            X                                                         B
+-:lookup:`overlaps_right`           X                                                         B
+-:lookup:`overlaps_above`           X                                                         C
+-:lookup:`overlaps_below`           X                                                         C
+-:lookup:`strictly_above`           X                                                         C
+-:lookup:`strictly_below`           X                                                         C
+-=================================  =========  ========= ============ ============ ========== ========
++:lookup:`isvalid`                  X          X        X (≥ 12.0.1) X            X
++:lookup:`overlaps`                 X          X        X            X            X          B
++:lookup:`relate`                   X          X        X                         X          C
++:lookup:`same_as`                  X          X        X            X            X          B
++:lookup:`touches`                  X          X        X            X            X          B
++:lookup:`within`                   X          X        X            X            X          B
++:lookup:`left`                     X                                                        C
++:lookup:`right`                    X                                                        C
++:lookup:`overlaps_left`            X                                                        B
++:lookup:`overlaps_right`           X                                                        B
++:lookup:`overlaps_above`           X                                                        C
++:lookup:`overlaps_below`           X                                                        C
++:lookup:`strictly_above`           X                                                        C
++:lookup:`strictly_below`           X                                                        C
++=================================  =========  ======== ============ ============ ========== ========
+ 
+ .. _database-functions-compatibility:
+ 
+@@ -409,7 +408,6 @@ Function                              PostGIS  Oracle         MariaDB      MySQL
+ :class:`FromWKT`                      X        X              X            X           X
+ :class:`GeoHash`                      X                       X (≥ 12.0.1) X           X (LWGEOM/RTTOPO)
+ :class:`GeometryDistance`             X
+-:class:`GeometryType`                 X        X (≥ 23c)      X            X           X
+ :class:`Intersection`                 X        X              X            X           X
+ :class:`IsEmpty`                      X
+ :class:`IsValid`                      X        X              X (≥ 12.0.1) X           X
+diff --git a/docs/ref/contrib/gis/functions.txt b/docs/ref/contrib/gis/functions.txt
+index 8c9c1cf82f..f9939c5e63 100644
+--- a/docs/ref/contrib/gis/functions.txt
++++ b/docs/ref/contrib/gis/functions.txt
+@@ -635,18 +635,6 @@ Returns ``True`` if its value is a valid geometry and ``False`` otherwise.
+ 
+     MariaDB 12.0.1+ support was added.
+ 
+-``GeometryType``
+-----------------
+-
+-.. versionadded:: 6.0
+-
+-.. class:: GeometryType(expr)
+-
+-*Availability*: `PostGIS <https://postgis.net/docs/GeometryType.html>`__,
+-Oracle 23c+, MariaDB, MySQL, SpatiaLite
+-
+-Accepts a geographic field or expression and returns its geometry type.
+-
+ ``MemSize``
+ -----------
+ 
+diff --git a/docs/ref/contrib/gis/geoquerysets.txt b/docs/ref/contrib/gis/geoquerysets.txt
+index 1ab0f7c309..0231ce6af8 100644
+--- a/docs/ref/contrib/gis/geoquerysets.txt
++++ b/docs/ref/contrib/gis/geoquerysets.txt
+@@ -399,32 +399,6 @@ Oracle                               ``SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT(p
+ 
+     MariaDB 12.0.1+ support was added.
+ 
+-.. fieldlookup:: geom_type
+-
+-``geom_type``
+--------------
+-
+-.. versionadded:: 6.0
+-
+-*Availability*: `PostGIS <https://postgis.net/docs/GeometryType.html>`__,
+-Oracle 23c+, MariaDB, MySQL, SpatiaLite
+-
+-Returns the geometry type of the geometry field.
+-
+-Example::
+-
+-    Zipcode.objects.filter(poly__geom_type="POLYGON")
+-
+-==========  ==========================
+-Backend     SQL Equivalent
+-==========  ==========================
+-PostGIS     ``GeometryType(geom)``
+-MariaDB     ``ST_GeometryType(geom)``
+-MySQL       ``ST_GeometryType(geom)``
+-Oracle      ``SDO_GEOMETRY.GET_GTYPE(geom)``
+-SpatiaLite  ``GeometryType(geom)``
+-==========  ==========================
+-
+ .. fieldlookup:: overlaps
+ 
+ ``overlaps``
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index c5fa1bac63..3f4ce44a75 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -119,10 +119,6 @@ Minor features
+   :class:`~django.contrib.gis.db.models.functions.IsValid` database functions
+   are now supported on MariaDB 12.0.1+.
+ 
+-* The new :lookup:`geom_type` lookup and
+-  :class:`GeometryType() <django.contrib.gis.db.models.functions.GeometryType>`
+-  database function allow filtering geometries by their types.
+-
+ :mod:`django.contrib.messages`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index ba322bd344..2029909df9 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -6204,7 +6204,6 @@ class SeleniumTests(AdminSeleniumTestCase):
+         user = User.objects.create_user(username="new", password="newuser")
+         url = self.live_server_url + reverse("admin:auth_user_change", args=[user.id])
+         self.selenium.get(url)
+-        self.trigger_resize()
+ 
+         # Scroll to the User permissions section.
+         user_permissions = self.selenium.find_element(
+@@ -6244,8 +6243,9 @@ class SeleniumTests(AdminSeleniumTestCase):
+             ).perform()
+ 
+         # Move focus to other element.
+-        body = self.selenium.find_element(By.TAG_NAME, "body")
+-        body.send_keys(Keys.TAB)
++        self.selenium.find_element(
++            By.CSS_SELECTOR, "#id_user_permissions_selected_input"
++        ).click()
+         self.take_screenshot("selectbox-chosen-perms-some-selected")
+ 
+     @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
+diff --git a/tests/admin_widgets/tests.py b/tests/admin_widgets/tests.py
+index 83f5481832..0aeaf3c24d 100644
+--- a/tests/admin_widgets/tests.py
++++ b/tests/admin_widgets/tests.py
+@@ -1541,7 +1541,6 @@ class HorizontalVerticalFilterSeleniumTests(AdminWidgetSeleniumTestCase):
+             )
+ 
+             self.wait_page_ready()
+-            self.trigger_resize()
+             self.execute_basic_operations("vertical", "students")
+             self.execute_basic_operations("horizontal", "alumni")
+ 
+diff --git a/tests/auth_tests/test_hashers.py b/tests/auth_tests/test_hashers.py
+index 8c00a8e644..ba7131406b 100644
+--- a/tests/auth_tests/test_hashers.py
++++ b/tests/auth_tests/test_hashers.py
+@@ -5,6 +5,7 @@ from django.conf.global_settings import PASSWORD_HASHERS
+ from django.contrib.auth.hashers import (
+     UNUSABLE_PASSWORD_PREFIX,
+     UNUSABLE_PASSWORD_SUFFIX_LENGTH,
++    Argon2PasswordHasher,
+     BasePasswordHasher,
+     BCryptPasswordHasher,
+     BCryptSHA256PasswordHasher,
+@@ -520,6 +521,54 @@ class TestUtilsHashPass(SimpleTestCase):
+                     with self.assertRaisesMessage(ValueError, msg):
+                         hasher.encode("password", salt)
+ 
++    def test_password_and_salt_in_str_and_bytes(self):
++        hasher_classes = [
++            MD5PasswordHasher,
++            PBKDF2PasswordHasher,
++            PBKDF2SHA1PasswordHasher,
++            ScryptPasswordHasher,
++        ]
++        for hasher_class in hasher_classes:
++            hasher = hasher_class()
++            with self.subTest(hasher_class.__name__):
++                passwords = ["password", b"password"]
++                for password in passwords:
++                    for salt in [hasher.salt(), hasher.salt().encode()]:
++                        encoded = hasher.encode(password, salt)
++                        for password_to_verify in passwords:
++                            self.assertIs(
++                                hasher.verify(password_to_verify, encoded), True
++                            )
++
++    @skipUnless(argon2, "argon2-cffi not installed")
++    def test_password_and_salt_in_str_and_bytes_argon2(self):
++        hasher = Argon2PasswordHasher()
++        passwords = ["password", b"password"]
++        for password in passwords:
++            for salt in [hasher.salt(), hasher.salt().encode()]:
++                encoded = hasher.encode(password, salt)
++                for password_to_verify in passwords:
++                    self.assertIs(hasher.verify(password_to_verify, encoded), True)
++
++    @skipUnless(bcrypt, "bcrypt not installed")
++    def test_password_and_salt_in_str_and_bytes_bcrypt(self):
++        hasher_classes = [
++            BCryptPasswordHasher,
++            BCryptSHA256PasswordHasher,
++        ]
++        for hasher_class in hasher_classes:
++            hasher = hasher_class()
++            with self.subTest(hasher_class.__name__):
++                passwords = ["password", b"password"]
++                for password in passwords:
++                    salts = [hasher.salt().decode(), hasher.salt()]
++                    for salt in salts:
++                        encoded = hasher.encode(password, salt)
++                        for password_to_verify in passwords:
++                            self.assertIs(
++                                hasher.verify(password_to_verify, encoded), True
++                            )
++
+     def test_encode_password_required(self):
+         hasher_classes = [
+             MD5PasswordHasher,
+diff --git a/tests/gis_tests/geoapp/test_functions.py b/tests/gis_tests/geoapp/test_functions.py
+index 989f6069cd..9844905200 100644
+--- a/tests/gis_tests/geoapp/test_functions.py
++++ b/tests/gis_tests/geoapp/test_functions.py
+@@ -4,31 +4,14 @@ import re
+ from decimal import Decimal
+ 
+ from django.contrib.gis.db.models import GeometryField, PolygonField, functions
+-from django.contrib.gis.geos import (
+-    GEOSGeometry,
+-    LineString,
+-    MultiLineString,
+-    MultiPoint,
+-    MultiPolygon,
+-    Point,
+-    Polygon,
+-    fromstr,
+-)
++from django.contrib.gis.geos import GEOSGeometry, LineString, Point, Polygon, fromstr
+ from django.contrib.gis.measure import Area
+ from django.db import NotSupportedError, connection
+ from django.db.models import IntegerField, Sum, Value
+ from django.test import TestCase, skipUnlessDBFeature
+ 
+ from ..utils import FuncTestMixin
+-from .models import (
+-    City,
+-    Country,
+-    CountryWebMercator,
+-    Feature,
+-    ManyPointModel,
+-    State,
+-    Track,
+-)
++from .models import City, Country, CountryWebMercator, ManyPointModel, State, Track
+ 
+ 
+ class GISFunctionsTests(FuncTestMixin, TestCase):
+@@ -897,48 +880,3 @@ class GISFunctionsTests(FuncTestMixin, TestCase):
+             City.objects.annotate(union=functions.GeoFunc(1, "point")).get(
+                 name="Dallas"
+             )
+-
+-    @skipUnlessDBFeature("has_GeometryType_function")
+-    def test_geometry_type(self):
+-        Feature.objects.bulk_create(
+-            [
+-                Feature(name="Point", geom=Point(0, 0)),
+-                Feature(name="LineString", geom=LineString((0, 0), (1, 1))),
+-                Feature(name="Polygon", geom=Polygon(((0, 0), (1, 0), (1, 1), (0, 0)))),
+-                Feature(name="MultiPoint", geom=MultiPoint(Point(0, 0), Point(1, 1))),
+-                Feature(
+-                    name="MultiLineString",
+-                    geom=MultiLineString(
+-                        LineString((0, 0), (1, 1)), LineString((1, 1), (2, 2))
+-                    ),
+-                ),
+-                Feature(
+-                    name="MultiPolygon",
+-                    geom=MultiPolygon(
+-                        Polygon(((0, 0), (1, 0), (1, 1), (0, 0))),
+-                        Polygon(((1, 1), (2, 1), (2, 2), (1, 1))),
+-                    ),
+-                ),
+-            ]
+-        )
+-
+-        expected_results = {
+-            ("POINT", Point),
+-            ("LINESTRING", LineString),
+-            ("POLYGON", Polygon),
+-            ("MULTIPOINT", MultiPoint),
+-            ("MULTILINESTRING", MultiLineString),
+-            ("MULTIPOLYGON", MultiPolygon),
+-        }
+-
+-        for geom_type, geom_class in expected_results:
+-            with self.subTest(geom_type=geom_type):
+-                obj = (
+-                    Feature.objects.annotate(
+-                        geometry_type=functions.GeometryType("geom")
+-                    )
+-                    .filter(geom__geom_type=geom_type)
+-                    .get()
+-                )
+-                self.assertIsInstance(obj.geom, geom_class)
+-                self.assertEqual(obj.geometry_type, geom_type)

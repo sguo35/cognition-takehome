@@ -1,0 +1,2458 @@
+diff --git a/AUTHORS b/AUTHORS
+index 044391e4a3..c058559787 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -908,7 +908,6 @@ answer newbie questions, and generally made Django that much better:
+     Roel Delos Reyes <https://roelzkie.dev>
+     Rohith P R <https://rohithpr.com>
+     Romain Garrigues <romain.garrigues.cs@gmail.com>
+-    Ronan LE HAY <ronan@le-hay.fr>
+     Ronnie van den Crommenacker
+     Ronny Haryanto <https://ronny.haryan.to/>
+     Ross Poulton <ross@rossp.org>
+diff --git a/django/conf/app_template/apps.py-tpl b/django/conf/app_template/apps.py-tpl
+index 9b2ce5289c..b705352181 100644
+--- a/django/conf/app_template/apps.py-tpl
++++ b/django/conf/app_template/apps.py-tpl
+@@ -2,4 +2,5 @@ from django.apps import AppConfig
+ 
+ 
+ class {{ camel_case_app_name }}Config(AppConfig):
++    default_auto_field = 'django.db.models.BigAutoField'
+     name = '{{ app_name }}'
+diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py
+index 77f2b83e68..3d4c6f4a5f 100644
+--- a/django/conf/global_settings.py
++++ b/django/conf/global_settings.py
+@@ -436,7 +436,7 @@ DEFAULT_TABLESPACE = ""
+ DEFAULT_INDEX_TABLESPACE = ""
+ 
+ # Default primary key field type.
+-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
++DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
+ 
+ # Default X-Frame-Options header value
+ X_FRAME_OPTIONS = "DENY"
+diff --git a/django/conf/project_template/project_name/settings.py-tpl b/django/conf/project_template/project_name/settings.py-tpl
+index c2d24e4df0..5631ec9a31 100644
+--- a/django/conf/project_template/project_name/settings.py-tpl
++++ b/django/conf/project_template/project_name/settings.py-tpl
+@@ -115,3 +115,8 @@ USE_TZ = True
+ # https://docs.djangoproject.com/en/{{ docs_version }}/howto/static-files/
+ 
+ STATIC_URL = 'static/'
++
++# Default primary key field type
++# https://docs.djangoproject.com/en/{{ docs_version }}/ref/settings/#default-auto-field
++
++DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+diff --git a/django/contrib/admin/static/admin/css/widgets.css b/django/contrib/admin/static/admin/css/widgets.css
+index d15ee5c09a..ea967018fb 100644
+--- a/django/contrib/admin/static/admin/css/widgets.css
++++ b/django/contrib/admin/static/admin/css/widgets.css
+@@ -568,8 +568,7 @@ ul.timelist, .timelist li {
+ .inline-deletelink {
+     float: right;
+     text-indent: -9999px;
+-    background: url(../img/inline-delete.svg) center center no-repeat;
+-    background-size: contain;
++    background: url(../img/inline-delete.svg) 0 0 no-repeat;
+     width: 1.5rem;
+     height: 1.5rem;
+     border: 0px none;
+diff --git a/django/db/backends/postgresql/features.py b/django/db/backends/postgresql/features.py
+index 419fad8686..83e6b5cf7f 100644
+--- a/django/db/backends/postgresql/features.py
++++ b/django/db/backends/postgresql/features.py
+@@ -123,15 +123,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+                     "test_group_by_nested_expression_with_params",
+                 }
+             )
+-        if not is_psycopg3:
+-            expected_failures.update(
+-                {
+-                    # operator does not exist: bigint[] = integer[]
+-                    "postgres_tests.test_array.TestQuerying.test_gt",
+-                    "postgres_tests.test_array.TestQuerying.test_in",
+-                    "postgres_tests.test_array.TestQuerying.test_lt",
+-                }
+-            )
+         return expected_failures
+ 
+     @cached_property
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 3827b00346..7c20319da6 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1701,12 +1701,45 @@ class Model(AltersData, metaclass=ModelBase):
+                 *cls._check_indexes(databases),
+                 *cls._check_ordering(),
+                 *cls._check_constraints(databases),
++                *cls._check_default_pk(),
+                 *cls._check_db_table_comment(databases),
+                 *cls._check_composite_pk(),
+             ]
+ 
+         return errors
+ 
++    @classmethod
++    def _check_default_pk(cls):
++        if (
++            not cls._meta.abstract
++            and cls._meta.pk.auto_created
++            and
++            # Inherited PKs are checked in parents models.
++            not (
++                isinstance(cls._meta.pk, OneToOneField)
++                and cls._meta.pk.remote_field.parent_link
++            )
++            and not settings.is_overridden("DEFAULT_AUTO_FIELD")
++            and cls._meta.app_config
++            and not cls._meta.app_config._is_default_auto_field_overridden
++        ):
++            return [
++                checks.Warning(
++                    f"Auto-created primary key used when not defining a "
++                    f"primary key type, by default "
++                    f"'{settings.DEFAULT_AUTO_FIELD}'.",
++                    hint=(
++                        f"Configure the DEFAULT_AUTO_FIELD setting or the "
++                        f"{cls._meta.app_config.__class__.__qualname__}."
++                        f"default_auto_field attribute to point to a subclass "
++                        f"of AutoField, e.g. 'django.db.models.BigAutoField'."
++                    ),
++                    obj=cls,
++                    id="models.W042",
++                ),
++            ]
++        return []
++
+     @classmethod
+     def _check_composite_pk(cls):
+         errors = []
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index f332d83946..e3186c4919 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1720,7 +1720,6 @@ class Query(BaseExpression):
+         return target_clause, needed_inner
+ 
+     def add_filtered_relation(self, filtered_relation, alias):
+-        self.check_alias(alias)
+         filtered_relation.alias = alias
+         relation_lookup_parts, relation_field_parts, _ = self.solve_lookup_type(
+             filtered_relation.relation_name
+diff --git a/django/db/models/sql/subqueries.py b/django/db/models/sql/subqueries.py
+index 9936f7ff42..2705114a54 100644
+--- a/django/db/models/sql/subqueries.py
++++ b/django/db/models/sql/subqueries.py
+@@ -87,12 +87,15 @@ class UpdateQuery(Query):
+         values_seq = []
+         for name, val in values.items():
+             field = self.get_meta().get_field(name)
++            direct = (
++                not (field.auto_created and not field.concrete) or not field.concrete
++            )
+             model = field.model._meta.concrete_model
+             if field.name == "pk" and model._meta.is_composite_pk:
+                 raise FieldError(
+                     "Composite primary key fields must be updated individually."
+                 )
+-            if not field.concrete or (field.is_relation and field.many_to_many):
++            if not direct or (field.is_relation and field.many_to_many):
+                 raise FieldError(
+                     "Cannot update model field %r (only non-relations and "
+                     "foreign keys permitted)." % field
+diff --git a/django/middleware/common.py b/django/middleware/common.py
+index 870d462e6d..bf22d00f01 100644
+--- a/django/middleware/common.py
++++ b/django/middleware/common.py
+@@ -105,9 +105,7 @@ class CommonMiddleware(MiddlewareMixin):
+         # If the given URL is "Not Found", then check if we should redirect to
+         # a path with a slash appended.
+         if response.status_code == 404 and self.should_redirect_with_slash(request):
+-            response = self.response_redirect_class(
+-                self.get_full_path_with_slash(request)
+-            )
++            return self.response_redirect_class(self.get_full_path_with_slash(request))
+ 
+         # Add the Content-Length header to non-streaming responses if not
+         # already set.
+diff --git a/django/template/base.py b/django/template/base.py
+index b87291746b..74b3987410 100644
+--- a/django/template/base.py
++++ b/django/template/base.py
+@@ -52,12 +52,9 @@ times with multiple contexts)
+ 
+ import inspect
+ import logging
+-import os
+ import re
+-import warnings
+ from enum import Enum
+ 
+-import django
+ from django.template.context import BaseContext
+ from django.utils.formats import localize
+ from django.utils.html import conditional_escape
+@@ -91,6 +88,11 @@ UNKNOWN_SOURCE = "<unknown source>"
+ # than instantiating SimpleLazyObject with _lazy_re_compile().
+ tag_re = re.compile(r"({%.*?%}|{{.*?}}|{#.*?#})")
+ 
++combined_partial_re = re.compile(
++    r"{%\s*partialdef\s+(?P<name>[\w-]+)(?:\s+inline)?\s*%}"
++    r"|{%\s*endpartialdef(?:\s+[\w-]+)?\s*%}"
++)
++
+ logger = logging.getLogger("django.template")
+ 
+ 
+@@ -298,40 +300,36 @@ class PartialTemplate:
+     Wraps nodelist as a partial, in order to be able to bind context.
+     """
+ 
+-    def __init__(self, nodelist, origin, name, source_start=None, source_end=None):
++    def __init__(self, nodelist, origin, name):
+         self.nodelist = nodelist
+         self.origin = origin
+         self.name = name
+-        # If available (debug mode), the absolute character offsets in the
+-        # template.source correspond to the full partial region.
+-        self._source_start = source_start
+-        self._source_end = source_end
+ 
+     def get_exception_info(self, exception, token):
+         template = self.origin.loader.get_template(self.origin.template_name)
+         return template.get_exception_info(exception, token)
+ 
+-    def find_partial_source(self, full_source):
+-        if (
+-            self._source_start is not None
+-            and self._source_end is not None
+-            and 0 <= self._source_start <= self._source_end <= len(full_source)
+-        ):
+-            return full_source[self._source_start : self._source_end]
++    def find_partial_source(self, full_source, partial_name):
++        start_match = None
++        nesting = 0
++
++        for match in combined_partial_re.finditer(full_source):
++            if name := match["name"]:  # Opening tag.
++                if start_match is None and name == partial_name:
++                    start_match = match
++                if start_match is not None:
++                    nesting += 1
++            elif start_match is not None:
++                nesting -= 1
++                if nesting == 0:
++                    return full_source[start_match.start() : match.end()]
+ 
+         return ""
+ 
+     @property
+     def source(self):
+         template = self.origin.loader.get_template(self.origin.template_name)
+-        if not template.engine.debug:
+-            warnings.warn(
+-                "PartialTemplate.source is only available when template "
+-                "debugging is enabled.",
+-                RuntimeWarning,
+-                skip_file_prefixes=(os.path.dirname(django.__file__),),
+-            )
+-        return self.find_partial_source(template.source)
++        return self.find_partial_source(template.source, self.name)
+ 
+     def _render(self, context):
+         return self.nodelist.render(context)
+diff --git a/django/template/defaulttags.py b/django/template/defaulttags.py
+index ac3d5de901..4cbaf852e1 100644
+--- a/django/template/defaulttags.py
++++ b/django/template/defaulttags.py
+@@ -1235,18 +1235,11 @@ def partialdef_func(parser, token):
+ 
+     # Parse the content until the end tag.
+     valid_endpartials = ("endpartialdef", f"endpartialdef {partial_name}")
+-
+-    pos_open = getattr(token, "position", None)
+-    source_start = pos_open[0] if isinstance(pos_open, tuple) else None
+-
+     nodelist = parser.parse(valid_endpartials)
+     endpartial = parser.next_token()
+     if endpartial.contents not in valid_endpartials:
+         parser.invalid_block_tag(endpartial, "endpartialdef", valid_endpartials)
+ 
+-    pos_close = getattr(endpartial, "position", None)
+-    source_end = pos_close[1] if isinstance(pos_close, tuple) else None
+-
+     # Store the partial nodelist in the parser.extra_data attribute.
+     partials = parser.extra_data.setdefault("partials", {})
+     if partial_name in partials:
+@@ -1254,13 +1247,7 @@ def partialdef_func(parser, token):
+             f"Partial '{partial_name}' is already defined in the "
+             f"'{parser.origin.name}' template."
+         )
+-    partials[partial_name] = PartialTemplate(
+-        nodelist,
+-        parser.origin,
+-        partial_name,
+-        source_start=source_start,
+-        source_end=source_end,
+-    )
++    partials[partial_name] = PartialTemplate(nodelist, parser.origin, partial_name)
+ 
+     return PartialDefNode(partial_name, inline, nodelist)
+ 
+diff --git a/docs/intro/reusable-apps.txt b/docs/intro/reusable-apps.txt
+index 6c953a4043..723f752cc5 100644
+--- a/docs/intro/reusable-apps.txt
++++ b/docs/intro/reusable-apps.txt
+@@ -153,6 +153,7 @@ this. For a small app like polls, this process isn't too difficult.
+ 
+ 
+        class PollsConfig(AppConfig):
++           default_auto_field = "django.db.models.BigAutoField"
+            name = "django_polls"
+            label = "polls"
+ 
+diff --git a/docs/ref/checks.txt b/docs/ref/checks.txt
+index e1ea5bc753..36e6fe1d85 100644
+--- a/docs/ref/checks.txt
++++ b/docs/ref/checks.txt
+@@ -429,8 +429,7 @@ Models
+ * **models.E042**: ``<field name>`` cannot be included in the composite
+   primary key.
+ * **models.W042**: Auto-created primary key used when not defining a primary
+-  key type, by default ``django.db.models.AutoField``. *This check appeared in
+-  Django 3.2 - 5.2*.
++  key type, by default ``django.db.models.AutoField``.
+ * **models.W043**: ``<database>`` does not support indexes on expressions.
+ * **models.W044**: ``<database>`` does not support unique constraints on
+   expressions.
+diff --git a/docs/ref/contrib/gis/forms-api.txt b/docs/ref/contrib/gis/forms-api.txt
+index a605ac3fd8..cece499642 100644
+--- a/docs/ref/contrib/gis/forms-api.txt
++++ b/docs/ref/contrib/gis/forms-api.txt
+@@ -169,33 +169,12 @@ Widget classes
+ 
+         ``3857``
+ 
+-    ``OpenLayersWidget`` and :class:`OSMWidget` include the ``ol.js`` and
+-    ``ol.css`` files hosted on the ``cdn.jsdelivr.net`` content-delivery
+-    network. These files can be overridden by subclassing the widget and
+-    setting the ``js`` and ``css`` properties of the inner ``Media`` class (see
++    ``OpenLayersWidget`` and :class:`OSMWidget` use the ``ol.js`` file hosted
++    on the ``cdn.jsdelivr.net`` content-delivery network. You can subclass
++    these widgets in order to specify your own version of the ``ol.js`` file in
++    the ``js`` property of the inner ``Media`` class (see
+     :ref:`assets-as-a-static-definition`).
+ 
+-    .. admonition:: External assets with CSP
+-
+-        When :class:`~django.middleware.csp.ContentSecurityPolicyMiddleware` is
+-        enabled, the default OpenLayers CDN assets (``ol.js`` and ``ol.css``)
+-        will be blocked unless explicitly allowed. This can be addressed in one
+-        of two ways: **serve assets locally** by subclassing the widget and
+-        provide local copies of the JavaScript and CSS files, or
+-        **allow the CDN in the CSP policy**.
+-
+-        For example, to allow the default NASA Worldview base layer (replace
+-        ``x.y.z`` with the actual version)::
+-
+-            from django.utils.csp import CSP
+-
+-            SECURE_CSP = {
+-                "default-src": [CSP.SELF],
+-                "script-src": [CSP.SELF, "https://cdn.jsdelivr.net/npm/ol@x.y.z/dist/ol.js"],
+-                "style-src": [CSP.SELF, "https://cdn.jsdelivr.net/npm/ol@x.y.z/ol.css"],
+-                "img-src": [CSP.SELF, "https://*.earthdata.nasa.gov"],
+-            }
+-
+ ``OSMWidget``
+ 
+ .. class:: OSMWidget
+@@ -219,22 +198,9 @@ Widget classes
+ 
+         The default map zoom is ``12``.
+ 
+-    The :class:`OpenLayersWidget` note about using external assets also applies
+-    here. See also this `FAQ answer`_ about ``https`` access to map tiles.
+-
+-    .. admonition:: OpenStreetMap tiles with CSP
+-
+-        This widget uses OpenStreetMap tiles instead of NASA Worldview. If
+-        :ref:`security-csp` enabled, both the OpenLayers CDN resources (as
+-        required by :class:`OpenLayersWidget`) and the OpenStreetMap tile
+-        servers must be allowed::
+-
+-            from django.utils.csp import CSP
+-
+-            SECURE_CSP = {
+-                # other directives
+-                "img-src": [CSP.SELF, "https://tile.openstreetmap.org"],
+-            }
++    The :class:`OpenLayersWidget` note about JavaScript file hosting above also
++    applies here. See also this `FAQ answer`_ about ``https`` access to map
++    tiles.
+ 
+     .. _FAQ answer: https://help.openstreetmap.org/questions/10920/how-to-embed-a-map-in-my-https-site
+ 
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index def46ceecc..245a8f387c 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -1319,15 +1319,6 @@ zip files, you can use a URL like:
+ 
+     django-admin startapp --template=https://github.com/githubuser/django-app-template/archive/main.zip myapp
+ 
+-.. warning::
+-
+-    Templates provided via ``--template`` are used as is. Malicious or poorly
+-    constructed templates may introduce security weaknesses or unintended
+-    behavior. Compressed archives may also consume excessive resources during
+-    extraction, potentially causing crashes or hangs.
+-
+-    Contents of templates should be carefully inspected before use.
+-
+ .. django-admin-option:: --extension EXTENSIONS, -e EXTENSIONS
+ 
+ Specifies which file extensions in the app template should be rendered with the
+@@ -1421,10 +1412,7 @@ For example:
+ .. django-admin-option:: --template TEMPLATE
+ 
+ Specifies a directory, file path, or URL of a custom project template. See the
+-:option:`startapp --template` documentation for examples and usage. The same
+-**security considerations** described for ``startapp`` templates apply here:
+-malicious or poorly constructed templates may introduce weaknesses or consume
+-excessive resources, and templates should be carefully inspected before use.
++:option:`startapp --template` documentation for examples and usage.
+ 
+ .. django-admin-option:: --extension EXTENSIONS, -e EXTENSIONS
+ 
+diff --git a/docs/ref/settings.txt b/docs/ref/settings.txt
+index 33e16695d2..d5b7f2ad05 100644
+--- a/docs/ref/settings.txt
++++ b/docs/ref/settings.txt
+@@ -1279,16 +1279,11 @@ See also :setting:`NUMBER_GROUPING`, :setting:`THOUSAND_SEPARATOR` and
+ ``DEFAULT_AUTO_FIELD``
+ ----------------------
+ 
+-Default: ``'``:class:`django.db.models.BigAutoField`\ ``'``
++Default: ``'``:class:`django.db.models.AutoField`\ ``'``
+ 
+ Default primary key field type to use for models that don't have a field with
+ :attr:`primary_key=True <django.db.models.Field.primary_key>`.
+ 
+-.. versionchanged:: 6.0
+-
+-    In older versions, the default value is
+-    :class:`django.db.models.AutoField`.
+-
+ .. admonition:: Migrating auto-created through tables
+ 
+     The value of ``DEFAULT_AUTO_FIELD`` will be respected when creating new
+diff --git a/docs/releases/4.2.24.txt b/docs/releases/4.2.24.txt
+index e501483917..d6e198fb9c 100644
+--- a/docs/releases/4.2.24.txt
++++ b/docs/releases/4.2.24.txt
+@@ -5,10 +5,3 @@ Django 4.2.24 release notes
+ *September 3, 2025*
+ 
+ Django 4.2.24 fixes a security issue with severity "high" in 4.2.23.
+-
+-CVE-2025-57833: Potential SQL injection in ``FilteredRelation`` column aliases
+-==============================================================================
+-
+-:class:`.FilteredRelation` was subject to SQL injection in column aliases,
+-using a suitably crafted dictionary, with dictionary expansion, as the
+-``**kwargs`` passed to :meth:`.QuerySet.annotate` or :meth:`.QuerySet.alias`.
+diff --git a/docs/releases/5.1.12.txt b/docs/releases/5.1.12.txt
+index dbc7ba279f..351d888398 100644
+--- a/docs/releases/5.1.12.txt
++++ b/docs/releases/5.1.12.txt
+@@ -5,10 +5,3 @@ Django 5.1.12 release notes
+ *September 3, 2025*
+ 
+ Django 5.1.12 fixes a security issue with severity "high" in 5.1.11.
+-
+-CVE-2025-57833: Potential SQL injection in ``FilteredRelation`` column aliases
+-==============================================================================
+-
+-:class:`.FilteredRelation` was subject to SQL injection in column aliases,
+-using a suitably crafted dictionary, with dictionary expansion, as the
+-``**kwargs`` passed to :meth:`.QuerySet.annotate` or :meth:`.QuerySet.alias`.
+diff --git a/docs/releases/5.2.6.txt b/docs/releases/5.2.6.txt
+index a3eef1b1af..69646c8e10 100644
+--- a/docs/releases/5.2.6.txt
++++ b/docs/releases/5.2.6.txt
+@@ -4,14 +4,8 @@ Django 5.2.6 release notes
+ 
+ *September 3, 2025*
+ 
+-Django 5.2.6 fixes a security issue with severity "high" and one bug in 5.2.5.
+-
+-CVE-2025-57833: Potential SQL injection in ``FilteredRelation`` column aliases
+-==============================================================================
+-
+-:class:`.FilteredRelation` was subject to SQL injection in column aliases,
+-using a suitably crafted dictionary, with dictionary expansion, as the
+-``**kwargs`` passed to :meth:`.QuerySet.annotate` or :meth:`.QuerySet.alias`.
++Django 5.2.6 fixes a security issue with severity "high" and several bugs in
++5.2.5.
+ 
+ Bugfixes
+ ========
+diff --git a/docs/releases/5.2.7.txt b/docs/releases/5.2.7.txt
+deleted file mode 100644
+index ea06ac9089..0000000000
+--- a/docs/releases/5.2.7.txt
++++ /dev/null
+@@ -1,12 +0,0 @@
+-==========================
+-Django 5.2.7 release notes
+-==========================
+-
+-*Expected October 1, 2025*
+-
+-Django 5.2.7 fixes several bugs in 5.2.6.
+-
+-Bugfixes
+-========
+-
+-* ...
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index d384299fc6..2b8d94a5dc 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -86,8 +86,8 @@ Python's older legacy (``Compat32``) API, which relied on lower-level MIME
+ classes (from :mod:`email.mime`) and required more manual handling of
+ message structure and encoding.
+ 
+-Notably, the return type of the :meth:`EmailMessage.message()
+-<django.core.mail.EmailMessage.message>` method is now an instance of Python's
++Notably, the return type of the :class:`EmailMessage.message()
++<django.core.mail.EmailMessage>` method is now an instance of Python's
+ :class:`email.message.EmailMessage`. This supports the same API as the
+ previous ``SafeMIMEText`` and ``SafeMIMEMultipart`` return types, but is not an
+ instance of those now-deprecated classes.
+@@ -107,6 +107,11 @@ with :func:`~django.template.Engine.get_template`,
+ template-loading tools, enabling more modular and maintainable templates
+ without needing to split components into separate files.
+ 
++A `migration guide`_ is available if you're updating from the
++:pypi:`django-template-partials` third-party package.
++
++.. _migration guide: https://github.com/carltongibson/django-template-partials/blob/main/Migration.md
++
+ Minor features
+ --------------
+ 
+@@ -116,13 +121,11 @@ Minor features
+ * The Font Awesome Free icon set (version 6.7.2) is now used for the admin
+   interface icons.
+ 
+-* The new :attr:`.AdminSite.password_change_form` attribute allows customizing
+-  the form used in the admin site password change view.
+-
+ :mod:`django.contrib.admindocs`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* ...
++* The new :attr:`.AdminSite.password_change_form` attribute allows customizing
++  the form used in the admin site password change view.
+ 
+ :mod:`django.contrib.auth`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+@@ -228,14 +231,13 @@ Decorators
+ Email
+ ~~~~~
+ 
+-* The new ``policy`` argument for :meth:`EmailMessage.message()
+-  <django.core.mail.EmailMessage.message>` allows specifying the email policy,
+-  the set of rules for updating and serializing the representation of the
+-  message. Defaults to :data:`email.policy.default`.
++* The new ``policy`` argument for :class:`EmailMessage.message()
++  <django.core.mail.EmailMessage>` allows specifying the email policy, the set
++  of rules for updating and serializing the representation of the message.
++  Defaults to :data:`email.policy.default`.
+ 
+-* :meth:`EmailMessage.attach() <django.core.mail.EmailMessage.attach>` now
+-  accepts a :class:`~email.message.MIMEPart` object from Python's modern email
+-  API.
++* :class:`EmailMessage.attach() <django.core.mail.EmailMessage>` now accepts a
++  :class:`~email.message.MIMEPart` object from Python's modern email API.
+ 
+ Error Reporting
+ ~~~~~~~~~~~~~~~
+@@ -400,6 +402,9 @@ Database backend API
+ This section describes changes that may be needed in third-party database
+ backends.
+ 
++* ``BaseDatabaseCreation.create_test_db(serialize)`` is deprecated. Use
++  ``serialize_db_to_string()`` instead.
++
+ * :class:`~django.db.backends.base.schema.BaseDatabaseSchemaEditor` and
+   PostgreSQL backends no longer use ``CASCADE`` when dropping a column.
+ 
+@@ -459,36 +464,6 @@ Email
+   significantly, closely examine any custom subclasses that rely on overriding
+   undocumented, internal underscore methods.
+ 
+-``DEFAULT_AUTO_FIELD`` setting now defaults to ``BigAutoField``
+----------------------------------------------------------------
+-
+-Since Django 3.2 when the :setting:`DEFAULT_AUTO_FIELD` setting was added,
+-the default :djadmin:`startproject` template's ``settings.py`` contained::
+-
+-    DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+-
+-and the default :djadmin:`startapp` template's ``AppConfig`` contained::
+-
+-    default_auto_field = "django.db.models.BigAutoField"
+-
+-At that time, the default value of :setting:`DEFAULT_AUTO_FIELD` remained
+-:class:`django.db.models.AutoField` for backwards compatibility.
+-
+-In Django 6.0, :setting:`DEFAULT_AUTO_FIELD` now defaults to
+-:class:`django.db.models.BigAutoField` and the aforementioned lines in the
+-project and app templates are removed.
+-
+-Most projects shouldn't be affected since there has been a system check warning
+-since Django 3.2 if a project doesn't set :setting:`DEFAULT_AUTO_FIELD`:
+-
+-    **models.W042**: Auto-created primary key used when not defining a primary
+-    key type, by default ``django.db.models.AutoField``.
+-
+-If you haven't dealt with this warning by now, add
+-``DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'`` to your project's
+-settings, or ``default_auto_field = 'django.db.models.AutoField'`` to an app's
+-``AppConfig``, as needed.
+-
+ Custom ORM expressions should return params as a tuple
+ ------------------------------------------------------
+ 
+@@ -598,8 +573,7 @@ Miscellaneous
+ * Using a percent sign in a column alias or annotation is deprecated.
+ 
+ * Support for passing Python's legacy email :class:`~email.mime.base.MIMEBase`
+-  object to
+-  :meth:`EmailMessage.attach() <django.core.mail.EmailMessage.attach>` (or
++  object to :class:`EmailMessage.attach() <django.core.mail.EmailMessage>` (or
+   including one in the message's ``attachments`` list) is deprecated. For
+   complex attachments requiring additional headers or parameters, switch to the
+   modern email API's :class:`~email.message.MIMEPart`.
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index d768cd6ba7..d4693364ae 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.2.7
+    5.2.6
+    5.2.5
+    5.2.4
+diff --git a/docs/releases/security.txt b/docs/releases/security.txt
+index 637c4695f0..46c5dbc49d 100644
+--- a/docs/releases/security.txt
++++ b/docs/releases/security.txt
+@@ -36,17 +36,6 @@ Issues under Django's security process
+ All security issues have been handled under versions of Django's security
+ process. These are listed below.
+ 
+-September 3, 2025 - :cve:`2025-57833`
+--------------------------------------
+-
+-Potential SQL injection in ``FilteredRelation`` column aliases.
+-`Full description
+-<https://www.djangoproject.com/weblog/2025/sep/03/security-releases/>`__
+-
+-* Django 5.2 :commit:`(patch) <4c044fcc866ec226f612c475950b690b0139d243>`
+-* Django 5.1 :commit:`(patch) <102965ea93072fe3c39a30be437c683ec1106ef5>`
+-* Django 4.2 :commit:`(patch) <31334e6965ad136a5e369993b01721499c5d1a92>`
+-
+ June 4, 2025 - :cve:`2025-48432`
+ --------------------------------
+ 
+diff --git a/docs/topics/email.txt b/docs/topics/email.txt
+index 140f371e65..0087a2655c 100644
+--- a/docs/topics/email.txt
++++ b/docs/topics/email.txt
+@@ -313,7 +313,7 @@ recipients, file attachments, or multi-part email, you'll need to create
+ message itself. The :ref:`email backend <topic-email-backends>` is then
+ responsible for sending the email.
+ 
+-For convenience, :class:`EmailMessage` provides a :meth:`~EmailMessage.send`
++For convenience, :class:`~django.core.mail.EmailMessage` provides a ``send()``
+ method for sending a single email. If you need to send multiple messages, the
+ email backend API :ref:`provides an alternative
+ <topics-sending-multiple-emails>`.
+@@ -323,201 +323,185 @@ email backend API :ref:`provides an alternative
+ 
+ .. class:: EmailMessage
+ 
+-    The :class:`!EmailMessage` class is initialized with the following
+-    parameters. All parameters are optional and can be set at any time prior
+-    to calling the :meth:`send` method.
++The :class:`~django.core.mail.EmailMessage` class is initialized with the
++following parameters. All parameters are optional and can be set at any time
++prior to calling the ``send()`` method.
+ 
+-    The first four parameters can be passed as positional or keyword arguments,
+-    but must be in the given order if positional arguments are used:
++The first four parameters can be passed as positional or keyword arguments,
++but must be in the given order if positional arguments are used:
+ 
+-    * ``subject``: The subject line of the email.
++* ``subject``: The subject line of the email.
+ 
+-    * ``body``: The body text. This should be a plain text message.
++* ``body``: The body text. This should be a plain text message.
+ 
+-    * ``from_email``: The sender's address. Both ``fred@example.com`` and
+-      ``"Fred" <fred@example.com>`` forms are legal. If omitted, the
+-      :setting:`DEFAULT_FROM_EMAIL` setting is used.
++* ``from_email``: The sender's address. Both ``fred@example.com`` and
++  ``"Fred" <fred@example.com>`` forms are legal. If omitted, the
++  :setting:`DEFAULT_FROM_EMAIL` setting is used.
+ 
+-    * ``to``: A list or tuple of recipient addresses.
++* ``to``: A list or tuple of recipient addresses.
+ 
+-    The following parameters must be given as keyword arguments if used:
++The following parameters must be given as keyword arguments if used:
+ 
+-    * ``cc``: A list or tuple of recipient addresses used in the "Cc" header
+-      when sending the email.
++* ``cc``: A list or tuple of recipient addresses used in the "Cc" header
++  when sending the email.
+ 
+-    * ``bcc``: A list or tuple of addresses used in the "Bcc" header when
+-      sending the email.
++* ``bcc``: A list or tuple of addresses used in the "Bcc" header when
++  sending the email.
+ 
+-    * ``reply_to``: A list or tuple of recipient addresses used in the
+-      "Reply-To" header when sending the email.
++* ``reply_to``: A list or tuple of recipient addresses used in the "Reply-To"
++  header when sending the email.
+ 
+-    * ``attachments``: A list of attachments to put on the message. Each can
+-      be an instance of :class:`~email.message.MIMEPart` or
+-      :class:`EmailAttachment`, or a tuple with attributes
+-      ``(filename, content, mimetype)``.
++* ``attachments``: A list of attachments to put on the message. Each can
++  be an instance of :class:`~email.message.MIMEPart` or
++  :class:`~django.core.mail.EmailAttachment`, or a tuple with attributes
++  ``(filename, content, mimetype)``.
+ 
+-      .. versionchanged:: 5.2
++  .. versionchanged:: 5.2
+ 
+-          Support for :class:`EmailAttachment` items of ``attachments`` was
+-          added.
++    Support for :class:`~django.core.mail.EmailAttachment` items of
++    ``attachments`` was added.
+ 
+-      .. versionchanged:: 6.0
++  .. versionchanged:: 6.0
+ 
+-          Support for :class:`~email.message.MIMEPart` objects in the
+-          ``attachments`` list was added.
++    Support for :class:`~email.message.MIMEPart` objects in the ``attachments``
++    list was added.
+ 
+-      .. deprecated:: 6.0
++  .. deprecated:: 6.0
+ 
+-          Support for Python's legacy :class:`~email.mime.base.MIMEBase`
+-          objects in ``attachments`` is deprecated. Use
+-          :class:`~email.message.MIMEPart` instead.
++    Support for Python's legacy :class:`~email.mime.base.MIMEBase` objects in
++    ``attachments`` is deprecated. Use :class:`~email.message.MIMEPart`
++    instead.
+ 
+-    * ``headers``: A dictionary of extra headers to put on the message. The
+-      keys are the header name, values are the header values. It's up to the
+-      caller to ensure header names and values are in the correct format for
+-      an email message. The corresponding attribute is ``extra_headers``.
++* ``headers``: A dictionary of extra headers to put on the message. The
++  keys are the header name, values are the header values. It's up to the
++  caller to ensure header names and values are in the correct format for
++  an email message. The corresponding attribute is ``extra_headers``.
+ 
+-    * ``connection``: An :ref:`email backend <topic-email-backends>` instance.
+-      Use this parameter if you are sending the :class:`!EmailMessage` via
+-      :meth:`send` and you want to use the same connection for multiple
+-      messages. If omitted, a new connection is created when :meth:`send` is
+-      called. This parameter is ignored when using
+-      :ref:`send_messages() <topics-sending-multiple-emails>`.
++* ``connection``: An :ref:`email backend <topic-email-backends>` instance. Use
++  this parameter if you are sending the ``EmailMessage`` via ``send()`` and you
++  want to use the same connection for multiple messages. If omitted, a new
++  connection is created when ``send()`` is called. This parameter is ignored
++  when using :ref:`send_messages() <topics-sending-multiple-emails>`.
+ 
+-    .. deprecated:: 6.0
+-
+-        Passing all except the first four parameters as positional arguments is
+-        deprecated.
+-
+-    For example::
+-
+-        from django.core.mail import EmailMessage
+-
+-        email = EmailMessage(
+-            subject="Hello",
+-            body="Body goes here",
+-            from_email="from@example.com",
+-            to=["to1@example.com", "to2@example.com"],
+-            bcc=["bcc@example.com"],
+-            reply_to=["another@example.com"],
+-            headers={"Message-ID": "foo"},
+-        )
+-
+-    The class has the following methods:
+-
+-    .. method:: send(fail_silently=False)
+-
+-        Sends the message. If a connection was specified when the email was
+-        constructed, that connection will be used. Otherwise, an instance of
+-        the default backend will be instantiated and used. If the keyword
+-        argument ``fail_silently`` is ``True``, exceptions raised while sending
+-        the message will be quashed. An empty list of recipients will not raise
+-        an exception. It will return ``1`` if the message was sent
+-        successfully, otherwise ``0``.
+-
+-    .. method:: message(policy=email.policy.default)
+-
+-        Constructs and returns a Python :class:`email.message.EmailMessage`
+-        object representing the message to be sent.
+-
+-        The keyword argument ``policy`` allows specifying the set of rules for
+-        updating and serializing the representation of the message. It must be
+-        an :mod:`email.policy.Policy <email.policy>` object. Defaults to
+-        :data:`email.policy.default`. In certain cases you may want to use
+-        :data:`~email.policy.SMTP`, :data:`~email.policy.SMTPUTF8` or a custom
+-        policy. For example,
+-        :class:`django.core.mail.backends.smtp.EmailBackend` uses the
+-        :data:`~email.policy.SMTP` policy to ensure ``\r\n`` line endings as
+-        required by the SMTP protocol.
+-
+-        If you ever need to extend Django's :class:`EmailMessage` class,
+-        you'll probably want to override this method to put the content you
+-        want into the Python EmailMessage object.
+-
+-        .. versionchanged:: 6.0
+-
+-            The ``policy`` keyword argument was added and the return type was
+-            updated to an instance of :class:`~email.message.EmailMessage`.
+-
+-    .. method:: recipients()
+-
+-        Returns a list of all the recipients of the message, whether they're
+-        recorded in the ``to``, ``cc`` or ``bcc`` attributes. This is another
+-        method you might need to override when subclassing, because the SMTP
+-        server needs to be told the full list of recipients when the message
+-        is sent. If you add another way to specify recipients in your class,
+-        they need to be returned from this method as well.
+-
+-    .. method:: attach(filename, content, mimetype)
+-                attach(mimepart)
+-
+-        Creates a new attachment and adds it to the message. There are two ways
+-        to call :meth:`!attach`:
+-
+-        * You can pass it three arguments: ``filename``, ``content`` and
+-          ``mimetype``. ``filename`` is the name of the file attachment as it
+-          will appear in the email, ``content`` is the data that will be
+-          contained inside the attachment and ``mimetype`` is the optional MIME
+-          type for the attachment. If you omit ``mimetype``, the MIME content
+-          type will be guessed from the filename of the attachment.
++.. deprecated:: 6.0
+ 
+-          For example::
++    Passing all except the first four parameters as positional arguments is
++    deprecated.
+ 
+-              message.attach("design.png", img_data, "image/png")
++For example::
+ 
+-          If you specify a ``mimetype`` of :mimetype:`message/rfc822`,
+-          ``content`` can be a :class:`django.core.mail.EmailMessage` or
+-          Python's :class:`email.message.EmailMessage` or
+-          :class:`email.message.Message`.
++    from django.core.mail import EmailMessage
+ 
+-          For a ``mimetype`` starting with :mimetype:`text/`, content is
+-          expected to be a string. Binary data will be decoded using UTF-8,
+-          and if that fails, the MIME type will be changed to
+-          :mimetype:`application/octet-stream` and the data will be attached
+-          unchanged.
++    email = EmailMessage(
++        subject="Hello",
++        body="Body goes here",
++        from_email="from@example.com",
++        to=["to1@example.com", "to2@example.com"],
++        bcc=["bcc@example.com"],
++        reply_to=["another@example.com"],
++        headers={"Message-ID": "foo"},
++    )
+ 
+-        * Or for attachments requiring additional headers or parameters, you
+-          can pass :meth:`!attach` a single Python
+-          :class:`~email.message.MIMEPart` object. This will be attached
+-          directly to the resulting message. For example, to attach an inline
+-          image with a :mailheader:`Content-ID`::
++The class has the following methods:
++
++* ``send(fail_silently=False)`` sends the message. If a connection was
++  specified when the email was constructed, that connection will be used.
++  Otherwise, an instance of the default backend will be instantiated and
++  used. If the keyword argument ``fail_silently`` is ``True``, exceptions
++  raised while sending the message will be quashed. An empty list of
++  recipients will not raise an exception. It will return ``1`` if the message
++  was sent successfully, otherwise ``0``.
++
++* ``message(policy=email.policy.default)`` constructs and returns a Python
++  :class:`email.message.EmailMessage` object representing the message to be
++  sent.
++
++  The keyword argument ``policy`` allows specifying the set of rules for
++  updating and serializing the representation of the message. It must be an
++  :mod:`email.policy.Policy <email.policy>` object. Defaults to
++  :data:`email.policy.default`. In certain cases you may want to use
++  :data:`~email.policy.SMTP`, :data:`~email.policy.SMTPUTF8` or a custom
++  policy. For example, :class:`django.core.mail.backends.smtp.EmailBackend`
++  uses the :data:`~email.policy.SMTP` policy to ensure ``\r\n`` line endings
++  as required by the SMTP protocol.
++
++  If you ever need to extend Django's :class:`~django.core.mail.EmailMessage`
++  class, you'll probably want to override this method to put the content you
++  want into the Python EmailMessage object.
++
++  .. versionchanged:: 6.0
++
++      The ``policy`` keyword argument was added and the return type was updated
++      to an instance of :class:`~email.message.EmailMessage`.
++
++* ``recipients()`` returns a list of all the recipients of the message,
++  whether they're recorded in the ``to``, ``cc`` or ``bcc`` attributes. This
++  is another method you might need to override when subclassing, because the
++  SMTP server needs to be told the full list of recipients when the message
++  is sent. If you add another way to specify recipients in your class, they
++  need to be returned from this method as well.
++
++* ``attach()`` creates a new attachment and adds it to the message.
++  There are two ways to call ``attach()``:
++
++  * You can pass it three arguments: ``filename``, ``content`` and
++    ``mimetype``. ``filename`` is the name of the file attachment as it will
++    appear in the email, ``content`` is the data that will be contained inside
++    the attachment and ``mimetype`` is the optional MIME type for the
++    attachment. If you omit ``mimetype``, the MIME content type will be guessed
++    from the filename of the attachment.
+ 
+-              cid = email.utils.make_msgid()
+-              inline_image = email.message.MIMEPart()
+-              inline_image.set_content(
+-                  image_data_bytes,
+-                  maintype="image",
+-                  subtype="png",
+-                  disposition="inline",
+-                  cid=f"<{cid}>",
+-              )
+-              message.attach(inline_image)
+-              message.attach_alternative(f'… <img src="cid:${cid}"> …', "text/html")
++    For example::
+ 
+-          Python's :meth:`email.contentmanager.set_content` documentation
+-          describes the supported arguments for ``MIMEPart.set_content()``.
++       message.attach("design.png", img_data, "image/png")
++
++    If you specify a ``mimetype`` of :mimetype:`message/rfc822`, ``content``
++    can be a :class:`django.core.mail.EmailMessage` or Python's
++    :class:`email.message.EmailMessage` or :class:`email.message.Message`.
++
++    For a ``mimetype`` starting with :mimetype:`text/`, content is expected to
++    be a string. Binary data will be decoded using UTF-8, and if that fails,
++    the MIME type will be changed to :mimetype:`application/octet-stream` and
++    the data will be attached unchanged.
++
++  * Or for attachments requiring additional headers or parameters, you can pass
++    ``attach()`` a single Python :class:`~email.message.MIMEPart` object.
++    This will be attached directly to the resulting message. For example,
++    to attach an inline image with a :mailheader:`Content-ID`::
++
++        cid = email.utils.make_msgid()
++        inline_image = email.message.MIMEPart()
++        inline_image.set_content(
++            image_data_bytes,
++            maintype="image",
++            subtype="png",
++            disposition="inline",
++            cid=f"<{cid}>",
++        )
++        message.attach(inline_image)
++        message.attach_alternative(f'… <img src="cid:${cid}"> …', "text/html")
+ 
+-          .. versionchanged:: 6.0
++    Python's :meth:`email.contentmanager.set_content` documentation describes
++    the supported arguments for ``MIMEPart.set_content()``.
+ 
+-              Support for :class:`~email.message.MIMEPart` attachments was
+-              added.
++    .. versionchanged:: 6.0
+ 
+-          .. deprecated:: 6.0
++        Support for :class:`~email.message.MIMEPart` attachments was added.
+ 
+-              Support for :class:`email.mime.base.MIMEBase` attachments is
+-              deprecated. Use :class:`~email.message.MIMEPart` instead.
++    .. deprecated:: 6.0
+ 
+-    .. method:: attach_file(path, mimetype=None)
++        Support for :class:`email.mime.base.MIMEBase` attachments is
++        deprecated. Use :class:`~email.message.MIMEPart` instead.
+ 
+-        Creates a new attachment using a file from your filesystem. Call it
+-        with the path of the file to attach and, optionally, the MIME type to
+-        use for the attachment. If the MIME type is omitted, it will be guessed
+-        from the filename. You can use it like this::
++* ``attach_file()`` creates a new attachment using a file from your
++  filesystem. Call it with the path of the file to attach and, optionally,
++  the MIME type to use for the attachment. If the MIME type is omitted, it
++  will be guessed from the filename. You can use it like this::
+ 
+-            message.attach_file("/images/weather_map.png")
++    message.attach_file("/images/weather_map.png")
+ 
+-        For MIME types starting with :mimetype:`text/`, binary data is handled
+-        as in :meth:`attach`.
++  For MIME types starting with :mimetype:`text/`, binary data is handled as in
++  ``attach()``.
+ 
+ .. class:: EmailAttachment
+ 
+@@ -678,6 +662,8 @@ Obtaining an instance of an email backend
+ The :meth:`get_connection` function in ``django.core.mail`` returns an
+ instance of the email backend that you can use.
+ 
++.. currentmodule:: django.core.mail
++
+ .. function:: get_connection(backend=None, *, fail_silently=False, **kwargs)
+ 
+ By default, a call to ``get_connection()`` will return an instance of the
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index 3718354dc7..97d2d7cf7e 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -75,6 +75,7 @@ class AdminScriptTestCase(SimpleTestCase):
+                 settings_file.write("%s\n" % extra)
+             exports = [
+                 "DATABASES",
++                "DEFAULT_AUTO_FIELD",
+                 "ROOT_URLCONF",
+                 "SECRET_KEY",
+                 "USE_TZ",
+@@ -3126,6 +3127,11 @@ class StartApp(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class NewAppConfig(AppConfig)", content)
++            if HAS_BLACK:
++                test_str = 'default_auto_field = "django.db.models.BigAutoField"'
++            else:
++                test_str = "default_auto_field = 'django.db.models.BigAutoField'"
++            self.assertIn(test_str, content)
+             self.assertIn(
+                 'name = "new_app"' if HAS_BLACK else "name = 'new_app'",
+                 content,
+diff --git a/tests/annotations/tests.py b/tests/annotations/tests.py
+index 8091498908..6cb59c7fe4 100644
+--- a/tests/annotations/tests.py
++++ b/tests/annotations/tests.py
+@@ -14,7 +14,6 @@ from django.db.models import (
+     Exists,
+     ExpressionWrapper,
+     F,
+-    FilteredRelation,
+     FloatField,
+     Func,
+     IntegerField,
+@@ -1171,20 +1170,6 @@ class NonAggregateAnnotationTestCase(TestCase):
+         with self.assertRaisesMessage(ValueError, msg):
+             Book.objects.annotate(**{crafted_alias: Value(1)})
+ 
+-    def test_alias_filtered_relation_sql_injection(self):
+-        crafted_alias = """injected_name" from "annotations_book"; --"""
+-        # RemovedInDjango70Warning: When the deprecation ends, replace with:
+-        # msg = (
+-        #    "Column aliases cannot contain whitespace characters, quotation "
+-        #    "marks, semicolons, percent signs, or SQL comments."
+-        # )
+-        msg = (
+-            "Column aliases cannot contain whitespace characters, quotation marks, "
+-            "semicolons, or SQL comments."
+-        )
+-        with self.assertRaisesMessage(ValueError, msg):
+-            Book.objects.annotate(**{crafted_alias: FilteredRelation("author")})
+-
+     def test_alias_forbidden_chars(self):
+         tests = [
+             'al"ias',
+@@ -1217,11 +1202,6 @@ class NonAggregateAnnotationTestCase(TestCase):
+                 with self.assertRaisesMessage(ValueError, msg):
+                     Book.objects.annotate(**{crafted_alias: Value(1)})
+ 
+-                with self.assertRaisesMessage(ValueError, msg):
+-                    Book.objects.annotate(
+-                        **{crafted_alias: FilteredRelation("authors")}
+-                    )
+-
+     def test_alias_containing_percent_sign_deprecation(self):
+         msg = "Using percent signs in a column alias is deprecated."
+         with self.assertRaisesMessage(RemovedInDjango70Warning, msg):
+@@ -1525,17 +1505,3 @@ class AliasTests(TestCase):
+         )
+         with self.assertRaisesMessage(ValueError, msg):
+             Book.objects.alias(**{crafted_alias: Value(1)})
+-
+-    def test_alias_filtered_relation_sql_injection(self):
+-        crafted_alias = """injected_name" from "annotations_book"; --"""
+-        # RemovedInDjango70Warning: When the deprecation ends, replace with:
+-        # msg = (
+-        #    "Column aliases cannot contain whitespace characters, quotation "
+-        #    "marks, semicolons, percent signs, or SQL comments."
+-        # )
+-        msg = (
+-            "Column aliases cannot contain whitespace characters, quotation marks, "
+-            "semicolons, or SQL comments."
+-        )
+-        with self.assertRaisesMessage(ValueError, msg):
+-            Book.objects.alias(**{crafted_alias: FilteredRelation("authors")})
+diff --git a/tests/check_framework/apps.py b/tests/check_framework/apps.py
+new file mode 100644
+index 0000000000..b78d603855
+--- /dev/null
++++ b/tests/check_framework/apps.py
+@@ -0,0 +1,10 @@
++from django.apps import AppConfig
++
++
++class CheckDefaultPKConfig(AppConfig):
++    name = "check_framework"
++
++
++class CheckPKConfig(AppConfig):
++    name = "check_framework"
++    default_auto_field = "django.db.models.BigAutoField"
+diff --git a/tests/check_framework/test_model_checks.py b/tests/check_framework/test_model_checks.py
+index 18553cd7cb..be504f9c2d 100644
+--- a/tests/check_framework/test_model_checks.py
++++ b/tests/check_framework/test_model_checks.py
+@@ -1,3 +1,5 @@
++from unittest import mock
++
+ from django.core import checks
+ from django.core.checks import Error, Warning
+ from django.db import models
+@@ -409,3 +411,136 @@ class ConstraintNameTests(TestCase):
+                 constraints = [constraint]
+ 
+         self.assertEqual(checks.run_checks(app_configs=apps.get_app_configs()), [])
++
++
++def mocked_is_overridden(self, setting):
++    # Force treating DEFAULT_AUTO_FIELD = 'django.db.models.AutoField' as a not
++    # overridden setting.
++    return (
++        setting != "DEFAULT_AUTO_FIELD"
++        or self.DEFAULT_AUTO_FIELD != "django.db.models.AutoField"
++    )
++
++
++@mock.patch("django.conf.UserSettingsHolder.is_overridden", mocked_is_overridden)
++@override_settings(DEFAULT_AUTO_FIELD="django.db.models.AutoField")
++@isolate_apps("check_framework.apps.CheckDefaultPKConfig", attr_name="apps")
++@override_system_checks([checks.model_checks.check_all_models])
++class ModelDefaultAutoFieldTests(SimpleTestCase):
++    msg = (
++        "Auto-created primary key used when not defining a primary key type, "
++        "by default 'django.db.models.AutoField'."
++    )
++    hint = (
++        "Configure the DEFAULT_AUTO_FIELD setting or the "
++        "CheckDefaultPKConfig.default_auto_field attribute to point to a "
++        "subclass of AutoField, e.g. 'django.db.models.BigAutoField'."
++    )
++
++    def test_auto_created_pk(self):
++        class Model(models.Model):
++            pass
++
++        self.assertEqual(
++            checks.run_checks(app_configs=self.apps.get_app_configs()),
++            [
++                Warning(self.msg, hint=self.hint, obj=Model, id="models.W042"),
++            ],
++        )
++
++    def test_explicit_inherited_pk(self):
++        class Parent(models.Model):
++            id = models.AutoField(primary_key=True)
++
++        class Child(Parent):
++            pass
++
++        self.assertEqual(checks.run_checks(app_configs=self.apps.get_app_configs()), [])
++
++    def test_skipped_on_model_with_invalid_app_label(self):
++        class Model(models.Model):
++            class Meta:
++                app_label = "invalid_app_label"
++
++        self.assertEqual(Model.check(), [])
++
++    def test_skipped_on_abstract_model(self):
++        class Abstract(models.Model):
++            class Meta:
++                abstract = True
++
++        # Call .check() because abstract models are not registered.
++        self.assertEqual(Abstract.check(), [])
++
++    def test_explicit_inherited_parent_link(self):
++        class Parent(models.Model):
++            id = models.AutoField(primary_key=True)
++
++        class Child(Parent):
++            parent_ptr = models.OneToOneField(Parent, models.CASCADE, parent_link=True)
++
++        self.assertEqual(checks.run_checks(app_configs=self.apps.get_app_configs()), [])
++
++    def test_auto_created_inherited_pk(self):
++        class Parent(models.Model):
++            pass
++
++        class Child(Parent):
++            pass
++
++        self.assertEqual(
++            checks.run_checks(app_configs=self.apps.get_app_configs()),
++            [
++                Warning(self.msg, hint=self.hint, obj=Parent, id="models.W042"),
++            ],
++        )
++
++    def test_auto_created_inherited_parent_link(self):
++        class Parent(models.Model):
++            pass
++
++        class Child(Parent):
++            parent_ptr = models.OneToOneField(Parent, models.CASCADE, parent_link=True)
++
++        self.assertEqual(
++            checks.run_checks(app_configs=self.apps.get_app_configs()),
++            [
++                Warning(self.msg, hint=self.hint, obj=Parent, id="models.W042"),
++            ],
++        )
++
++    def test_auto_created_pk_inherited_abstract_parent(self):
++        class Parent(models.Model):
++            class Meta:
++                abstract = True
++
++        class Child(Parent):
++            pass
++
++        self.assertEqual(
++            checks.run_checks(app_configs=self.apps.get_app_configs()),
++            [
++                Warning(self.msg, hint=self.hint, obj=Child, id="models.W042"),
++            ],
++        )
++
++    @override_settings(DEFAULT_AUTO_FIELD="django.db.models.BigAutoField")
++    def test_default_auto_field_setting(self):
++        class Model(models.Model):
++            pass
++
++        self.assertEqual(checks.run_checks(app_configs=self.apps.get_app_configs()), [])
++
++    def test_explicit_pk(self):
++        class Model(models.Model):
++            id = models.BigAutoField(primary_key=True)
++
++        self.assertEqual(checks.run_checks(app_configs=self.apps.get_app_configs()), [])
++
++    @isolate_apps("check_framework.apps.CheckPKConfig", kwarg_name="apps")
++    def test_app_default_auto_field(self, apps):
++        class ModelWithPkViaAppConfig(models.Model):
++            class Meta:
++                app_label = "check_framework.apps.CheckPKConfig"
++
++        self.assertEqual(checks.run_checks(app_configs=apps.get_app_configs()), [])
+diff --git a/tests/composite_pk/test_update.py b/tests/composite_pk/test_update.py
+index 8d786e8afb..697383b007 100644
+--- a/tests/composite_pk/test_update.py
++++ b/tests/composite_pk/test_update.py
+@@ -169,16 +169,13 @@ class CompositePKUpdateTests(TestCase):
+         token_3 = Token.objects.get(pk=self.token_3.pk)
+         self.assertEqual(token_3.secret, "bar")
+ 
+-    def test_cant_update_relation(self):
++    def test_cant_update_to_unsaved_object(self):
+         msg = (
+-            "Cannot update model field <django.db.models.fields.related.ForeignObject: "
+-            "user> (only non-relations and foreign keys permitted)"
++            "Unsaved model instance <User: User object ((None, None))> cannot be used "
++            "in an ORM query."
+         )
+ 
+-        with self.assertRaisesMessage(FieldError, msg):
+-            Comment.objects.update(user=self.user_1)
+-
+-        with self.assertRaisesMessage(FieldError, msg):
++        with self.assertRaisesMessage(ValueError, msg):
+             Comment.objects.update(user=User())
+ 
+     def test_cant_update_pk_field(self):
+diff --git a/tests/introspection/tests.py b/tests/introspection/tests.py
+index 327e5cc8c6..dc17313cc4 100644
+--- a/tests/introspection/tests.py
++++ b/tests/introspection/tests.py
+@@ -113,7 +113,7 @@ class IntrospectionTests(TransactionTestCase):
+             [
+                 connection.features.introspected_field_types[field]
+                 for field in (
+-                    "BigAutoField",
++                    "AutoField",
+                     "CharField",
+                     "CharField",
+                     "CharField",
+diff --git a/tests/middleware/tests.py b/tests/middleware/tests.py
+index c4aac0552b..2e796ecfc7 100644
+--- a/tests/middleware/tests.py
++++ b/tests/middleware/tests.py
+@@ -350,19 +350,6 @@ class CommonMiddlewareTest(SimpleTestCase):
+         response = CommonMiddleware(get_response)(self.rf.get("/"))
+         self.assertEqual(int(response.headers["Content-Length"]), bad_content_length)
+ 
+-    @override_settings(APPEND_SLASH=True)
+-    def test_content_length_header_added_to_append_slash_redirect(self):
+-        """
+-        The Content-Length header is set when redirecting with the APPEND_SLASH
+-        setting.
+-        """
+-        request = self.rf.get("/customurlconf/slash")
+-        request.urlconf = "middleware.extra_urls"
+-        r = CommonMiddleware(get_response_404)(request)
+-        self.assertEqual(r.status_code, 301)
+-        self.assertEqual(r.url, "/customurlconf/slash/")
+-        self.assertTrue(r.has_header("Content-Length"))
+-
+     # Other tests
+ 
+     @override_settings(DISALLOWED_USER_AGENTS=[re.compile(r"foo")])
+diff --git a/tests/migrations/test_migrations_no_changes/0001_initial.py b/tests/migrations/test_migrations_no_changes/0001_initial.py
+index 8a5f1a3357..42aadab7a0 100644
+--- a/tests/migrations/test_migrations_no_changes/0001_initial.py
++++ b/tests/migrations/test_migrations_no_changes/0001_initial.py
+@@ -6,7 +6,7 @@ class Migration(migrations.Migration):
+         migrations.CreateModel(
+             "Author",
+             [
+-                ("id", models.BigAutoField(primary_key=True)),
++                ("id", models.AutoField(primary_key=True)),
+                 ("name", models.CharField(max_length=255)),
+                 ("slug", models.SlugField(null=True)),
+                 ("age", models.IntegerField(default=0)),
+@@ -16,7 +16,7 @@ class Migration(migrations.Migration):
+         migrations.CreateModel(
+             "Tribble",
+             [
+-                ("id", models.BigAutoField(primary_key=True)),
++                ("id", models.AutoField(primary_key=True)),
+                 ("fluffy", models.BooleanField(default=True)),
+             ],
+         ),
+diff --git a/tests/migrations/test_migrations_no_changes/0002_second.py b/tests/migrations/test_migrations_no_changes/0002_second.py
+index 0f2c4de209..059b7ba2e7 100644
+--- a/tests/migrations/test_migrations_no_changes/0002_second.py
++++ b/tests/migrations/test_migrations_no_changes/0002_second.py
+@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
+         migrations.CreateModel(
+             "Book",
+             [
+-                ("id", models.BigAutoField(primary_key=True)),
++                ("id", models.AutoField(primary_key=True)),
+                 (
+                     "author",
+                     models.ForeignKey("migrations.Author", models.SET_NULL, null=True),
+diff --git a/tests/migrations/test_migrations_no_changes/0003_third.py b/tests/migrations/test_migrations_no_changes/0003_third.py
+index 1182bed53d..e810902a40 100644
+--- a/tests/migrations/test_migrations_no_changes/0003_third.py
++++ b/tests/migrations/test_migrations_no_changes/0003_third.py
+@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -28,7 +28,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+diff --git a/tests/migrations/test_migrations_no_default/0001_initial.py b/tests/migrations/test_migrations_no_default/0001_initial.py
+index f4395e7724..5be2a9268e 100644
+--- a/tests/migrations/test_migrations_no_default/0001_initial.py
++++ b/tests/migrations/test_migrations_no_default/0001_initial.py
+@@ -10,7 +10,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+diff --git a/tests/model_inheritance/test_abstract_inheritance.py b/tests/model_inheritance/test_abstract_inheritance.py
+index f1de28d800..2dd183a200 100644
+--- a/tests/model_inheritance/test_abstract_inheritance.py
++++ b/tests/model_inheritance/test_abstract_inheritance.py
+@@ -443,30 +443,30 @@ class AbstractInheritanceTests(SimpleTestCase):
+         self.assertEqual(
+             fields(model1),
+             [
+-                ("id", models.BigAutoField),
++                ("id", models.AutoField),
+                 ("name", models.CharField),
+                 ("age", models.IntegerField),
+             ],
+         )
+ 
+         self.assertEqual(
+-            fields(model2), [("id", models.BigAutoField), ("name", models.CharField)]
++            fields(model2), [("id", models.AutoField), ("name", models.CharField)]
+         )
+         self.assertEqual(getattr(model2, "age"), 2)
+ 
+         self.assertEqual(
+-            fields(model3), [("id", models.BigAutoField), ("name", models.CharField)]
++            fields(model3), [("id", models.AutoField), ("name", models.CharField)]
+         )
+ 
+         self.assertEqual(
+-            fields(model4), [("id", models.BigAutoField), ("name", models.CharField)]
++            fields(model4), [("id", models.AutoField), ("name", models.CharField)]
+         )
+         self.assertEqual(getattr(model4, "age"), 2)
+ 
+         self.assertEqual(
+             fields(model5),
+             [
+-                ("id", models.BigAutoField),
++                ("id", models.AutoField),
+                 ("foo", models.IntegerField),
+                 ("concretemodel_ptr", models.OneToOneField),
+                 ("age", models.SmallIntegerField),
+diff --git a/tests/model_options/test_default_pk.py b/tests/model_options/test_default_pk.py
+index 49d57e3fd7..896eddd828 100644
+--- a/tests/model_options/test_default_pk.py
++++ b/tests/model_options/test_default_pk.py
+@@ -10,14 +10,6 @@ class MyBigAutoField(models.BigAutoField):
+ 
+ @isolate_apps("model_options")
+ class TestDefaultPK(SimpleTestCase):
+-    def test_default_value_of_default_auto_field_setting(self):
+-        """django.conf.global_settings defaults to BigAutoField."""
+-
+-        class MyModel(models.Model):
+-            pass
+-
+-        self.assertIsInstance(MyModel._meta.pk, models.BigAutoField)
+-
+     @override_settings(DEFAULT_AUTO_FIELD="django.db.models.NonexistentAutoField")
+     def test_default_auto_field_setting_nonexistent(self):
+         msg = (
+diff --git a/tests/postgres_tests/array_default_migrations/0001_initial.py b/tests/postgres_tests/array_default_migrations/0001_initial.py
+index e725734b4b..7a8c993f65 100644
+--- a/tests/postgres_tests/array_default_migrations/0001_initial.py
++++ b/tests/postgres_tests/array_default_migrations/0001_initial.py
+@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+diff --git a/tests/postgres_tests/array_index_migrations/0001_initial.py b/tests/postgres_tests/array_index_migrations/0001_initial.py
+index b5fc4be725..d08243b67e 100644
+--- a/tests/postgres_tests/array_index_migrations/0001_initial.py
++++ b/tests/postgres_tests/array_index_migrations/0001_initial.py
+@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+diff --git a/tests/postgres_tests/migrations/0002_create_test_models.py b/tests/postgres_tests/migrations/0002_create_test_models.py
+index 859d45f29d..f9a102d3dc 100644
+--- a/tests/postgres_tests/migrations/0002_create_test_models.py
++++ b/tests/postgres_tests/migrations/0002_create_test_models.py
+@@ -25,7 +25,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -44,7 +44,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -65,7 +65,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -85,7 +85,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -125,7 +125,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -134,7 +134,7 @@ class Migration(migrations.Migration):
+                 ),
+                 (
+                     "field",
+-                    ArrayField(models.BigIntegerField(), blank=True, default=list),
++                    ArrayField(models.IntegerField(), blank=True, default=list),
+                 ),
+             ],
+             options={
+@@ -147,7 +147,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -169,7 +169,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -191,7 +191,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -200,13 +200,11 @@ class Migration(migrations.Migration):
+                 ),
+                 (
+                     "field",
+-                    ArrayField(models.BigIntegerField(), null=True, blank=True),
++                    ArrayField(models.IntegerField(), null=True, blank=True),
+                 ),
+                 (
+                     "field_nested",
+-                    ArrayField(
+-                        ArrayField(models.BigIntegerField(null=True)), null=True
+-                    ),
++                    ArrayField(ArrayField(models.IntegerField(null=True)), null=True),
+                 ),
+                 ("order", models.IntegerField(null=True)),
+             ],
+@@ -220,7 +218,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -237,7 +235,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -274,7 +272,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -292,7 +290,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -309,7 +307,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -343,7 +341,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -365,7 +363,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -387,7 +385,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -414,7 +412,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -429,7 +427,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -444,7 +442,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -471,7 +469,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -510,7 +508,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -532,7 +530,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+@@ -547,7 +545,7 @@ class Migration(migrations.Migration):
+             fields=[
+                 (
+                     "id",
+-                    models.BigAutoField(
++                    models.AutoField(
+                         verbose_name="ID",
+                         serialize=False,
+                         auto_created=True,
+diff --git a/tests/postgres_tests/models.py b/tests/postgres_tests/models.py
+index f07f4492b8..1563f6a35d 100644
+--- a/tests/postgres_tests/models.py
++++ b/tests/postgres_tests/models.py
+@@ -45,12 +45,12 @@ class PostgreSQLModel(models.Model):
+ 
+ 
+ class IntegerArrayModel(PostgreSQLModel):
+-    field = ArrayField(models.BigIntegerField(), default=list, blank=True)
++    field = ArrayField(models.IntegerField(), default=list, blank=True)
+ 
+ 
+ class NullableIntegerArrayModel(PostgreSQLModel):
+-    field = ArrayField(models.BigIntegerField(), blank=True, null=True)
+-    field_nested = ArrayField(ArrayField(models.BigIntegerField(null=True)), null=True)
++    field = ArrayField(models.IntegerField(), blank=True, null=True)
++    field_nested = ArrayField(ArrayField(models.IntegerField(null=True)), null=True)
+     order = models.IntegerField(null=True)
+ 
+ 
+diff --git a/tests/postgres_tests/test_constraints.py b/tests/postgres_tests/test_constraints.py
+index bcc2b5f97d..f107bffcfe 100644
+--- a/tests/postgres_tests/test_constraints.py
++++ b/tests/postgres_tests/test_constraints.py
+@@ -821,7 +821,7 @@ class ExclusionConstraintTests(PostgreSQLTestCase):
+                     OpClass(TsTzRange("start", "end", RangeBoundary()), "range_ops"),
+                     RangeOperators.OVERLAPS,
+                 ),
+-                (OpClass("room", "gist_int8_ops"), RangeOperators.EQUAL),
++                (OpClass("room", "gist_int4_ops"), RangeOperators.EQUAL),
+             ],
+             condition=Q(cancelled=False),
+         )
+diff --git a/tests/schema/tests.py b/tests/schema/tests.py
+index 88d4ebbc8b..a06553e680 100644
+--- a/tests/schema/tests.py
++++ b/tests/schema/tests.py
+@@ -1697,7 +1697,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(Book)
+         self.assertEqual(
+             columns["author_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         self.assertForeignKeyExists(Book, "author_id", "schema_author")
+         # Alter the FK
+@@ -1709,7 +1709,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(Book)
+         self.assertEqual(
+             columns["author_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         self.assertForeignKeyExists(Book, "author_id", "schema_author")
+ 
+@@ -1761,7 +1761,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(BookWithO2O)
+         self.assertEqual(
+             columns["author_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         # Ensure the field is unique
+         author = Author.objects.create(name="Joe")
+@@ -1783,7 +1783,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(Book)
+         self.assertEqual(
+             columns["author_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         # Ensure the field is not unique anymore
+         Book.objects.create(
+@@ -1807,7 +1807,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(Book)
+         self.assertEqual(
+             columns["author_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         # Ensure the field is not unique
+         author = Author.objects.create(name="Joe")
+@@ -1828,7 +1828,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(BookWithO2O)
+         self.assertEqual(
+             columns["author_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         # Ensure the field is unique now
+         BookWithO2O.objects.create(
+@@ -1901,7 +1901,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(Author)
+         field_type, _ = columns["note_ptr_id"]
+         self.assertEqual(
+-            field_type, connection.features.introspected_field_types["BigIntegerField"]
++            field_type, connection.features.introspected_field_types["IntegerField"]
+         )
+ 
+     def test_alter_field_fk_keeps_index(self):
+@@ -2506,7 +2506,7 @@ class SchemaTests(TransactionTestCase):
+         )
+         self.assertEqual(
+             columns["tagm2mtest_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+ 
+     def test_m2m_create(self):
+@@ -2551,11 +2551,11 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(LocalTagThrough)
+         self.assertEqual(
+             columns["book_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+         self.assertEqual(
+             columns["tag_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+ 
+     def test_m2m_create_through(self):
+@@ -2651,7 +2651,7 @@ class SchemaTests(TransactionTestCase):
+         columns = self.column_classes(new_field.remote_field.through)
+         self.assertEqual(
+             columns["tagm2mtest_id"][0],
+-            connection.features.introspected_field_types["BigIntegerField"],
++            connection.features.introspected_field_types["IntegerField"],
+         )
+ 
+         # "Alter" the field. This should not rename the DB table to itself.
+@@ -4537,7 +4537,7 @@ class SchemaTests(TransactionTestCase):
+         letters.
+         """
+ 
+-        def get_field(*args, field_class=BigIntegerField, **kwargs):
++        def get_field(*args, field_class=IntegerField, **kwargs):
+             kwargs["db_column"] = "CamelCase"
+             field = field_class(*args, **kwargs)
+             field.set_attributes_from_name("CamelCase")
+diff --git a/tests/template_tests/test_partials.py b/tests/template_tests/test_partials.py
+index 984f0441c2..8f1a74b2ec 100644
+--- a/tests/template_tests/test_partials.py
++++ b/tests/template_tests/test_partials.py
+@@ -4,9 +4,7 @@ from unittest import mock
+ from django.http import HttpResponse
+ from django.template import (
+     Context,
+-    NodeList,
+     Origin,
+-    PartialTemplate,
+     Template,
+     TemplateDoesNotExist,
+     TemplateSyntaxError,
+@@ -17,8 +15,6 @@ from django.template.loader import render_to_string
+ from django.test import TestCase, override_settings
+ from django.urls import path, reverse
+ 
+-from .utils import setup
+-
+ engine = engines["django"]
+ 
+ 
+@@ -32,6 +28,21 @@ class PartialTagsTests(TestCase):
+             ):
+                 engine.get_template(template_name)
+ 
++    def test_template_source_is_correct(self):
++        partial = engine.get_template("partial_examples.html#test-partial")
++        self.assertEqual(
++            partial.template.source,
++            "{% partialdef test-partial %}\nTEST-PARTIAL-CONTENT\n{% endpartialdef %}",
++        )
++
++    def test_template_source_inline_is_correct(self):
++        partial = engine.get_template("partial_examples.html#inline-partial")
++        self.assertEqual(
++            partial.template.source,
++            "{% partialdef inline-partial inline %}\nINLINE-CONTENT\n"
++            "{% endpartialdef %}",
++        )
++
+     def test_full_template_from_loader(self):
+         template = engine.get_template("partial_examples.html")
+         rendered = template.render({})
+@@ -138,16 +149,6 @@ class PartialTagsTests(TestCase):
+         rendered_content = template_with_partial.render({})
+         self.assertEqual("TEST-PARTIAL-CONTENT", rendered_content.strip())
+ 
+-    def test_template_source_warning(self):
+-        partial = engine.get_template("partial_examples.html#test-partial")
+-        with self.assertWarnsMessage(
+-            RuntimeWarning,
+-            "PartialTemplate.source is only available when template "
+-            "debugging is enabled.",
+-        ) as ctx:
+-            self.assertEqual(partial.template.source, "")
+-        self.assertEqual(ctx.filename, __file__)
+-
+ 
+ class RobustPartialHandlingTests(TestCase):
+ 
+@@ -218,18 +219,8 @@ class RobustPartialHandlingTests(TestCase):
+ 
+ class FindPartialSourceTests(TestCase):
+ 
+-    @setup(
+-        {
+-            "partial_source_success_template": (
+-                "{% partialdef test-partial %}\n"
+-                "TEST-PARTIAL-CONTENT\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_success(self):
+-        template = self.engine.get_template("partial_source_success_template")
++        template = engine.get_template("partial_examples.html").template
+         partial_proxy = template.extra_data["partials"]["test-partial"]
+ 
+         expected = """{% partialdef test-partial %}
+@@ -237,18 +228,8 @@ TEST-PARTIAL-CONTENT
+ {% endpartialdef %}"""
+         self.assertEqual(partial_proxy.source.strip(), expected.strip())
+ 
+-    @setup(
+-        {
+-            "partial_source_with_inline_template": (
+-                "{% partialdef inline-partial inline %}\n"
+-                "INLINE-CONTENT\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_with_inline(self):
+-        template = self.engine.get_template("partial_source_with_inline_template")
++        template = engine.get_template("partial_examples.html").template
+         partial_proxy = template.extra_data["partials"]["inline-partial"]
+ 
+         expected = """{% partialdef inline-partial inline %}
+@@ -256,52 +237,38 @@ INLINE-CONTENT
+ {% endpartialdef %}"""
+         self.assertEqual(partial_proxy.source.strip(), expected.strip())
+ 
+-    def test_find_partial_source_fallback_cases(self):
+-        cases = {"None offsets": (None, None), "Out of bounds offsets": (10, 20)}
+-        for name, (source_start, source_end) in cases.items():
+-            with self.subTest(name):
+-                partial = PartialTemplate(
+-                    NodeList(),
+-                    Origin("test"),
+-                    "test",
+-                    source_start=source_start,
+-                    source_end=source_end,
+-                )
+-                result = partial.find_partial_source("nonexistent-partial")
+-                self.assertEqual(result, "")
+-
+-    @setup(
+-        {
+-            "empty_partial_template": ("{% partialdef empty %}{% endpartialdef %}"),
+-        },
+-        debug_only=True,
+-    )
++    def test_find_partial_source_nonexistent_partial(self):
++        template = engine.get_template("partial_examples.html").template
++        partial_proxy = template.extra_data["partials"]["test-partial"]
++
++        result = partial_proxy.find_partial_source(
++            template.source, "nonexistent-partial"
++        )
++        self.assertEqual(result, "")
++
+     def test_find_partial_source_empty_partial(self):
+-        template = self.engine.get_template("empty_partial_template")
++        template_source = "{% partialdef empty %}{% endpartialdef %}"
++        template = Template(template_source)
+         partial_proxy = template.extra_data["partials"]["empty"]
+ 
+-        result = partial_proxy.find_partial_source(template.source)
++        result = partial_proxy.find_partial_source(template_source, "empty")
+         self.assertEqual(result, "{% partialdef empty %}{% endpartialdef %}")
+ 
+-    @setup(
+-        {
+-            "consecutive_partials_template": (
+-                "{% partialdef empty %}{% endpartialdef %}"
+-                "{% partialdef other %}...{% endpartialdef %}"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_multiple_consecutive_partials(self):
+-        template = self.engine.get_template("consecutive_partials_template")
++
++        template_source = (
++            "{% partialdef empty %}{% endpartialdef %}"
++            "{% partialdef other %}...{% endpartialdef %}"
++        )
++        template = Template(template_source)
+ 
+         empty_proxy = template.extra_data["partials"]["empty"]
+         other_proxy = template.extra_data["partials"]["other"]
+ 
+-        empty_result = empty_proxy.find_partial_source(template.source)
++        empty_result = empty_proxy.find_partial_source(template_source, "empty")
+         self.assertEqual(empty_result, "{% partialdef empty %}{% endpartialdef %}")
+ 
+-        other_result = other_proxy.find_partial_source(template.source)
++        other_result = other_proxy.find_partial_source(template_source, "other")
+         self.assertEqual(other_result, "{% partialdef other %}...{% endpartialdef %}")
+ 
+     def test_partials_with_duplicate_names(self):
+@@ -339,40 +306,28 @@ INLINE-CONTENT
+                 ):
+                     Template(template_source, origin=Origin(name="template.html"))
+ 
+-    @setup(
+-        {
+-            "named_end_tag_template": (
+-                "{% partialdef thing %}CONTENT{% endpartialdef thing %}"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_supports_named_end_tag(self):
+-        template = self.engine.get_template("named_end_tag_template")
++        template_source = "{% partialdef thing %}CONTENT{% endpartialdef thing %}"
++        template = Template(template_source)
+         partial_proxy = template.extra_data["partials"]["thing"]
+ 
+-        result = partial_proxy.find_partial_source(template.source)
++        result = partial_proxy.find_partial_source(template_source, "thing")
+         self.assertEqual(
+             result, "{% partialdef thing %}CONTENT{% endpartialdef thing %}"
+         )
+ 
+-    @setup(
+-        {
+-            "nested_partials_basic_template": (
+-                "{% partialdef outer %}"
+-                "{% partialdef inner %}...{% endpartialdef %}"
+-                "{% endpartialdef %}"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_supports_nested_partials(self):
+-        template = self.engine.get_template("nested_partials_basic_template")
++        template_source = (
++            "{% partialdef outer %}"
++            "{% partialdef inner %}...{% endpartialdef %}"
++            "{% endpartialdef %}"
++        )
++        template = Template(template_source)
+ 
+         empty_proxy = template.extra_data["partials"]["outer"]
+         other_proxy = template.extra_data["partials"]["inner"]
+ 
+-        outer_result = empty_proxy.find_partial_source(template.source)
++        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+         self.assertEqual(
+             outer_result,
+             (
+@@ -381,26 +336,21 @@ INLINE-CONTENT
+             ),
+         )
+ 
+-        inner_result = other_proxy.find_partial_source(template.source)
++        inner_result = other_proxy.find_partial_source(template_source, "inner")
+         self.assertEqual(inner_result, "{% partialdef inner %}...{% endpartialdef %}")
+ 
+-    @setup(
+-        {
+-            "nested_partials_named_end_template": (
+-                "{% partialdef outer %}"
+-                "{% partialdef inner %}...{% endpartialdef inner %}"
+-                "{% endpartialdef outer %}"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_supports_nested_partials_and_named_end_tags(self):
+-        template = self.engine.get_template("nested_partials_named_end_template")
++        template_source = (
++            "{% partialdef outer %}"
++            "{% partialdef inner %}...{% endpartialdef inner %}"
++            "{% endpartialdef outer %}"
++        )
++        template = Template(template_source)
+ 
+         empty_proxy = template.extra_data["partials"]["outer"]
+         other_proxy = template.extra_data["partials"]["inner"]
+ 
+-        outer_result = empty_proxy.find_partial_source(template.source)
++        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+         self.assertEqual(
+             outer_result,
+             (
+@@ -409,28 +359,23 @@ INLINE-CONTENT
+             ),
+         )
+ 
+-        inner_result = other_proxy.find_partial_source(template.source)
++        inner_result = other_proxy.find_partial_source(template_source, "inner")
+         self.assertEqual(
+             inner_result, "{% partialdef inner %}...{% endpartialdef inner %}"
+         )
+ 
+-    @setup(
+-        {
+-            "nested_partials_mixed_end_1_template": (
+-                "{% partialdef outer %}"
+-                "{% partialdef inner %}...{% endpartialdef %}"
+-                "{% endpartialdef outer %}"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_supports_nested_partials_and_mixed_end_tags_1(self):
+-        template = self.engine.get_template("nested_partials_mixed_end_1_template")
++        template_source = (
++            "{% partialdef outer %}"
++            "{% partialdef inner %}...{% endpartialdef %}"
++            "{% endpartialdef outer %}"
++        )
++        template = Template(template_source)
+ 
+         empty_proxy = template.extra_data["partials"]["outer"]
+         other_proxy = template.extra_data["partials"]["inner"]
+ 
+-        outer_result = empty_proxy.find_partial_source(template.source)
++        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+         self.assertEqual(
+             outer_result,
+             (
+@@ -439,26 +384,21 @@ INLINE-CONTENT
+             ),
+         )
+ 
+-        inner_result = other_proxy.find_partial_source(template.source)
++        inner_result = other_proxy.find_partial_source(template_source, "inner")
+         self.assertEqual(inner_result, "{% partialdef inner %}...{% endpartialdef %}")
+ 
+-    @setup(
+-        {
+-            "nested_partials_mixed_end_2_template": (
+-                "{% partialdef outer %}"
+-                "{% partialdef inner %}...{% endpartialdef inner %}"
+-                "{% endpartialdef %}"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+     def test_find_partial_source_supports_nested_partials_and_mixed_end_tags_2(self):
+-        template = self.engine.get_template("nested_partials_mixed_end_2_template")
++        template_source = (
++            "{% partialdef outer %}"
++            "{% partialdef inner %}...{% endpartialdef inner %}"
++            "{% endpartialdef %}"
++        )
++        template = Template(template_source)
+ 
+         empty_proxy = template.extra_data["partials"]["outer"]
+         other_proxy = template.extra_data["partials"]["inner"]
+ 
+-        outer_result = empty_proxy.find_partial_source(template.source)
++        outer_result = empty_proxy.find_partial_source(template_source, "outer")
+         self.assertEqual(
+             outer_result,
+             (
+@@ -467,138 +407,7 @@ INLINE-CONTENT
+             ),
+         )
+ 
+-        inner_result = other_proxy.find_partial_source(template.source)
++        inner_result = other_proxy.find_partial_source(template_source, "inner")
+         self.assertEqual(
+             inner_result, "{% partialdef inner %}...{% endpartialdef inner %}"
+         )
+-
+-    @setup(
+-        {
+-            "partial_embedded_in_verbatim": (
+-                "{% verbatim %}\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>Should be ignored</p>"
+-                "{% endpartialdef testing-name %}\n"
+-                "{% endverbatim %}\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>Content</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+-    def test_partial_template_embedded_in_verbatim(self):
+-        template = self.engine.get_template("partial_embedded_in_verbatim")
+-        partial_template = template.extra_data["partials"]["testing-name"]
+-        self.assertEqual(
+-            partial_template.source,
+-            "{% partialdef testing-name %}\n<p>Content</p>\n{% endpartialdef %}",
+-        )
+-
+-    @setup(
+-        {
+-            "partial_debug_source": (
+-                "{% partialdef testing-name %}\n"
+-                "<p>Content</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+-    def test_partial_source_uses_offsets_in_debug(self):
+-        template = self.engine.get_template("partial_debug_source")
+-        partial_template = template.extra_data["partials"]["testing-name"]
+-
+-        self.assertEqual(partial_template._source_start, 0)
+-        self.assertEqual(partial_template._source_end, 64)
+-        expected = template.source[
+-            partial_template._source_start : partial_template._source_end
+-        ]
+-        self.assertEqual(partial_template.source, expected)
+-
+-    @setup(
+-        {
+-            "partial_embedded_in_named_verbatim": (
+-                "{% verbatim block1 %}\n"
+-                "{% partialdef testing-name %}\n"
+-                "{% endverbatim block1 %}\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>Named Content</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+-    def test_partial_template_embedded_in_named_verbatim(self):
+-        template = self.engine.get_template("partial_embedded_in_named_verbatim")
+-        partial_template = template.extra_data["partials"]["testing-name"]
+-        self.assertEqual(
+-            "{% partialdef testing-name %}\n<p>Named Content</p>\n{% endpartialdef %}",
+-            partial_template.source,
+-        )
+-
+-    @setup(
+-        {
+-            "partial_embedded_in_comment_block": (
+-                "{% comment %}\n"
+-                "{% partialdef testing-name %}\n"
+-                "{% endcomment %}\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>Comment Content</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+-    def test_partial_template_embedded_in_comment_block(self):
+-        template = self.engine.get_template("partial_embedded_in_comment_block")
+-        partial_template = template.extra_data["partials"]["testing-name"]
+-        self.assertEqual(
+-            partial_template.source,
+-            "{% partialdef testing-name %}\n"
+-            "<p>Comment Content</p>\n"
+-            "{% endpartialdef %}",
+-        )
+-
+-    @setup(
+-        {
+-            "partial_embedded_in_inline_comment": (
+-                "{# {% partialdef testing-name %} #}\n"
+-                "{% partialdef testing-name %}\n"
+-                "<p>Inline Comment Content</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+-    def test_partial_template_embedded_in_inline_comment(self):
+-        template = self.engine.get_template("partial_embedded_in_inline_comment")
+-        partial_template = template.extra_data["partials"]["testing-name"]
+-        self.assertEqual(
+-            partial_template.source,
+-            "{% partialdef testing-name %}\n"
+-            "<p>Inline Comment Content</p>\n"
+-            "{% endpartialdef %}",
+-        )
+-
+-    @setup(
+-        {
+-            "partial_contains_fake_end_inside_verbatim": (
+-                "{% partialdef testing-name %}\n"
+-                "{% verbatim %}{% endpartialdef %}{% endverbatim %}\n"
+-                "<p>Body</p>\n"
+-                "{% endpartialdef %}\n"
+-            ),
+-        },
+-        debug_only=True,
+-    )
+-    def test_partial_template_contains_fake_end_inside_verbatim(self):
+-        template = self.engine.get_template("partial_contains_fake_end_inside_verbatim")
+-        partial_template = template.extra_data["partials"]["testing-name"]
+-        self.assertEqual(
+-            partial_template.source,
+-            "{% partialdef testing-name %}\n"
+-            "{% verbatim %}{% endpartialdef %}{% endverbatim %}\n"
+-            "<p>Body</p>\n"
+-            "{% endpartialdef %}",
+-        )
+diff --git a/tests/template_tests/utils.py b/tests/template_tests/utils.py
+index da5da123f1..9bab583e79 100644
+--- a/tests/template_tests/utils.py
++++ b/tests/template_tests/utils.py
+@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
+ TEMPLATE_DIR = os.path.join(ROOT, "templates")
+ 
+ 
+-def setup(templates, *args, test_once=False, debug_only=False):
++def setup(templates, *args, test_once=False):
+     """
+     Runs test method multiple times in the following order:
+ 
+@@ -54,14 +54,11 @@ def setup(templates, *args, test_once=False, debug_only=False):
+             self.engine = Engine(
+                 libraries=libraries,
+                 loaders=loaders,
+-                debug=debug_only,
+             )
+             func(self)
+             if test_once:
+                 return
+             func(self)
+-            if debug_only:
+-                return
+ 
+             self.engine = Engine(
+                 libraries=libraries,
+diff --git a/tests/test_sqlite.py b/tests/test_sqlite.py
+index 0e6b0f672a..1cdc6976b3 100644
+--- a/tests/test_sqlite.py
++++ b/tests/test_sqlite.py
+@@ -28,4 +28,6 @@ PASSWORD_HASHERS = [
+     "django.contrib.auth.hashers.MD5PasswordHasher",
+ ]
+ 
++DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
++
+ USE_TZ = False
+diff --git a/tests/update/models.py b/tests/update/models.py
+index 3d93915c9f..d71fc887c7 100644
+--- a/tests/update/models.py
++++ b/tests/update/models.py
+@@ -41,9 +41,6 @@ class Foo(models.Model):
+ 
+ class Bar(models.Model):
+     foo = models.ForeignKey(Foo, models.CASCADE, to_field="target")
+-    o2o_foo = models.OneToOneField(
+-        Foo, models.CASCADE, related_name="o2o_bar", null=True
+-    )
+     m2m_foo = models.ManyToManyField(Foo, related_name="m2m_foo")
+     x = models.IntegerField(default=0)
+ 
+diff --git a/tests/update/tests.py b/tests/update/tests.py
+index af5939a2ef..bbff0e4ff4 100644
+--- a/tests/update/tests.py
++++ b/tests/update/tests.py
+@@ -165,38 +165,6 @@ class AdvancedTests(TestCase):
+         with self.assertRaisesMessage(FieldError, msg):
+             Bar.objects.update(m2m_foo="whatever")
+ 
+-    def test_update_reverse_m2m_descriptor(self):
+-        msg = (
+-            "Cannot update model field <ManyToManyRel: update.bar> "
+-            "(only non-relations and foreign keys permitted)."
+-        )
+-        with self.assertRaisesMessage(FieldError, msg):
+-            Foo.objects.update(m2m_foo="whatever")
+-
+-    def test_update_reverse_fk_descriptor(self):
+-        msg = (
+-            "Cannot update model field <ManyToOneRel: update.bar> "
+-            "(only non-relations and foreign keys permitted)."
+-        )
+-        with self.assertRaisesMessage(FieldError, msg):
+-            Foo.objects.update(bar="whatever")
+-
+-    def test_update_reverse_o2o_descriptor(self):
+-        msg = (
+-            "Cannot update model field <OneToOneRel: update.bar> "
+-            "(only non-relations and foreign keys permitted)."
+-        )
+-        with self.assertRaisesMessage(FieldError, msg):
+-            Foo.objects.update(o2o_bar="whatever")
+-
+-    def test_update_reverse_mti_parent_link_descriptor(self):
+-        msg = (
+-            "Cannot update model field <OneToOneRel: update.uniquenumberchild> "
+-            "(only non-relations and foreign keys permitted)."
+-        )
+-        with self.assertRaisesMessage(FieldError, msg):
+-            UniqueNumber.objects.update(uniquenumberchild="whatever")
+-
+     def test_update_transformed_field(self):
+         A.objects.create(x=5)
+         A.objects.create(x=-6)

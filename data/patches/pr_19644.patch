@@ -1,0 +1,1320 @@
+diff --git a/.github/workflows/check-commit-messages.yml b/.github/workflows/check-commit-messages.yml
+deleted file mode 100644
+index c7c7bd0760..0000000000
+--- a/.github/workflows/check-commit-messages.yml
++++ /dev/null
+@@ -1,63 +0,0 @@
+-name: Check commit prefix
+-
+-on:
+-  pull_request:
+-    types: [edited, opened, synchronize, reopened, ready_for_review]
+-
+-concurrency:
+-  group: ${{ github.workflow }}-${{ github.ref }}
+-  cancel-in-progress: true
+-
+-jobs:
+-  check-commit-prefix:
+-    if: startsWith(github.event.pull_request.base.ref, 'stable/')
+-    runs-on: ubuntu-latest
+-    steps:
+-      - uses: actions/checkout@v4
+-
+-      - name: Calculate commit prefix
+-        id: vars
+-        run: |
+-          BASE="${{ github.event.pull_request.base.ref }}"
+-          HEAD="${{ github.event.pull_request.head.ref }}"
+-          echo "BASE=$BASE" >> $GITHUB_ENV
+-          echo "HEAD=$HEAD" >> $GITHUB_ENV
+-          VERSION="${BASE#stable/}"
+-          echo "prefix=[$VERSION]" >> $GITHUB_OUTPUT
+-
+-      - name: Check PR title prefix
+-        run: |
+-          TITLE="${{ github.event.pull_request.title }}"
+-          PREFIX="${{ steps.vars.outputs.prefix }}"
+-          if [[ "$TITLE" != "$PREFIX"* ]]; then
+-            echo "❌ PR title must start with the required prefix: $PREFIX"
+-            exit 1
+-          fi
+-          echo "✅ PR title has the required prefix."
+-
+-      - name: Fetch base and head branches
+-        run: |
+-          git fetch origin $BASE
+-          git fetch origin $HEAD
+-
+-      - name: Check commit messages prefix
+-        run: |
+-          PREFIX="${{ steps.vars.outputs.prefix }}"
+-          COMMITS=$(git rev-list origin/${BASE}..origin/${HEAD})
+-          echo "Checking commit messages for required prefix: $PREFIX"
+-          FAIL=0
+-          for SHA in $COMMITS; do
+-            MSG=$(git log -1 --pretty=%s $SHA)
+-            echo "Checking commit $SHA: $MSG"
+-            if [[ "$MSG" != "$PREFIX"* ]]; then
+-              echo "❌ Commit $SHA must start with the required prefix: $PREFIX"
+-              FAIL=1
+-            fi
+-          done
+-
+-          if [[ $FAIL -eq 1 ]]; then
+-            echo "One or more commit messages are missing the required prefix."
+-            exit 1
+-          fi
+-
+-          echo "✅ All commits have the required prefix."
+diff --git a/django/contrib/admin/tests.py b/django/contrib/admin/tests.py
+index 3982142330..d711f13010 100644
+--- a/django/contrib/admin/tests.py
++++ b/django/contrib/admin/tests.py
+@@ -148,6 +148,14 @@ class AdminSeleniumTestCase(SeleniumTestCase, StaticLiveServerTestCase):
+ 
+         self.wait_page_ready(timeout=timeout)
+ 
++    def trigger_resize(self):
++        width = self.selenium.get_window_size()["width"]
++        height = self.selenium.get_window_size()["height"]
++        self.selenium.set_window_size(width + 1, height)
++        self.wait_page_ready()
++        self.selenium.set_window_size(width, height)
++        self.wait_page_ready()
++
+     def admin_login(self, username, password, login_url="/admin/"):
+         """
+         Log in to the admin.
+diff --git a/django/utils/deprecation.py b/django/utils/deprecation.py
+index 7d5289bd3c..6f3852cc04 100644
+--- a/django/utils/deprecation.py
++++ b/django/utils/deprecation.py
+@@ -1,13 +1,8 @@
+-import functools
+ import inspect
+-import os
+ import warnings
+-from collections import Counter
+ 
+ from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
+ 
+-import django
+-
+ 
+ class RemovedInDjango61Warning(DeprecationWarning):
+     pass
+@@ -88,181 +83,6 @@ class RenameMethodsBase(type):
+         return new_class
+ 
+ 
+-def deprecate_posargs(deprecation_warning, remappable_names, /):
+-    """
+-    Function/method decorator to deprecate some or all positional arguments.
+-
+-    The decorated function will map any positional arguments after the ``*`` to
+-    the corresponding keyword arguments and issue a deprecation warning.
+-
+-    The decorator takes two arguments: a RemovedInDjangoXXWarning warning
+-    category and a list of parameter names that have been changed from
+-    positional-or-keyword to keyword-only, in their original positional order.
+-
+-    Works on both functions and methods. To apply to a class constructor,
+-    decorate its __init__() method. To apply to a staticmethod or classmethod,
+-    use @deprecate_posargs after @staticmethod or @classmethod.
+-
+-    Example: to deprecate passing option1 or option2 as posargs, change::
+-
+-        def some_func(request, option1, option2=True):
+-            ...
+-
+-    to::
+-
+-        @deprecate_posargs(RemovedInDjangoXXWarning, ["option1", "option2"])
+-        def some_func(request, *, option1, option2=True):
+-            ...
+-
+-    After the deprecation period, remove the decorator (but keep the ``*``)::
+-
+-        def some_func(request, *, option1, option2=True):
+-            ...
+-
+-    Caution: during the deprecation period, do not add any new *positional*
+-    parameters or change the remaining ones. For example, this attempt to add a
+-    new param would break code using the deprecated posargs::
+-
+-        @deprecate_posargs(RemovedInDjangoXXWarning, ["option1", "option2"])
+-        def some_func(request, wrong_new_param=None, *, option1, option2=True):
+-            # Broken: existing code may pass a value intended as option1 in the
+-            # wrong_new_param position.
+-            ...
+-
+-    However, it's acceptable to add new *keyword-only* parameters and to
+-    re-order the existing ones, so long as the list passed to
+-    @deprecate_posargs is kept in the original posargs order. This change will
+-    work without breaking existing code::
+-
+-        @deprecate_posargs(RemovedInDjangoXXWarning, ["option1", "option2"])
+-        def some_func(request, *, new_param=None, option2=True, option1):
+-            ...
+-
+-    The @deprecate_posargs decorator adds a small amount of overhead. In most
+-    cases it won't be significant, but use with care in performance-critical
+-    code paths.
+-    """
+-
+-    def decorator(func):
+-        if isinstance(func, type):
+-            raise TypeError(
+-                "@deprecate_posargs cannot be applied to a class. (Apply it "
+-                "to the __init__ method.)"
+-            )
+-        if isinstance(func, classmethod):
+-            raise TypeError("Apply @classmethod before @deprecate_posargs.")
+-        if isinstance(func, staticmethod):
+-            raise TypeError("Apply @staticmethod before @deprecate_posargs.")
+-
+-        params = inspect.signature(func).parameters
+-        num_by_kind = Counter(param.kind for param in params.values())
+-
+-        if num_by_kind[inspect.Parameter.VAR_POSITIONAL] > 0:
+-            raise TypeError(
+-                "@deprecate_posargs() cannot be used with variable positional `*args`."
+-            )
+-
+-        num_positional_params = (
+-            num_by_kind[inspect.Parameter.POSITIONAL_ONLY]
+-            + num_by_kind[inspect.Parameter.POSITIONAL_OR_KEYWORD]
+-        )
+-        num_keyword_only_params = num_by_kind[inspect.Parameter.KEYWORD_ONLY]
+-        if num_keyword_only_params < 1:
+-            raise TypeError(
+-                "@deprecate_posargs() requires at least one keyword-only parameter "
+-                "(after a `*` entry in the parameters list)."
+-            )
+-        if any(
+-            name not in params or params[name].kind != inspect.Parameter.KEYWORD_ONLY
+-            for name in remappable_names
+-        ):
+-            raise TypeError(
+-                "@deprecate_posargs() requires all remappable_names to be "
+-                "keyword-only parameters."
+-            )
+-
+-        num_remappable_args = len(remappable_names)
+-        max_positional_args = num_positional_params + num_remappable_args
+-
+-        func_name = func.__name__
+-        if func_name == "__init__":
+-            # In the warning, show "ClassName()" instead of "__init__()".
+-            # The class isn't defined yet, but its name is in __qualname__.
+-            # Some examples of __qualname__:
+-            # - ClassName.__init__
+-            # - Nested.ClassName.__init__
+-            # - MyTests.test_case.<locals>.ClassName.__init__
+-            local_name = func.__qualname__.rsplit("<locals>.", 1)[-1]
+-            class_name = local_name.replace(".__init__", "")
+-            func_name = class_name
+-
+-        def remap_deprecated_args(args, kwargs):
+-            """
+-            Move deprecated positional args to kwargs and issue a warning.
+-            Return updated (args, kwargs).
+-            """
+-            if (num_positional_args := len(args)) > max_positional_args:
+-                raise TypeError(
+-                    f"{func_name}() takes at most {max_positional_args} positional "
+-                    f"argument(s) (including {num_remappable_args} deprecated) but "
+-                    f"{num_positional_args} were given."
+-                )
+-
+-            # Identify which of the _potentially remappable_ params are
+-            # actually _being remapped_ in this particular call.
+-            remapped_names = remappable_names[
+-                : num_positional_args - num_positional_params
+-            ]
+-            conflicts = set(remapped_names) & set(kwargs)
+-            if conflicts:
+-                # Report duplicate names in the original parameter order.
+-                conflicts_str = ", ".join(
+-                    f"'{name}'" for name in remapped_names if name in conflicts
+-                )
+-                raise TypeError(
+-                    f"{func_name}() got both deprecated positional and keyword "
+-                    f"argument values for {conflicts_str}."
+-                )
+-
+-            # Do the remapping.
+-            remapped_kwargs = dict(
+-                zip(remapped_names, args[num_positional_params:], strict=True)
+-            )
+-            remaining_args = args[:num_positional_params]
+-            updated_kwargs = kwargs | remapped_kwargs
+-
+-            # Issue the deprecation warning.
+-            remapped_names_str = ", ".join(f"'{name}'" for name in remapped_names)
+-            warnings.warn(
+-                f"Passing positional argument(s) {remapped_names_str} to {func_name}() "
+-                "is deprecated. Use keyword arguments instead.",
+-                deprecation_warning,
+-                skip_file_prefixes=(os.path.dirname(django.__file__),),
+-            )
+-
+-            return remaining_args, updated_kwargs
+-
+-        if iscoroutinefunction(func):
+-
+-            @functools.wraps(func)
+-            async def wrapper(*args, **kwargs):
+-                if len(args) > num_positional_params:
+-                    args, kwargs = remap_deprecated_args(args, kwargs)
+-                return await func(*args, **kwargs)
+-
+-        else:
+-
+-            @functools.wraps(func)
+-            def wrapper(*args, **kwargs):
+-                if len(args) > num_positional_params:
+-                    args, kwargs = remap_deprecated_args(args, kwargs)
+-                return func(*args, **kwargs)
+-
+-        return wrapper
+-
+-    return decorator
+-
+-
+ class MiddlewareMixin:
+     sync_capable = True
+     async_capable = True
+diff --git a/docs/internals/contributing/writing-code/submitting-patches.txt b/docs/internals/contributing/writing-code/submitting-patches.txt
+index b8ead27ded..fe354a0ba1 100644
+--- a/docs/internals/contributing/writing-code/submitting-patches.txt
++++ b/docs/internals/contributing/writing-code/submitting-patches.txt
+@@ -312,11 +312,6 @@ Once you have completed these steps, you are finished with the deprecation.
+ In each :term:`feature release <Feature release>`, all
+ ``RemovedInDjangoXXWarning``\s matching the new version are removed.
+ 
+-The ``django.utils.deprecation`` module provides some helpful deprecation
+-utilities, such as a ``@deprecate_posargs`` decorator to assist with converting
+-positional-or-keyword arguments to keyword-only. See the inline documentation
+-in the module source.
+-
+ JavaScript contributions
+ ========================
+ 
+diff --git a/tests/admin_views/tests.py b/tests/admin_views/tests.py
+index 2029909df9..ba322bd344 100644
+--- a/tests/admin_views/tests.py
++++ b/tests/admin_views/tests.py
+@@ -6204,6 +6204,7 @@ class SeleniumTests(AdminSeleniumTestCase):
+         user = User.objects.create_user(username="new", password="newuser")
+         url = self.live_server_url + reverse("admin:auth_user_change", args=[user.id])
+         self.selenium.get(url)
++        self.trigger_resize()
+ 
+         # Scroll to the User permissions section.
+         user_permissions = self.selenium.find_element(
+@@ -6243,9 +6244,8 @@ class SeleniumTests(AdminSeleniumTestCase):
+             ).perform()
+ 
+         # Move focus to other element.
+-        self.selenium.find_element(
+-            By.CSS_SELECTOR, "#id_user_permissions_selected_input"
+-        ).click()
++        body = self.selenium.find_element(By.TAG_NAME, "body")
++        body.send_keys(Keys.TAB)
+         self.take_screenshot("selectbox-chosen-perms-some-selected")
+ 
+     @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
+diff --git a/tests/admin_widgets/tests.py b/tests/admin_widgets/tests.py
+index 0aeaf3c24d..83f5481832 100644
+--- a/tests/admin_widgets/tests.py
++++ b/tests/admin_widgets/tests.py
+@@ -1541,6 +1541,7 @@ class HorizontalVerticalFilterSeleniumTests(AdminWidgetSeleniumTestCase):
+             )
+ 
+             self.wait_page_ready()
++            self.trigger_resize()
+             self.execute_basic_operations("vertical", "students")
+             self.execute_basic_operations("horizontal", "alumni")
+ 
+diff --git a/tests/deprecation/test_deprecate_posargs.py b/tests/deprecation/test_deprecate_posargs.py
+deleted file mode 100644
+index 166fe5dd69..0000000000
+--- a/tests/deprecation/test_deprecate_posargs.py
++++ /dev/null
+@@ -1,404 +0,0 @@
+-import inspect
+-
+-from django.test import SimpleTestCase
+-from django.utils.deprecation import RemovedAfterNextVersionWarning, deprecate_posargs
+-
+-
+-class DeprecatePosargsTests(SimpleTestCase):
+-    # Note: these tests use the generic RemovedAfterNextVersionWarning so they
+-    # don't need to be updated each release. In actual use, you must substitute
+-    # a specific RemovedInDjangoXXWarning.
+-
+-    def assertDeprecated(self, params, name):
+-        msg = (
+-            "Passing positional argument(s) {0} to {1}() is deprecated. Use keyword "
+-            "arguments instead."
+-        )
+-        return self.assertWarnsMessage(
+-            RemovedAfterNextVersionWarning, msg.format(params, name)
+-        )
+-
+-    def test_all_keyword_only_params(self):
+-        """All positional arguments are remapped to keyword-only arguments."""
+-
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-        def some_func(*, a=1, b=2):
+-            return a, b
+-
+-        with (
+-            self.subTest("Multiple affected args"),
+-            self.assertDeprecated("'a', 'b'", "some_func"),
+-        ):
+-            result = some_func(10, 20)
+-            self.assertEqual(result, (10, 20))
+-
+-        with (
+-            self.subTest("One affected arg"),
+-            self.assertDeprecated("'a'", "some_func"),
+-        ):
+-            result = some_func(10)
+-            self.assertEqual(result, (10, 2))
+-
+-    def test_some_keyword_only_params(self):
+-        """Works when keeping some params as positional-or-keyword."""
+-
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-        def some_func(a, *, b=1):
+-            return a, b
+-
+-        with self.assertDeprecated("'b'", "some_func"):
+-            result = some_func(10, 20)
+-        self.assertEqual(result, (10, 20))
+-
+-    def test_no_warning_when_not_needed(self):
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-        def some_func(a=0, *, b=1):
+-            return a, b
+-
+-        with self.subTest("All arguments supplied"), self.assertNoLogs(level="WARNING"):
+-            result = some_func(10, b=20)
+-            self.assertEqual(result, (10, 20))
+-
+-        with self.subTest("All default arguments"), self.assertNoLogs(level="WARNING"):
+-            result = some_func()
+-            self.assertEqual(result, (0, 1))
+-
+-        with (
+-            self.subTest("Partial arguments supplied"),
+-            self.assertNoLogs(level="WARNING"),
+-        ):
+-            result = some_func(10)
+-            self.assertEqual(result, (10, 1))
+-
+-    def test_allows_reordering_keyword_only_params(self):
+-        """Keyword-only params can be freely added and rearranged."""
+-
+-        # Original signature: some_func(b=2, a=1), and remappable_names
+-        # reflects the original positional argument order.
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b", "a"])
+-        def some_func(*, aa_new=0, a=1, b=2):
+-            return aa_new, a, b
+-
+-        with self.assertDeprecated("'b', 'a'", "some_func"):
+-            result = some_func(20, 10)
+-        self.assertEqual(result, (0, 10, 20))
+-
+-    def test_detects_duplicate_arguments(self):
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b", "c"])
+-        def func(a, *, b=1, c=2):
+-            return a, b, c
+-
+-        msg = (
+-            "func() got both deprecated positional and keyword argument values for {0}"
+-        )
+-        with (
+-            self.subTest("One duplicate"),
+-            self.assertRaisesMessage(TypeError, msg.format("'b'")),
+-        ):
+-            func(0, 10, b=12)
+-
+-        with (
+-            self.subTest("Multiple duplicates"),
+-            self.assertRaisesMessage(TypeError, msg.format("'b', 'c'")),
+-        ):
+-            func(0, 10, 20, b=12, c=22)
+-
+-        with (
+-            self.subTest("No false positives for valid kwargs"),
+-            # Deprecation warning for 'b', not TypeError for duplicate 'c'.
+-            self.assertDeprecated("'b'", "func"),
+-        ):
+-            result = func(0, 11, c=22)
+-            self.assertEqual(result, (0, 11, 22))
+-
+-    def test_detects_extra_positional_arguments(self):
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-        def func(a, *, b=1):
+-            return a, b
+-
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "func() takes at most 2 positional argument(s) (including 1 deprecated) "
+-            "but 3 were given.",
+-        ):
+-            func(10, 20, 30)
+-
+-    def test_avoids_remapping_to_new_keyword_arguments(self):
+-        # Only 'b' is moving; 'c' was added later.
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-        def func(a, *, b=1, c=2):
+-            return a, b, c
+-
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "func() takes at most 2 positional argument(s) (including 1 deprecated) "
+-            "but 3 were given.",
+-        ):
+-            func(10, 20, 30)
+-
+-    def test_variable_kwargs(self):
+-        """Works with **kwargs."""
+-
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-        def some_func(a, *, b=1, **kwargs):
+-            return a, b, kwargs
+-
+-        with (
+-            self.subTest("Called with additional kwargs"),
+-            self.assertDeprecated("'b'", "some_func"),
+-        ):
+-            result = some_func(10, 20, c=30)
+-            self.assertEqual(result, (10, 20, {"c": 30}))
+-
+-        with (
+-            self.subTest("Called without additional kwargs"),
+-            self.assertDeprecated("'b'", "some_func"),
+-        ):
+-            result = some_func(10, 20)
+-            self.assertEqual(result, (10, 20, {}))
+-
+-        with (
+-            self.subTest("Called with too many positional arguments"),
+-            # Similar to test_detects_extra_positional_arguments() above,
+-            # but verifying logic is not confused by variable **kwargs.
+-            self.assertRaisesMessage(
+-                TypeError,
+-                "some_func() takes at most 2 positional argument(s) (including 1 "
+-                "deprecated) but 3 were given.",
+-            ),
+-        ):
+-            some_func(10, 20, 30)
+-
+-        with self.subTest("No warning needed"):
+-            result = some_func(10, b=20, c=30)
+-            self.assertEqual(result, (10, 20, {"c": 30}))
+-
+-    def test_positional_only_params(self):
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["c"])
+-        def some_func(a, /, b, *, c=3):
+-            return a, b, c
+-
+-        with self.assertDeprecated("'c'", "some_func"):
+-            result = some_func(10, 20, 30)
+-        self.assertEqual(result, (10, 20, 30))
+-
+-    def test_class_methods(self):
+-        """
+-        Deprecations for class methods should be bound properly and should
+-        omit the `self` or `cls` argument from the suggested replacement.
+-        """
+-
+-        class SomeClass:
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-            def __init__(self, *, a=0, b=1):
+-                self.a = a
+-                self.b = b
+-
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-            def some_method(self, *, a, b=1):
+-                return self.a, self.b, a, b
+-
+-            @staticmethod
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-            def some_static_method(*, a, b=1):
+-                return a, b
+-
+-            @classmethod
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-            def some_class_method(cls, *, a, b=1):
+-                return cls.__name__, a, b
+-
+-        with (
+-            self.subTest("Constructor"),
+-            # Warning should use the class name, not `__init__()`.
+-            self.assertDeprecated("'a', 'b'", "SomeClass"),
+-        ):
+-            instance = SomeClass(10, 20)
+-            self.assertEqual(instance.a, 10)
+-            self.assertEqual(instance.b, 20)
+-
+-        with (
+-            self.subTest("Instance method"),
+-            self.assertDeprecated("'a', 'b'", "some_method"),
+-        ):
+-            result = SomeClass().some_method(10, 20)
+-            self.assertEqual(result, (0, 1, 10, 20))
+-
+-        with (
+-            self.subTest("Static method on instance"),
+-            self.assertDeprecated("'a', 'b'", "some_static_method"),
+-        ):
+-            result = SomeClass().some_static_method(10, 20)
+-            self.assertEqual(result, (10, 20))
+-
+-        with (
+-            self.subTest("Static method on class"),
+-            self.assertDeprecated("'a', 'b'", "some_static_method"),
+-        ):
+-            result = SomeClass.some_static_method(10, 20)
+-            self.assertEqual(result, (10, 20))
+-
+-        with (
+-            self.subTest("Class method on instance"),
+-            self.assertDeprecated("'a', 'b'", "some_class_method"),
+-        ):
+-            result = SomeClass().some_class_method(10, 20)
+-            self.assertEqual(result, ("SomeClass", 10, 20))
+-
+-        with (
+-            self.subTest("Class method on class"),
+-            self.assertDeprecated("'a', 'b'", "some_class_method"),
+-        ):
+-            result = SomeClass.some_class_method(10, 20)
+-            self.assertEqual(result, ("SomeClass", 10, 20))
+-
+-    def test_incorrect_classmethod_order(self):
+-        """Catch classmethod applied in wrong order."""
+-        with self.assertRaisesMessage(
+-            TypeError, "Apply @classmethod before @deprecate_posargs."
+-        ):
+-
+-            class SomeClass:
+-                @deprecate_posargs(RemovedAfterNextVersionWarning, ["a"])
+-                @classmethod
+-                def some_class_method(cls, *, a):
+-                    pass
+-
+-    def test_incorrect_staticmethod_order(self):
+-        """Catch staticmethod applied in wrong order."""
+-        with self.assertRaisesMessage(
+-            TypeError, "Apply @staticmethod before @deprecate_posargs."
+-        ):
+-
+-            class SomeClass:
+-                @deprecate_posargs(RemovedAfterNextVersionWarning, ["a"])
+-                @staticmethod
+-                def some_static_method(*, a):
+-                    pass
+-
+-    async def test_async(self):
+-        """A decorated async function is still async."""
+-
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-        async def some_func(*, a, b=1):
+-            return a, b
+-
+-        self.assertTrue(inspect.iscoroutinefunction(some_func.__wrapped__))
+-        self.assertTrue(inspect.iscoroutinefunction(some_func))
+-
+-        with (
+-            self.subTest("With deprecation warning"),
+-            self.assertDeprecated("'a', 'b'", "some_func"),
+-        ):
+-            result = await some_func(10, 20)
+-            self.assertEqual(result, (10, 20))
+-
+-        with (
+-            self.subTest("Without deprecation warning"),
+-            self.assertNoLogs(level="WARNING"),
+-        ):
+-            result = await some_func(a=10, b=20)
+-            self.assertEqual(result, (10, 20))
+-
+-    def test_applied_to_lambda(self):
+-        """
+-        Please don't try to deprecate lambda args! What does that even mean?!
+-        (But if it happens, the decorator should do something reasonable.)
+-        """
+-        lambda_func = deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])(
+-            lambda a, *, b=1: (a, b)
+-        )
+-        with self.assertDeprecated("'b'", "<lambda>"):
+-            result = lambda_func(10, 20)
+-        self.assertEqual(result, (10, 20))
+-
+-    def test_bare_init(self):
+-        """Can't replace '__init__' with class name if not in a class."""
+-
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, ["a"])
+-        def __init__(*, a):
+-            pass
+-
+-        with self.assertDeprecated("'a'", "__init__"):
+-            __init__(10)
+-
+-    def test_warning_source_location(self):
+-        """The warning points to caller, not the decorator implementation."""
+-
+-        @deprecate_posargs(RemovedAfterNextVersionWarning, "a")
+-        def some_func(*, a):
+-            return a
+-
+-        with self.assertWarns(RemovedAfterNextVersionWarning) as cm:
+-            some_func(10)
+-        self.assertEqual(cm.filename, __file__)
+-        self.assertEqual(cm.lineno, inspect.currentframe().f_lineno - 2)
+-
+-    def test_decorator_requires_keyword_only_params(self):
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "@deprecate_posargs() requires at least one keyword-only parameter "
+-            "(after a `*` entry in the parameters list).",
+-        ):
+-
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-            def func(a, b=1):
+-                return a, b
+-
+-    def test_decorator_rejects_var_positional_param(self):
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "@deprecate_posargs() cannot be used with variable positional `*args`.",
+-        ):
+-
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-            def func(*args, b=1):
+-                return args, b
+-
+-    def test_decorator_does_not_apply_to_class(self):
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "@deprecate_posargs cannot be applied to a class. (Apply it to the "
+-            "__init__ method.)",
+-        ):
+-
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["b"])
+-            class NotThisClass:
+-                pass
+-
+-    def test_decorator_requires_remappable_names_be_keyword_only(self):
+-        """remappable_names cannot refer to positional-or-keyword params."""
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "@deprecate_posargs() requires all remappable_names to be keyword-only "
+-            "parameters.",
+-        ):
+-
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["a", "b"])
+-            def func(a, *, b=1):
+-                return a, b
+-
+-    def test_decorator_requires_remappable_names_exist(self):
+-        """remappable_names cannot refer to variable kwargs."""
+-        with self.assertRaisesMessage(
+-            TypeError,
+-            "@deprecate_posargs() requires all remappable_names to be keyword-only "
+-            "parameters.",
+-        ):
+-
+-            @deprecate_posargs(RemovedAfterNextVersionWarning, ["b", "c"])
+-            def func(a, *, b=1, **kwargs):
+-                c = kwargs.get("c")
+-                return a, b, c
+-
+-    def test_decorator_preserves_signature_and_metadata(self):
+-
+-        def original(a, b=1, *, c=2):
+-            """Docstring."""
+-            return a, b, c
+-
+-        decorated = deprecate_posargs(RemovedAfterNextVersionWarning, ["c"])(original)
+-        self.assertEqual(original.__name__, decorated.__name__)
+-        self.assertEqual(original.__qualname__, decorated.__qualname__)
+-        self.assertEqual(original.__doc__, decorated.__doc__)
+-        self.assertEqual(inspect.signature(original), inspect.signature(decorated))
+diff --git a/tests/mail/tests.py b/tests/mail/tests.py
+index 8501fc97e7..b0fef71e98 100644
+--- a/tests/mail/tests.py
++++ b/tests/mail/tests.py
+@@ -8,7 +8,6 @@ import tempfile
+ from email import charset, message_from_binary_file
+ from email import message_from_bytes as _message_from_bytes
+ from email import policy
+-from email.headerregistry import Address
+ from email.message import EmailMessage as PyEmailMessage
+ from email.message import Message as PyMessage
+ from email.mime.image import MIMEImage
+@@ -49,76 +48,12 @@ except ImportError:
+     HAS_AIOSMTPD = False
+ 
+ 
+-# Check whether python/cpython#128110 has been fixed by seeing if space between
+-# encoded-words is ignored (as required by RFC 2047 section 6.2).
+-NEEDS_CPYTHON_128110_WORKAROUND = (
+-    _message_from_bytes(b"To: =??q?a?= =??q?b?= <to@ex>", policy=policy.default)
+-)["To"].addresses[0].display_name != "ab"
+-
+-RFC2047_PREFIX = "=?"  # start of an encoded-word.
+-
+-
+-def _apply_cpython_128110_workaround(message, msg_bytes):
+-    """
+-    Updates message in place to correct misparsed rfc2047 display-names in
+-    address headers caused by https://github.com/python/cpython/issues/128110.
+-    """
+-    from email.header import decode_header
+-    from email.headerregistry import AddressHeader
+-    from email.parser import BytesHeaderParser
+-    from email.utils import getaddresses
+-
+-    def rfc2047_decode(s):
+-        # Decode using legacy decode_header() (which doesn't have the bug).
+-        return "".join(
+-            (
+-                segment
+-                if charset is None and isinstance(segment, str)
+-                else segment.decode(charset or "ascii")
+-            )
+-            for segment, charset in decode_header(s)
+-        )
+-
+-    def build_address(name, address):
+-        if "@" in address:
+-            return Address(display_name=name, addr_spec=address)
+-        return Address(display_name=name, username=address, domain="")
+-
+-    # This workaround only applies to messages parsed with a modern policy.
+-    assert not isinstance(message.policy, policy.Compat32)
+-
+-    # Reparse with compat32 to get access to raw (undecoded) headers.
+-    raw_headers = BytesHeaderParser(policy=policy.compat32).parsebytes(msg_bytes)
+-    for header, modern_value in message.items():
+-        if not isinstance(modern_value, AddressHeader):
+-            # The bug only affects structured address headers.
+-            continue
+-        raw_value = raw_headers[header]
+-        if RFC2047_PREFIX in raw_value:
+-            # Headers should not appear more than once.
+-            assert len(message.get_all(header)) == 1
+-            # Reconstruct Address objects using legacy APIs.
+-            unfolded = raw_value.replace("\r\n", "").replace("\n", "")
+-            corrected_addresses = (
+-                build_address(rfc2047_decode(name), address)
+-                for name, address in getaddresses([unfolded])
+-            )
+-            message.replace_header(header, corrected_addresses)
+-
+-
+ def message_from_bytes(s):
+     """
+     email.message_from_bytes() using modern email.policy.default.
+     Returns a modern email.message.EmailMessage.
+     """
+-    # The modern email parser has a bug with adjacent rfc2047 encoded-words.
+-    # This doesn't affect django.core.mail (which doesn't parse messages),
+-    # but it can confuse our tests that try to verify sent content by reparsing
+-    # the generated message. Apply a workaround if needed.
+-    message = _message_from_bytes(s, policy=policy.default)
+-    if NEEDS_CPYTHON_128110_WORKAROUND and RFC2047_PREFIX.encode() in s:
+-        _apply_cpython_128110_workaround(message, s)
+-    return message
++    return _message_from_bytes(s, policy=policy.default)
+ 
+ 
+ class MailTestsMixin:
+@@ -263,9 +198,6 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         UnicodeEncodeError: 'utf-8' codec can't encode <...>: surrogates not allowed
+ 
+         """
+-        # This test is specific to Python's legacy MIMEText. This can be safely
+-        # removed when EmailMessage.message() uses Python's modern email API.
+-        # (Using surrogateescape for non-utf8 is covered in test_encoding().)
+ 
+         def simplified_set_payload(instance, payload, charset):
+             instance._payload = payload
+@@ -490,17 +422,16 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         """
+         email = EmailMessage(
+             "Long subject lines that get wrapped should contain a space continuation "
+-            "character to comply with RFC 822",
++            "character to get expected behavior in Outlook and Thunderbird",
++            "Content",
++            "from@example.com",
++            ["to@example.com"],
+         )
+         message = email.message()
+-        msg_bytes = message.as_bytes()
+-        # Python's legacy email wraps this more than strictly necessary
+-        # (but uses FWS properly at each wrap). Modern email wraps it better.
+-        self.assertIn(
+-            b"Subject: Long subject lines that get wrapped should contain a space\n"
+-            b" continuation\n"
+-            b" character to comply with RFC 822",
+-            msg_bytes,
++        self.assertEqual(
++            message["Subject"].encode(),
++            b"Long subject lines that get wrapped should contain a space continuation\n"
++            b" character to get expected behavior in Outlook and Thunderbird",
+         )
+ 
+     def test_message_header_overrides(self):
+@@ -604,25 +535,17 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         email = EmailMessage(
+             to=['"Firstname Sürname" <to@example.com>', "other@example.com"],
+         )
+-        parsed = message_from_bytes(email.message().as_bytes())
+         self.assertEqual(
+-            parsed["To"].addresses,
+-            (
+-                Address(display_name="Firstname Sürname", addr_spec="to@example.com"),
+-                Address(addr_spec="other@example.com"),
+-            ),
++            email.message()["To"],
++            "=?utf-8?q?Firstname_S=C3=BCrname?= <to@example.com>, other@example.com",
+         )
+ 
+         email = EmailMessage(
+             to=['"Sürname, Firstname" <to@example.com>', "other@example.com"],
+         )
+-        parsed = message_from_bytes(email.message().as_bytes())
+         self.assertEqual(
+-            parsed["To"].addresses,
+-            (
+-                Address(display_name="Sürname, Firstname", addr_spec="to@example.com"),
+-                Address(addr_spec="other@example.com"),
+-            ),
++            email.message()["To"],
++            "=?utf-8?q?S=C3=BCrname=2C_Firstname?= <to@example.com>, other@example.com",
+         )
+ 
+     def test_unicode_headers(self):
+@@ -635,19 +558,13 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+             },
+         )
+         message = email.message()
+-
+-        # Verify sent headers use RFC 2047 encoded-words (not raw utf-8).
+-        # The exact encoding details don't matter so long as the result parses
+-        # to the original values.
+-        msg_bytes = message.as_bytes()
+-        self.assertTrue(msg_bytes.isascii())  # not unencoded utf-8.
+-        parsed = message_from_bytes(msg_bytes)
+-        self.assertEqual(parsed["Subject"], "Gżegżółka")
++        self.assertEqual(message["Subject"], "=?utf-8?b?R8W8ZWfFvMOzxYJrYQ==?=")
++        self.assertEqual(
++            message["Sender"], "=?utf-8?q?Firstname_S=C3=BCrname?= <sender@example.com>"
++        )
+         self.assertEqual(
+-            parsed["Sender"].address,
+-            Address(display_name="Firstname Sürname", addr_spec="sender@example.com"),
++            message["Comments"], "=?utf-8?q?My_S=C3=BCrname_is_non-ASCII?="
+         )
+-        self.assertEqual(parsed["Comments"], "My Sürname is non-ASCII")
+ 
+     def test_non_utf8_headers_multipart(self):
+         """
+@@ -659,27 +576,22 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         to = '"Sürname, Firstname" <to@example.com>'
+         text_content = "This is an important message."
+         html_content = "<p>This is an <strong>important</strong> message.</p>"
+-        email = EmailMultiAlternatives(
++        msg = EmailMultiAlternatives(
+             "Message from Firstname Sürname",
+             text_content,
+             from_email,
+             [to],
+             headers=headers,
+         )
+-        email.attach_alternative(html_content, "text/html")
+-        email.encoding = "iso-8859-1"
+-        message = email.message()
+-
+-        # Verify sent headers use RFC 2047 encoded-words, not raw utf-8.
+-        msg_bytes = message.as_bytes()
+-        self.assertTrue(msg_bytes.isascii())
+-
+-        # Verify sent headers parse to original values.
+-        parsed = message_from_bytes(msg_bytes)
+-        self.assertEqual(parsed["Subject"], "Message from Firstname Sürname")
++        msg.attach_alternative(html_content, "text/html")
++        msg.encoding = "iso-8859-1"
++        self.assertEqual(
++            msg.message()["To"],
++            "=?iso-8859-1?q?S=FCrname=2C_Firstname?= <to@example.com>",
++        )
+         self.assertEqual(
+-            parsed["To"].addresses,
+-            (Address(display_name="Sürname, Firstname", addr_spec="to@example.com"),),
++            msg.message()["Subject"],
++            "=?iso-8859-1?q?Message_from_Firstname_S=FCrname?=",
+         )
+ 
+     def test_multipart_with_attachments(self):
+@@ -780,19 +692,15 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         email = EmailMessage(body="Firstname Sürname is a great guy.\n")
+         email.encoding = "iso-8859-1"
+         message = email.message()
+-        self.assertEqual(message["Content-Type"], 'text/plain; charset="iso-8859-1"')
+-
+-        # Check that body is actually encoded with iso-8859-1.
+-        msg_bytes = message.as_bytes()
+-        if message["Content-Transfer-Encoding"] == "quoted-printable":
+-            self.assertIn(b"Firstname S=FCrname is a great guy.", msg_bytes)
+-        elif message["Content-Transfer-Encoding"] == "8bit":
+-            self.assertIn(b"Firstname S\xfc", msg_bytes)
+-        else:
+-            self.fail("Unexpected Content-Transfer-Encoding")
+-
+-        parsed = message_from_bytes(msg_bytes)
+-        self.assertEqual(parsed.get_content(), "Firstname Sürname is a great guy.\n")
++        self.assertMessageHasHeaders(
++            message,
++            {
++                ("MIME-Version", "1.0"),
++                ("Content-Type", 'text/plain; charset="iso-8859-1"'),
++                ("Content-Transfer-Encoding", "quoted-printable"),
++            },
++        )
++        self.assertEqual(message.get_payload(), "Firstname S=FCrname is a great guy.\n")
+ 
+     def test_encoding_alternatives(self):
+         """
+@@ -804,18 +712,37 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         email.encoding = "iso-8859-1"
+         email.attach_alternative(html_content, "text/html")
+         message = email.message()
+-        # Check both parts are sent using the specified encoding.
+-        self.assertEqual(
+-            message.get_payload(0)["Content-Type"], 'text/plain; charset="iso-8859-1"'
++        # Check the text/plain part.
++        payload0 = message.get_payload(0)
++        self.assertMessageHasHeaders(
++            payload0,
++            {
++                # (The MIME-Version header is neither required nor meaningful
++                # in a subpart, and this check for it can be safely removed.)
++                ("MIME-Version", "1.0"),
++                ("Content-Type", 'text/plain; charset="iso-8859-1"'),
++                ("Content-Transfer-Encoding", "quoted-printable"),
++            },
+         )
+-        self.assertEqual(
+-            message.get_payload(1)["Content-Type"], 'text/html; charset="iso-8859-1"'
++        self.assertEndsWith(
++            payload0.as_bytes(), b"\n\nFirstname S=FCrname is a great guy.\n"
++        )
++        # Check the text/html alternative.
++        payload1 = message.get_payload(1)
++        self.assertMessageHasHeaders(
++            payload1,
++            {
++                # (The MIME-Version header is neither required nor meaningful
++                # in a subpart, and this check for it can be safely removed.)
++                ("MIME-Version", "1.0"),
++                ("Content-Type", 'text/html; charset="iso-8859-1"'),
++                ("Content-Transfer-Encoding", "quoted-printable"),
++            },
++        )
++        self.assertEndsWith(
++            payload1.as_bytes(),
++            b"\n\n<p>Firstname S=FCrname is a <strong>great</strong> guy.</p>\n",
+         )
+-
+-        # Check both parts decode to the original content at the receiving end.
+-        parsed = message_from_bytes(message.as_bytes())
+-        self.assertEqual(parsed.get_body(("plain",)).get_content(), text_content)
+-        self.assertEqual(parsed.get_body(("html",)).get_content(), html_content)
+ 
+     def test_attachments(self):
+         msg = EmailMessage()
+@@ -1301,28 +1228,31 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+         msg = EmailMessage(body="Body with latin characters: àáä.")
+         s = msg.message().as_bytes()
+         self.assertIn(b"Content-Transfer-Encoding: 8bit", s)
++        # The following test is left over from Python 2 and can be safely removed.
++        # 8bit CTE within a Unicode str is not meaningful, and Python's modern
++        # email api won't generate it. (The test still works with the legacy api.)
++        s = msg.message().as_string()
++        self.assertIn("Content-Transfer-Encoding: 8bit", s)
+ 
+         # Long body lines that require folding should use quoted-printable or base64,
+         # whichever is shorter. However, Python's legacy email API avoids re-folding
+         # non-ASCII text and just uses CTE 8bit. (The modern API would correctly choose
+         # base64 here. Any of these is deliverable.)
+         msg = EmailMessage(
+-            body=(
+-                "Body with non latin characters: А Б В Г Д Е Ж Ѕ З И І К Л М Н О П.\n"
+-                "Because it has a line > 78 utf-8 octets, it should be folded, and "
+-                "must then be encoded using the shorter of quoted-printable or base64."
+-            ),
++            "Subject",
++            "Body with non latin characters: А Б В Г Д Е Ж Ѕ З И І К Л М Н О П.",
++            "bounce@example.com",
++            ["to@example.com"],
++            headers={"From": "from@example.com"},
+         )
+         s = msg.message().as_bytes()
+         self.assertIn(b"Content-Transfer-Encoding: 8bit", s)
++        # The following test is left over from Python 2.
++        s = msg.message().as_string()
++        self.assertIn("Content-Transfer-Encoding: 8bit", s)
+ 
+     def test_custom_utf8_encoding(self):
+         """A UTF-8 charset with a custom body encoding is respected."""
+-        # Tests that the undocumented EmailMessage.encoding property allows a
+-        # custom, legacy email.charset.Charset object. Modern email doesn't
+-        # support that, and this test will be removed.
+-        # (A str charset name like `msg.encoding = "iso-8859-1"` will still
+-        # work, and is tested elsewhere.)
+         body = "Body with latin characters: àáä.\n"
+         msg = EmailMessage("Subject", body, "bounce@example.com", ["to@example.com"])
+         encoding = charset.Charset("utf-8")
+@@ -1341,9 +1271,6 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+ 
+     def test_sanitize_address(self):
+         """Email addresses are properly sanitized."""
+-        # Tests the internal sanitize_address() function. Many of these cases
+-        # are duplicated in test_address_header_handling(), which verifies
+-        # headers in the generated message.
+         for email_address, encoding, expected_result in (
+             # ASCII addresses.
+             ("to@example.com", "ascii", "to@example.com"),
+@@ -1431,11 +1358,6 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+                 )
+ 
+     def test_sanitize_address_invalid(self):
+-        # Tests the internal sanitize_address() function. Note that Django's
+-        # EmailMessage.message() will not catch these cases, as it only calls
+-        # sanitize_address() if an address also includes non-ASCII chars.
+-        # Django detects these cases in the SMTP EmailBackend during sending.
+-        # See SMTPBackendTests.test_avoids_sending_to_invalid_addresses() below.
+         for email_address in (
+             # Invalid address with two @ signs.
+             "to@other.com@example.com",
+@@ -1452,9 +1374,6 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+                     sanitize_address(email_address, encoding="utf-8")
+ 
+     def test_sanitize_address_header_injection(self):
+-        # Tests the internal sanitize_address() function. These cases are
+-        # duplicated in test_address_header_handling(), which verifies headers
+-        # in the generated message.
+         msg = "Invalid address; address parts cannot contain newlines."
+         tests = [
+             "Name\nInjection <to@example.com>",
+@@ -1467,126 +1386,6 @@ class MailTests(MailTestsMixin, SimpleTestCase):
+                 with self.assertRaisesMessage(ValueError, msg):
+                     sanitize_address(email_address, encoding="utf-8")
+ 
+-    def test_address_header_handling(self):
+-        # This verifies the modern email API's address header handling.
+-        cases = [
+-            # (address, expected_display_name, expected_addr_spec)
+-            ("to@example.com", "", "to@example.com"),
+-            # Addresses with display-names.
+-            ("A name <to@example.com>", "A name", "to@example.com"),
+-            ('"A name" <to@example.com>', "A name", "to@example.com"),
+-            (
+-                '"Comma, requires quotes" <to@example.com>',
+-                "Comma, requires quotes",
+-                "to@example.com",
+-            ),
+-            ('"to@other.com" <to@example.com>', "to@other.com", "to@example.com"),
+-            # Non-ASCII addr-spec: IDNA encoding for domain.
+-            # (Note: no RFC permits encoding a non-ASCII localpart.)
+-            ("to@éxample.com", "", "to@xn--xample-9ua.com"),
+-            (
+-                "To Example <to@éxample.com>",
+-                "To Example",
+-                "to@xn--xample-9ua.com",
+-            ),
+-            # Pre-encoded IDNA domain is left as is.
+-            # (Make sure IDNA 2008 is not downgraded to IDNA 2003.)
+-            ("to@xn--fa-hia.example.com", "", "to@xn--fa-hia.example.com"),
+-            (
+-                "<to@xn--10cl1a0b660p.example.com>",
+-                "",
+-                "to@xn--10cl1a0b660p.example.com",
+-            ),
+-            (
+-                '"Display, Name" <to@xn--nxasmm1c.example.com>',
+-                "Display, Name",
+-                "to@xn--nxasmm1c.example.com",
+-            ),
+-            # Non-ASCII display-name.
+-            ("Tó Example <to@example.com>", "Tó Example", "to@example.com"),
+-            # Addresses with two @ signs (quoted-string localpart).
+-            ('"to@other.com"@example.com', "", '"to@other.com"@example.com'),
+-            (
+-                'To Example <"to@other.com"@example.com>',
+-                "To Example",
+-                '"to@other.com"@example.com',
+-            ),
+-            # Addresses with long non-ASCII display names.
+-            (
+-                "Tó Example very long" * 4 + " <to@example.com>",
+-                "Tó Example very long" * 4,
+-                "to@example.com",
+-            ),
+-            # Address with long display name and non-ASCII domain.
+-            (
+-                "To Example very long" * 4 + " <to@exampl€.com>",
+-                "To Example very long" * 4,
+-                "to@xn--exampl-nc1c.com",
+-            ),
+-        ]
+-        for address, name, addr in cases:
+-            with self.subTest(address=address):
+-                email = EmailMessage(to=[address])
+-                parsed = message_from_bytes(email.message().as_bytes())
+-                actual = parsed["To"].addresses
+-                expected = (Address(display_name=name, addr_spec=addr),)
+-                self.assertEqual(actual, expected)
+-
+-    def test_address_header_injection(self):
+-        msg = "Header values can't contain newlines"
+-        cases = [
+-            "Name\nInjection <to@example.com>",
+-            '"Name\nInjection" <to@example.com>',
+-            '"Name\rInjection" <to@example.com>',
+-            '"Name\r\nInjection" <to@example.com>',
+-            "Name <to\ninjection@example.com>",
+-            "to\ninjection@example.com",
+-        ]
+-
+-        # Structured address header fields (from RFC 5322 3.6.x).
+-        headers = [
+-            "From",
+-            "Sender",
+-            "Reply-To",
+-            "To",
+-            "Cc",
+-            # "Bcc" is not checked by EmailMessage.message().
+-            # See SMTPBackendTests.test_avoids_sending_to_invalid_addresses().
+-            "Resent-From",
+-            "Resent-Sender",
+-            "Resent-To",
+-            "Resent-Cc",
+-            "Resent-Bcc",
+-        ]
+-
+-        for header in headers:
+-            for email_address in cases:
+-                with self.subTest(header=header, email_address=email_address):
+-                    # Construct an EmailMessage with header set to email_address.
+-                    # Specific constructor params vary by header.
+-                    if header == "From":
+-                        email = EmailMessage(from_email=email_address)
+-                    elif header in ("To", "Cc", "Bcc", "Reply-To"):
+-                        param = header.lower().replace("-", "_")
+-                        email = EmailMessage(**{param: [email_address]})
+-                    else:
+-                        email = EmailMessage(headers={header: email_address})
+-                    with self.assertRaisesMessage(ValueError, msg):
+-                        email.message()
+-
+-    def test_localpart_only_address(self):
+-        """
+-        Django allows sending to a localpart-only email address
+-        (without @domain). This is not a valid RFC 822/2822/5322 addr-spec, but
+-        is accepted by some SMTP servers for local delivery.
+-        Regression for #15042.
+-        """
+-        email = EmailMessage(to=["localpartonly"])
+-        parsed = message_from_bytes(email.message().as_bytes())
+-        self.assertEqual(
+-            parsed["To"].addresses, (Address(username="localpartonly", domain=""),)
+-        )
+-
+     def test_email_multi_alternatives_content_mimetype_none(self):
+         email_msg = EmailMultiAlternatives()
+         msg = "Both content and mimetype must be provided."
+@@ -1941,43 +1740,30 @@ class BaseEmailBackendTests(MailTestsMixin):
+         self.assertEqual(num_sent, 1)
+         message = self.get_the_message()
+         self.assertEqual(message["subject"], "Chère maman")
++        self.assertIn(b"Subject: =?utf-8?q?Ch=C3=A8re_maman?=", message.as_bytes())
+         self.assertEqual(message.get_content(), "Je t'aime très fort\n")
+ 
+     def test_send_long_lines(self):
+         """
+-        Email line length is limited to 998 chars by the RFC 5322 Section 2.1.1.
+-        A message body containing longer lines is converted to quoted-printable
+-        or base64 (whichever is shorter), to avoid having to insert newlines
+-        in a way that alters the intended text.
++        Email line length is limited to 998 chars by the RFC 5322 Section
++        2.1.1.
++        Message body containing longer lines are converted to Quoted-Printable
++        to avoid having to insert newlines, which could be hairy to do properly.
+         """
+-        # Django with Python's legacy email API uses quoted-printable for both
+-        # cases below. Python's modern API would prefer shorter base64 for the
+-        # first case.
+-        cases = [
+-            # (body, expected_cte)
+-            ("В южных морях " * 60, "quoted-printable"),
+-            ("I de sørlige hav " * 58, "quoted-printable"),
+-        ]
+-        for body, expected_cte in cases:
+-            with self.subTest(body=f"{body[:10]}…", expected_cte=expected_cte):
+-                self.flush_mailbox()
+-                # Test precondition: Body is a single line < 998 characters,
+-                # but utf-8 encoding of body is > 998 octets (forcing a CTE
+-                # that avoids inserting newlines).
+-                self.assertLess(len(body), 998)
+-                self.assertGreater(len(body.encode()), 998)
+-
+-                email = EmailMessage(body=body, to=["to@example.com"])
+-                email.send()
+-                message = self.get_the_message()
+-                self.assertMessageHasHeaders(
+-                    message,
+-                    {
+-                        ("MIME-Version", "1.0"),
+-                        ("Content-Type", 'text/plain; charset="utf-8"'),
+-                        ("Content-Transfer-Encoding", expected_cte),
+-                    },
+-                )
++        # Unencoded body length is < 998 (840) but > 998 when utf-8 encoded.
++        email = EmailMessage(
++            "Subject", "В южных морях " * 60, "from@example.com", ["to@example.com"]
++        )
++        email.send()
++        message = self.get_the_message()
++        self.assertMessageHasHeaders(
++            message,
++            {
++                ("MIME-Version", "1.0"),
++                ("Content-Type", 'text/plain; charset="utf-8"'),
++                ("Content-Transfer-Encoding", "quoted-printable"),
++            },
++        )
+ 
+     def test_send_many(self):
+         email1 = EmailMessage(to=["to-1@example.com"])
+@@ -2002,6 +1788,10 @@ class BaseEmailBackendTests(MailTestsMixin):
+         email.send()
+         message = self.get_the_message()
+         self.assertEqual(message["from"], "Firstname Sürname <from@example.com>")
++        self.assertIn(
++            b"From: =?utf-8?q?Firstname_S=C3=BCrname?= <from@example.com>",
++            message.as_bytes(),
++        )
+ 
+     def test_plaintext_send_mail(self):
+         """

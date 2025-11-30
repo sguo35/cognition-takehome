@@ -1,0 +1,546 @@
+diff --git a/.flake8 b/.flake8
+new file mode 100644
+index 0000000000..c4094af462
+--- /dev/null
++++ b/.flake8
+@@ -0,0 +1,9 @@
++[flake8]
++exclude = build,.git,.tox,./tests/.env
++extend-ignore = E203
++max-line-length = 88
++per-file-ignores =
++    django/core/cache/backends/filebased.py:W601
++    django/core/cache/backends/base.py:W601
++    django/core/cache/backends/redis.py:W601
++    tests/cache/tests.py:W601
+diff --git a/.github/workflows/python_matrix.yml b/.github/workflows/python_matrix.yml
+index 314d9301b8..ab48c2be83 100644
+--- a/.github/workflows/python_matrix.yml
++++ b/.github/workflows/python_matrix.yml
+@@ -25,7 +25,7 @@ jobs:
+         uses: actions/checkout@v4
+       - id: set-matrix
+         run: |
+-          python_versions=$(sed -n "s/^.*Programming Language :: Python :: \([[:digit:]]\+\.[[:digit:]]\+\).*$/'\1', /p" setup.cfg | tr -d '\n' | sed 's/, $//g')
++          python_versions=$(sed -n "s/^.*Programming Language :: Python :: \([[:digit:]]\+\.[[:digit:]]\+\).*$/'\1', /p" pyproject.toml | tr -d '\n' | sed 's/, $//g')
+           echo "Supported Python versions: $python_versions"
+           echo "python_versions=[$python_versions]" >> "$GITHUB_OUTPUT"
+   python:
+diff --git a/MANIFEST.in b/MANIFEST.in
+index fecbae358b..cba764b414 100644
+--- a/MANIFEST.in
++++ b/MANIFEST.in
+@@ -12,5 +12,4 @@ graft extras
+ graft js_tests
+ graft scripts
+ graft tests
+-global-exclude __pycache__
+ global-exclude *.py[co]
+diff --git a/docs/internals/contributing/writing-code/coding-style.txt b/docs/internals/contributing/writing-code/coding-style.txt
+index d227e04ba0..0a023ed392 100644
+--- a/docs/internals/contributing/writing-code/coding-style.txt
++++ b/docs/internals/contributing/writing-code/coding-style.txt
+@@ -46,7 +46,7 @@ Python style
+ * Unless otherwise specified, follow :pep:`8`.
+ 
+   Use :pypi:`flake8` to check for problems in this area. Note that our
+-  ``setup.cfg`` file contains some excluded files (deprecated modules we don't
++  ``.flake8`` file contains some excluded files (deprecated modules we don't
+   care about cleaning up and some third-party code that Django vendors) as well
+   as some excluded errors that we don't consider as gross violations. Remember
+   that :pep:`8` is only a guide, so respect the style of the surrounding code
+diff --git a/docs/internals/howto-release-django.txt b/docs/internals/howto-release-django.txt
+index 5c2d0b7451..ba70921ad2 100644
+--- a/docs/internals/howto-release-django.txt
++++ b/docs/internals/howto-release-django.txt
+@@ -58,7 +58,7 @@ You'll need a few things before getting started:
+ 
+   .. code-block:: shell
+ 
+-      $ python -m pip install wheel twine
++      $ python -m pip install build twine
+ 
+ * Access to Django's record on PyPI. Create a file with your credentials:
+ 
+@@ -222,9 +222,15 @@ OK, this is the fun part, where we actually push out a release!
+    Please see `notes on setting the VERSION tuple`_ below for details
+    on ``VERSION``.
+ 
+-#. If this is a pre-release package, update the "Development Status" trove
+-   classifier in ``setup.cfg`` to reflect this. Otherwise, make sure the
+-   classifier is set to ``Development Status :: 5 - Production/Stable``.
++   #. If this is a pre-release package also update the "Development Status"
++      trove classifier in ``pyproject.toml`` to reflect this. An ``rc``
++      pre-release should not change the trove classifier (:commit:`example
++      commit for alpha release <eeeacc52a967234e920c001b7908c4acdfd7a848>`,
++      :commit:`example commit for beta release
++      <25fec8940b24107e21314ab6616e18ce8dec1c1c>`).
++
++   #. Otherwise, make sure the classifier is set to
++      ``Development Status :: 5 - Production/Stable``.
+ 
+ #. Tag the release using ``git tag``. For example:
+ 
+@@ -238,8 +244,8 @@ OK, this is the fun part, where we actually push out a release!
+ 
+ #. Make sure you have an absolutely clean tree by running ``git clean -dfx``.
+ 
+-#. Run ``make -f extras/Makefile`` to generate the release packages. This will
+-   create the release packages in a ``dist/`` directory.
++#. Run ``python -m build`` to generate the release packages. This will create
++   the release packages in a ``dist/`` directory.
+ 
+ #. Generate the hashes of the release packages:
+ 
+diff --git a/docs/intro/reusable-apps.txt b/docs/intro/reusable-apps.txt
+index dba37286d3..4524c3df4e 100644
+--- a/docs/intro/reusable-apps.txt
++++ b/docs/intro/reusable-apps.txt
+@@ -182,95 +182,78 @@ this. For a small app like polls, this process isn't too difficult.
+    license. Just be aware that your licensing choice will affect who is able
+    to use your code.
+ 
+-#. Next we'll create ``pyproject.toml``, ``setup.cfg``, and ``setup.py`` files
+-   which detail how to build and install the app. A full explanation of these
+-   files is beyond the scope of this tutorial, but the `setuptools
+-   documentation <https://setuptools.pypa.io/en/latest/>`_ has a good
+-   explanation. Create the ``django-polls/pyproject.toml``,
+-   ``django-polls/setup.cfg``, and ``django-polls/setup.py`` files with the
++#. Next we'll create the ``pyproject.toml`` file which details how to build and
++   install the app. A full explanation of this file is beyond the scope of this
++   tutorial, but the `Python Packaging User Guide
++   <https://packaging.python.org/guides/writing-pyproject-toml/>`_ has a good
++   explanation. Create the ``django-polls/pyproject.toml`` file with the
+    following contents:
+ 
+    .. code-block:: toml
+-        :caption: ``django-polls/pyproject.toml``
+-
+-        [build-system]
+-        requires = ['setuptools>=40.8.0']
+-        build-backend = 'setuptools.build_meta'
+-
+-   .. code-block:: ini
+-        :caption: ``django-polls/setup.cfg``
+-
+-        [metadata]
+-        name = django-polls
+-        version = 0.1
+-        description = A Django app to conduct web-based polls.
+-        long_description = file: README.rst
+-        url = https://www.example.com/
+-        author = Your Name
+-        author_email = yourname@example.com
+-        license = BSD-3-Clause  # Example license
+-        classifiers =
+-            Environment :: Web Environment
+-            Framework :: Django
+-            Framework :: Django :: X.Y  # Replace "X.Y" as appropriate
+-            Intended Audience :: Developers
+-            License :: OSI Approved :: BSD License
+-            Operating System :: OS Independent
+-            Programming Language :: Python
+-            Programming Language :: Python :: 3
+-            Programming Language :: Python :: 3 :: Only
+-            Programming Language :: Python :: 3.8
+-            Programming Language :: Python :: 3.9
+-            Programming Language :: Python :: 3.10
+-            Programming Language :: Python :: 3.11
+-            Programming Language :: Python :: 3.12
+-            Topic :: Internet :: WWW/HTTP
+-            Topic :: Internet :: WWW/HTTP :: Dynamic Content
+-
+-        [options]
+-        include_package_data = true
+-        packages = find:
+-        python_requires = >=3.8
+-        install_requires =
+-            Django >= X.Y  # Replace "X.Y" as appropriate
+-
+-   .. code-block:: python
+-        :caption: ``django-polls/setup.py``
+-
+-        from setuptools import setup
+-
+-        setup()
+-
+-#. Only Python modules and packages are included in the package by default. To
+-   include additional files, we'll need to create a ``MANIFEST.in`` file. The
+-   ``setuptools`` docs referred to in the previous step discuss this file in
+-   more detail. To include the templates, the ``README.rst`` and our
+-   ``LICENSE`` file, create a file ``django-polls/MANIFEST.in`` with the
+-   following contents:
++       :caption: ``django-polls/pyproject.toml``
++
++       [build-system]
++       requires = ["setuptools>=61.0"]
++       build-backend = "setuptools.build_meta"
++
++       [project]
++       name = "django-polls"
++       version = "0.1"
++       dependencies = [
++           "django>=X.Y",  # Replace "X.Y" as appropriate
++       ]
++       description = "A Django app to conduct web-based polls."
++       readme = "README.rst"
++       requires-python = ">= 3.8"
++       authors = [
++           {name = "Your Name", email = "yourname@example.com"},
++       ]
++       classifiers = [
++           "Environment :: Web Environment",
++           "Framework :: Django",
++           "Framework :: Django :: X.Y",  # Replace "X.Y" as appropriate
++           "Intended Audience :: Developers",
++           "License :: OSI Approved :: BSD License",
++           "Operating System :: OS Independent",
++           "Programming Language :: Python",
++           "Programming Language :: Python :: 3",
++           "Programming Language :: Python :: 3 :: Only",
++           "Programming Language :: Python :: 3.8",
++           "Programming Language :: Python :: 3.9",
++           "Programming Language :: Python :: 3.10",
++           "Programming Language :: Python :: 3.11",
++           "Programming Language :: Python :: 3.12",
++           "Topic :: Internet :: WWW/HTTP",
++           "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
++       ]
++
++       [project.urls]
++       Homepage = "https://www.example.com/"
++
++#. Many common files and Python modules and packages are included in the
++   package by default. To include additional files, we'll need to create a
++   ``MANIFEST.in`` file. To include the templates and static files, create a
++   file ``django-polls/MANIFEST.in`` with the following contents:
+ 
+    .. code-block:: text
+-       :caption: ``django-polls/MANIFEST.in``
++      :caption: ``django-polls/MANIFEST.in``
+ 
+-       include LICENSE
+-       include README.rst
+-       recursive-include polls/static *
+-       recursive-include polls/templates *
++      recursive-include polls/static *
++      recursive-include polls/templates *
+ 
+ #. It's optional, but recommended, to include detailed documentation with your
+    app. Create an empty directory ``django-polls/docs`` for future
+-   documentation. Add an additional line to ``django-polls/MANIFEST.in``:
+-
+-   .. code-block:: text
+-
+-      recursive-include docs *
++   documentation.
+ 
+    Note that the ``docs`` directory won't be included in your package unless
+    you add some files to it. Many Django apps also provide their documentation
+    online through sites like `readthedocs.org <https://readthedocs.org>`_.
+ 
+-#. Try building your package with ``python setup.py sdist`` (run from inside
+-   ``django-polls``). This creates a directory called ``dist`` and builds your
+-   new package, ``django-polls-0.1.tar.gz``.
++#. Check that the :pypi:`build` package is installed (``python -m pip install
++   build``) and try building your package by running ``python -m build`` inside
++   ``django-polls``. This creates a directory called ``dist`` and builds your
++   new package into source and binary formats, ``django-polls-0.1.tar.gz`` and
++   ``django_polls-0.1-py3-none-any.whl``.
+ 
+ For more information on packaging, see Python's `Tutorial on Packaging and
+ Distributing Projects
+diff --git a/docs/topics/auth/passwords.txt b/docs/topics/auth/passwords.txt
+index b7b2dd4f7a..636e9a2c32 100644
+--- a/docs/topics/auth/passwords.txt
++++ b/docs/topics/auth/passwords.txt
+@@ -97,7 +97,7 @@ To use Argon2id as your default storage algorithm, do the following:
+ #. Install the :pypi:`argon2-cffi` package. This can be done by running
+    ``python -m pip install django[argon2]``, which is equivalent to
+    ``python -m pip install argon2-cffi`` (along with any version requirement
+-   from Django's ``setup.cfg``).
++   from Django's ``pyproject.toml``).
+ 
+ #. Modify :setting:`PASSWORD_HASHERS` to list ``Argon2PasswordHasher`` first.
+    That is, in your settings file, you'd put::
+@@ -128,7 +128,7 @@ To use Bcrypt as your default storage algorithm, do the following:
+ #. Install the :pypi:`bcrypt` package. This can be done by running
+    ``python -m pip install django[bcrypt]``, which is equivalent to
+    ``python -m pip install bcrypt`` (along with any version requirement from
+-   Django's ``setup.cfg``).
++   Django's ``pyproject.toml``).
+ 
+ #. Modify :setting:`PASSWORD_HASHERS` to list ``BCryptSHA256PasswordHasher``
+    first. That is, in your settings file, you'd put::
+diff --git a/extras/Makefile b/extras/Makefile
+deleted file mode 100644
+index 66efd0d451..0000000000
+--- a/extras/Makefile
++++ /dev/null
+@@ -1,9 +0,0 @@
+-all: sdist bdist_wheel
+-
+-sdist:
+-	python setup.py sdist
+-
+-bdist_wheel:
+-	python setup.py bdist_wheel
+-
+-.PHONY : sdist bdist_wheel
+diff --git a/pyproject.toml b/pyproject.toml
+index b1b79a53dd..4635d0e1f5 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,7 +1,74 @@
+ [build-system]
+-requires = ['setuptools>=40.8.0']
+-build-backend = 'setuptools.build_meta'
++requires = [
++    "setuptools>=75.8.1; python_version >= '3.9'",
++    "setuptools<75.4.0; python_version < '3.9'",
++]
++build-backend = "setuptools.build_meta"
++
++[project]
++name = "Django"
++dynamic = ["version"]
++requires-python = ">= 3.8"
++dependencies = [
++    "asgiref>=3.6.0,<4",
++    "backports.zoneinfo; python_version < '3.9'",
++    "sqlparse>=0.3.1",
++    "tzdata; sys_platform == 'win32'",
++]
++authors = [
++  {name = "Django Software Foundation", email = "foundation@djangoproject.com"},
++]
++description = "A high-level Python web framework that encourages rapid development and clean, pragmatic design."
++readme = "README.rst"
++license = {text = "BSD-3-Clause"}
++classifiers = [
++    "Development Status :: 5 - Production/Stable",
++    "Environment :: Web Environment",
++    "Framework :: Django",
++    "Intended Audience :: Developers",
++    "License :: OSI Approved :: BSD License",
++    "Operating System :: OS Independent",
++    "Programming Language :: Python",
++    "Programming Language :: Python :: 3",
++    "Programming Language :: Python :: 3 :: Only",
++    "Programming Language :: Python :: 3.8",
++    "Programming Language :: Python :: 3.9",
++    "Programming Language :: Python :: 3.10",
++    "Programming Language :: Python :: 3.11",
++    "Programming Language :: Python :: 3.12",
++    "Topic :: Internet :: WWW/HTTP",
++    "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
++    "Topic :: Internet :: WWW/HTTP :: WSGI",
++    "Topic :: Software Development :: Libraries :: Application Frameworks",
++    "Topic :: Software Development :: Libraries :: Python Modules",
++]
++
++[project.optional-dependencies]
++argon2 = ["argon2-cffi>=19.1.0"]
++bcrypt = ["bcrypt"]
++
++[project.scripts]
++django-admin = "django.core.management:execute_from_command_line"
++
++[project.urls]
++Homepage = "https://www.djangoproject.com/"
++Documentation = "https://docs.djangoproject.com/"
++"Release notes" = "https://docs.djangoproject.com/en/stable/releases/"
++Funding = "https://www.djangoproject.com/fundraising/"
++Source = "https://github.com/django/django"
++Tracker = "https://code.djangoproject.com/"
+ 
+ [tool.black]
+-target-version = ['py38']
+-force-exclude = 'tests/test_runner_apps/tagged/tests_syntax_error.py'
++target-version = ["py38"]
++force-exclude = "tests/test_runner_apps/tagged/tests_syntax_error.py"
++
++[tool.isort]
++profile = "black"
++default_section = "THIRDPARTY"
++known_first_party = "django"
++
++[tool.setuptools.dynamic]
++version = {attr = "django.__version__"}
++
++[tool.setuptools.packages.find]
++include = ["django*"]
+diff --git a/scripts/rpm-install.sh b/scripts/rpm-install.sh
+deleted file mode 100644
+index 89cf4dd049..0000000000
+--- a/scripts/rpm-install.sh
++++ /dev/null
+@@ -1,28 +0,0 @@
+-#! /bin/sh
+-#
+-# This file becomes the install section of the generated spec file.
+-#
+-
+-# This is what dist.py normally does.
+-%{__python} setup.py install --root=${RPM_BUILD_ROOT} --record="INSTALLED_FILES"
+-
+-# Sort the filelist so that directories appear before files. This avoids
+-# duplicate filename problems on some systems.
+-touch DIRS
+-for i in `cat INSTALLED_FILES`; do
+-  if [ -f ${RPM_BUILD_ROOT}/$i ]; then
+-    echo $i >>FILES
+-  fi
+-  if [ -d ${RPM_BUILD_ROOT}/$i ]; then
+-    echo %dir $i >>DIRS
+-  fi
+-done
+-
+-# Make sure we match foo.pyo and foo.pyc along with foo.py (but only once each)
+-sed -e "/\.py[co]$/d" -e "s/\.py$/.py*/" DIRS FILES >INSTALLED_FILES
+-
+-mkdir -p ${RPM_BUILD_ROOT}/%{_mandir}/man1/
+-cp docs/man/* ${RPM_BUILD_ROOT}/%{_mandir}/man1/
+-cat << EOF >> INSTALLED_FILES
+-%doc %{_mandir}/man1/*"
+-EOF
+diff --git a/setup.cfg b/setup.cfg
+deleted file mode 100644
+index 574b02e2ba..0000000000
+--- a/setup.cfg
++++ /dev/null
+@@ -1,73 +0,0 @@
+-[metadata]
+-name = Django
+-version = attr: django.__version__
+-url = https://www.djangoproject.com/
+-author = Django Software Foundation
+-author_email = foundation@djangoproject.com
+-description = A high-level Python web framework that encourages rapid development and clean, pragmatic design.
+-long_description = file: README.rst
+-license = BSD-3-Clause
+-classifiers =
+-    Development Status :: 5 - Production/Stable
+-    Environment :: Web Environment
+-    Framework :: Django
+-    Intended Audience :: Developers
+-    License :: OSI Approved :: BSD License
+-    Operating System :: OS Independent
+-    Programming Language :: Python
+-    Programming Language :: Python :: 3
+-    Programming Language :: Python :: 3 :: Only
+-    Programming Language :: Python :: 3.8
+-    Programming Language :: Python :: 3.9
+-    Programming Language :: Python :: 3.10
+-    Programming Language :: Python :: 3.11
+-    Programming Language :: Python :: 3.12
+-    Topic :: Internet :: WWW/HTTP
+-    Topic :: Internet :: WWW/HTTP :: Dynamic Content
+-    Topic :: Internet :: WWW/HTTP :: WSGI
+-    Topic :: Software Development :: Libraries :: Application Frameworks
+-    Topic :: Software Development :: Libraries :: Python Modules
+-project_urls =
+-    Documentation = https://docs.djangoproject.com/
+-    Release notes = https://docs.djangoproject.com/en/stable/releases/
+-    Funding = https://www.djangoproject.com/fundraising/
+-    Source = https://github.com/django/django
+-    Tracker = https://code.djangoproject.com/
+-
+-[options]
+-python_requires = >=3.8
+-packages = find:
+-include_package_data = true
+-zip_safe = false
+-install_requires =
+-    asgiref >= 3.6.0, < 4
+-    backports.zoneinfo; python_version<"3.9"
+-    sqlparse >= 0.3.1
+-    tzdata; sys_platform == 'win32'
+-
+-[options.entry_points]
+-console_scripts =
+-    django-admin = django.core.management:execute_from_command_line
+-
+-[options.extras_require]
+-argon2 = argon2-cffi >= 19.1.0
+-bcrypt = bcrypt
+-
+-[bdist_rpm]
+-doc_files = docs extras AUTHORS INSTALL LICENSE README.rst
+-install_script = scripts/rpm-install.sh
+-
+-[flake8]
+-exclude = build,.git,.tox,./tests/.env
+-extend-ignore = E203
+-max-line-length = 88
+-per-file-ignores =
+-    django/core/cache/backends/filebased.py:W601
+-    django/core/cache/backends/base.py:W601
+-    django/core/cache/backends/redis.py:W601
+-    tests/cache/tests.py:W601
+-
+-[isort]
+-profile = black
+-default_section = THIRDPARTY
+-known_first_party = django
+diff --git a/setup.py b/setup.py
+deleted file mode 100644
+index ef91130d47..0000000000
+--- a/setup.py
++++ /dev/null
+@@ -1,55 +0,0 @@
+-import os
+-import site
+-import sys
+-from distutils.sysconfig import get_python_lib
+-
+-from setuptools import setup
+-
+-# Allow editable install into user site directory.
+-# See https://github.com/pypa/pip/issues/7953.
+-site.ENABLE_USER_SITE = "--user" in sys.argv[1:]
+-
+-# Warn if we are installing over top of an existing installation. This can
+-# cause issues where files that were deleted from a more recent Django are
+-# still present in site-packages. See #18115.
+-overlay_warning = False
+-if "install" in sys.argv:
+-    lib_paths = [get_python_lib()]
+-    if lib_paths[0].startswith("/usr/lib/"):
+-        # We have to try also with an explicit prefix of /usr/local in order to
+-        # catch Debian's custom user site-packages directory.
+-        lib_paths.append(get_python_lib(prefix="/usr/local"))
+-    for lib_path in lib_paths:
+-        existing_path = os.path.abspath(os.path.join(lib_path, "django"))
+-        if os.path.exists(existing_path):
+-            # We note the need for the warning here, but present it after the
+-            # command is run, so it's more likely to be seen.
+-            overlay_warning = True
+-            break
+-
+-
+-setup()
+-
+-
+-if overlay_warning:
+-    sys.stderr.write(
+-        """
+-
+-========
+-WARNING!
+-========
+-
+-You have just installed Django over top of an existing
+-installation, without removing it first. Because of this,
+-your install may now include extraneous files from a
+-previous version that have since been removed from
+-Django. This is known to cause a variety of problems. You
+-should manually remove the
+-
+-%(existing_path)s
+-
+-directory and re-install Django.
+-
+-"""
+-        % {"existing_path": existing_path}
+-    )

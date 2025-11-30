@@ -1,0 +1,13 @@
+diff --git a/docs/internals/contributing/writing-code/submitting-patches.txt b/docs/internals/contributing/writing-code/submitting-patches.txt
+index c8de8828fe..035eb815cb 100644
+--- a/docs/internals/contributing/writing-code/submitting-patches.txt
++++ b/docs/internals/contributing/writing-code/submitting-patches.txt
+@@ -295,7 +295,7 @@ deprecation ends. For example::
+         warnings.warn(
+             "foo() is deprecated.",
+             category=RemovedInDjangoXXWarning,
+-            stacklevel=django_file_prefixes(),
++            skip_file_prefixes=django_file_prefixes(),
+         )
+         old_private_helper()
+         ...

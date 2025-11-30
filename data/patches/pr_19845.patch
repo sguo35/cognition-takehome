@@ -1,0 +1,433 @@
+diff --git a/django/contrib/contenttypes/checks.py b/django/contrib/contenttypes/checks.py
+index 392f60a655..aae9dcb31b 100644
+--- a/django/contrib/contenttypes/checks.py
++++ b/django/contrib/contenttypes/checks.py
+@@ -5,7 +5,7 @@ from django.core.checks import Error
+ 
+ 
+ def check_generic_foreign_keys(app_configs, **kwargs):
+-    from .fields import GenericForeignKeyDescriptor
++    from .fields import GenericForeignKey
+ 
+     if app_configs is None:
+         models = apps.get_models()
+@@ -14,14 +14,14 @@ def check_generic_foreign_keys(app_configs, **kwargs):
+             app_config.get_models() for app_config in app_configs
+         )
+     errors = []
+-    descriptors = (
++    fields = (
+         obj
+         for model in models
+         for obj in vars(model).values()
+-        if isinstance(obj, GenericForeignKeyDescriptor)
++        if isinstance(obj, GenericForeignKey)
+     )
+-    for descriptor in descriptors:
+-        errors.extend(descriptor.field.check())
++    for field in fields:
++        errors.extend(field.check())
+     return errors
+ 
+ 
+diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py
+index f98dda1255..d85b61933a 100644
+--- a/django/contrib/contenttypes/fields.py
++++ b/django/contrib/contenttypes/fields.py
+@@ -48,7 +48,8 @@ class GenericForeignKey(FieldCacheMixin, Field):
+ 
+     def contribute_to_class(self, cls, name, **kwargs):
+         super().contribute_to_class(cls, name, private_only=True, **kwargs)
+-        setattr(cls, self.attname, GenericForeignKeyDescriptor(self))
++        # GenericForeignKey is its own descriptor.
++        setattr(cls, self.attname, self)
+ 
+     def get_attname_column(self):
+         attname, column = super().get_attname_column()
+@@ -160,19 +161,11 @@ class GenericForeignKey(FieldCacheMixin, Field):
+             # This should never happen. I love comments like this, don't you?
+             raise Exception("Impossible arguments to GFK.get_content_type!")
+ 
+-
+-class GenericForeignKeyDescriptor:
+-    def __init__(self, field):
+-        self.field = field
+-
+-    def is_cached(self, instance):
+-        return self.field.is_cached(instance)
+-
+     def get_prefetch_querysets(self, instances, querysets=None):
+         custom_queryset_dict = {}
+         if querysets is not None:
+             for queryset in querysets:
+-                ct_id = self.field.get_content_type(
++                ct_id = self.get_content_type(
+                     model=queryset.query.model, using=queryset.db
+                 ).pk
+                 if ct_id in custom_queryset_dict:
+@@ -186,12 +179,12 @@ class GenericForeignKeyDescriptor:
+         fk_dict = defaultdict(set)
+         # We need one instance for each group in order to get the right db:
+         instance_dict = {}
+-        ct_attname = self.field.model._meta.get_field(self.field.ct_field).attname
++        ct_attname = self.model._meta.get_field(self.ct_field).attname
+         for instance in instances:
+             # We avoid looking for values if either ct_id or fkey value is None
+             ct_id = getattr(instance, ct_attname)
+             if ct_id is not None:
+-                fk_val = getattr(instance, self.field.fk_field)
++                fk_val = getattr(instance, self.fk_field)
+                 if fk_val is not None:
+                     fk_dict[ct_id].add(fk_val)
+                     instance_dict[ct_id] = instance
+@@ -203,7 +196,7 @@ class GenericForeignKeyDescriptor:
+                 ret_val.extend(custom_queryset_dict[ct_id].filter(pk__in=fkeys))
+             else:
+                 instance = instance_dict[ct_id]
+-                ct = self.field.get_content_type(id=ct_id, using=instance._state.db)
++                ct = self.get_content_type(id=ct_id, using=instance._state.db)
+                 ret_val.extend(ct.get_all_objects_for_this_type(pk__in=fkeys))
+ 
+         # For doing the join in Python, we have to match both the FK val and
+@@ -214,17 +207,17 @@ class GenericForeignKeyDescriptor:
+             if ct_id is None:
+                 return None
+             else:
+-                model = self.field.get_content_type(
++                model = self.get_content_type(
+                     id=ct_id, using=obj._state.db
+                 ).model_class()
+-                return str(getattr(obj, self.field.fk_field)), model
++                return str(getattr(obj, self.fk_field)), model
+ 
+         return (
+             ret_val,
+             lambda obj: (obj._meta.pk.value_to_string(obj), obj.__class__),
+             gfk_key,
+             True,
+-            self.field.name,
++            self.name,
+             False,
+         )
+ 
+@@ -236,17 +229,16 @@ class GenericForeignKeyDescriptor:
+         # reload the same ContentType over and over (#5570). Instead, get the
+         # content type ID here, and later when the actual instance is needed,
+         # use ContentType.objects.get_for_id(), which has a global cache.
+-        f = self.field.model._meta.get_field(self.field.ct_field)
++        f = self.model._meta.get_field(self.ct_field)
+         ct_id = getattr(instance, f.attname, None)
+-        pk_val = getattr(instance, self.field.fk_field)
++        pk_val = getattr(instance, self.fk_field)
+ 
+-        rel_obj = self.field.get_cached_value(instance, default=None)
+-        if rel_obj is None and self.field.is_cached(instance):
++        rel_obj = self.get_cached_value(instance, default=None)
++        if rel_obj is None and self.is_cached(instance):
+             return rel_obj
+         if rel_obj is not None:
+             ct_match = (
+-                ct_id
+-                == self.field.get_content_type(obj=rel_obj, using=instance._state.db).id
++                ct_id == self.get_content_type(obj=rel_obj, using=instance._state.db).id
+             )
+             pk_match = ct_match and rel_obj._meta.pk.to_python(pk_val) == rel_obj.pk
+             if pk_match:
+@@ -254,26 +246,26 @@ class GenericForeignKeyDescriptor:
+             else:
+                 rel_obj = None
+         if ct_id is not None:
+-            ct = self.field.get_content_type(id=ct_id, using=instance._state.db)
++            ct = self.get_content_type(id=ct_id, using=instance._state.db)
+             try:
+                 rel_obj = ct.get_object_for_this_type(
+                     using=instance._state.db, pk=pk_val
+                 )
+             except ObjectDoesNotExist:
+                 pass
+-        self.field.set_cached_value(instance, rel_obj)
++        self.set_cached_value(instance, rel_obj)
+         return rel_obj
+ 
+     def __set__(self, instance, value):
+         ct = None
+         fk = None
+         if value is not None:
+-            ct = self.field.get_content_type(obj=value)
++            ct = self.get_content_type(obj=value)
+             fk = value.pk
+ 
+-        setattr(instance, self.field.ct_field, ct)
+-        setattr(instance, self.field.fk_field, fk)
+-        self.field.set_cached_value(instance, value)
++        setattr(instance, self.ct_field, ct)
++        setattr(instance, self.fk_field, fk)
++        self.set_cached_value(instance, value)
+ 
+ 
+ class GenericRel(ForeignObjectRel):
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index f332d83946..6888048ac9 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -1824,7 +1824,7 @@ class Query(BaseExpression):
+                     available = sorted(
+                         [
+                             *get_field_names_from_opts(opts),
+-                            *self.annotation_select,
++                            *self.annotations,
+                             *self._filtered_relations,
+                         ]
+                     )
+diff --git a/docs/internals/howto-release-django.txt b/docs/internals/howto-release-django.txt
+index f6d2c1aff8..bb5e197fd4 100644
+--- a/docs/internals/howto-release-django.txt
++++ b/docs/internals/howto-release-django.txt
+@@ -340,12 +340,11 @@ Feature freeze tasks
+    to improve flow or fix grammar (:commit:`example commit
+    <435bdab93889dae01e71c79598edab10627cc1f9>`).
+ 
+-#. Create a new stable branch from ``main``. Be sure to fetch and update
+-   ``upstream`` to latest. For example, when feature freezing Django 5.2:
++#. Create a new stable branch from ``main``. For example, when feature freezing
++   Django 5.2:
+ 
+    .. code-block:: shell
+ 
+-    $ git fetch upstream
+     $ git checkout -b stable/5.2.x upstream/main
+     $ git push upstream -u stable/5.2.x:stable/5.2.x
+ 
+@@ -356,9 +355,9 @@ Feature freeze tasks
+    (:commit:`example commit <1eb62e5b622ef7fd6e0123d8bbf6662d893d5d08>`).
+ 
+ #. Go to the `Add release page in the admin`__, create a ``Release`` object for
+-   the *final* release, ensuring that the *is active* field is unset, thus
++   the *final* release, ensuring that the *Release date* field is blank, thus
+    marking it as *unreleased*. For example, when creating ``stable/5.2.x``,
+-   create ``5.2`` with the active field unset. If the release is part of
++   create ``5.2`` with the Release date field blank. If the release is part of
+    an LTS branch, mark it so.
+ 
+    __ https://www.djangoproject.com/admin/releases/release/add/
+@@ -371,14 +370,14 @@ Feature freeze tasks
+ 
+ #. Add the new branch to `Read the Docs
+    <https://readthedocs.org/projects/django/>`_. Since the automatically
+-   generated version names ("stable-A.B.x") differ from the version names used
+-   in Read the Docs ("A.B.x"), update the Read the Docs config for the version
+-   to point to the slug ``A.B.x`` and set it as active. `See more details
+-   <https://github.com/readthedocs/readthedocs.org/issues/12483>`__.
++   generated version names ("stable-A.B.x") differ from the version names
++   used in Read the Docs ("A.B.x"), `create a ticket
++   <https://github.com/readthedocs/readthedocs.org/issues/5537>`_ requesting
++   the new version.
+ 
+-#. `Create a PR on PyPI proposing the new Trove classifier
+-   <https://github.com/pypa/trove-classifiers/pulls?q=is%3Apr+django+trove+classifier>`_.
+-   For example ``Framework :: Django :: 5.2``.
++#. `Request the new classifier on PyPI
++   <https://github.com/pypa/trove-classifiers/issues/29>`_. For example
++   ``Framework :: Django :: 5.2``.
+ 
+ #. Create a `roadmap page
+    <https://code.djangoproject.com/wiki/Version6.0Roadmap>`_ for the next
+@@ -668,20 +667,7 @@ You're almost done! All that's left to do now is:
+    ``VERSION = (4, 1, 2, 'alpha', 0)`` (:commit:`example commit
+    <a4d19953d46247ee1992b3427fe652e941524272>`).
+ 
+-#. If this was an alpha release:
+-
+-   #. Add the feature release version in `Trac's versions list
+-      <https://code.djangoproject.com/admin/ticket/versions>`__.
+-
+-   #. Create a new security branch from the freshly cut stable branch. Be sure
+-      to fetch and update ``upstream`` to latest. For example, after the 5.2
+-      alpha release:
+-
+-      .. code-block:: shell
+-
+-        $ git fetch upstream
+-        $ git checkout -b security/5.2.x upstream/stable/5.2.x
+-        $ git push origin -u security/5.2.x:security/5.2.x
++#. If this was an alpha release, add the release in `Trac's versions list`_.
+ 
+ #. If this was a final release:
+ 
+@@ -731,6 +717,8 @@ You're almost done! All that's left to do now is:
+    release in the `Django Forum - Internationalization category
+    <https://forum.djangoproject.com/c/internals/i18n/14>`_.
+ 
++.. _Trac's versions list: https://code.djangoproject.com/admin/ticket/versions
++
+ Notes on setting the VERSION tuple
+ ==================================
+ 
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 309a775e74..c89eebebc6 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -246,8 +246,7 @@ backends.
+ Miscellaneous
+ -------------
+ 
+-* :class:`~django.contrib.contenttypes.fields.GenericForeignKey` now uses a
+-  separate descriptor class: the private ``GenericForeignKeyDescriptor``.
++* ...
+ 
+ .. _deprecated-features-6.1:
+ 
+diff --git a/tests/annotations/tests.py b/tests/annotations/tests.py
+index 8091498908..cf1eebf8d7 100644
+--- a/tests/annotations/tests.py
++++ b/tests/annotations/tests.py
+@@ -1539,3 +1539,13 @@ class AliasTests(TestCase):
+         )
+         with self.assertRaisesMessage(ValueError, msg):
+             Book.objects.alias(**{crafted_alias: FilteredRelation("authors")})
++
++    def test_values_wrong_alias(self):
++        expected_message = (
++            "Cannot resolve keyword 'alias_typo' into field. Choices are: %s"
++        )
++        alias_fields = ", ".join(
++            sorted(["my_alias"] + list(get_field_names_from_opts(Book._meta)))
++        )
++        with self.assertRaisesMessage(FieldError, expected_message % alias_fields):
++            Book.objects.alias(my_alias=F("pk")).order_by("alias_typo")
+diff --git a/tests/contenttypes_tests/test_checks.py b/tests/contenttypes_tests/test_checks.py
+index c33920f6b7..50730c5a1d 100644
+--- a/tests/contenttypes_tests/test_checks.py
++++ b/tests/contenttypes_tests/test_checks.py
+@@ -19,17 +19,15 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object = GenericForeignKey()
+ 
+-        field = TaggedItem._meta.get_field("content_object")
+-
+         expected = [
+             checks.Error(
+                 "The GenericForeignKey content type references the nonexistent "
+                 "field 'TaggedItem.content_type'.",
+-                obj=field,
++                obj=TaggedItem.content_object,
+                 id="contenttypes.E002",
+             )
+         ]
+-        self.assertEqual(field.check(), expected)
++        self.assertEqual(TaggedItem.content_object.check(), expected)
+ 
+     def test_invalid_content_type_field(self):
+         class Model(models.Model):
+@@ -37,10 +35,8 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object = GenericForeignKey("content_type", "object_id")
+ 
+-        field = Model._meta.get_field("content_object")
+-
+         self.assertEqual(
+-            field.check(),
++            Model.content_object.check(),
+             [
+                 checks.Error(
+                     "'Model.content_type' is not a ForeignKey.",
+@@ -48,7 +44,7 @@ class GenericForeignKeyTests(SimpleTestCase):
+                         "GenericForeignKeys must use a ForeignKey to "
+                         "'contenttypes.ContentType' as the 'content_type' field."
+                     ),
+-                    obj=field,
++                    obj=Model.content_object,
+                     id="contenttypes.E003",
+                 )
+             ],
+@@ -62,10 +58,8 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object = GenericForeignKey("content_type", "object_id")
+ 
+-        field = Model._meta.get_field("content_object")
+-
+         self.assertEqual(
+-            field.check(),
++            Model.content_object.check(),
+             [
+                 checks.Error(
+                     "'Model.content_type' is not a ForeignKey to "
+@@ -74,7 +68,7 @@ class GenericForeignKeyTests(SimpleTestCase):
+                         "GenericForeignKeys must use a ForeignKey to "
+                         "'contenttypes.ContentType' as the 'content_type' field."
+                     ),
+-                    obj=field,
++                    obj=Model.content_object,
+                     id="contenttypes.E004",
+                 )
+             ],
+@@ -86,15 +80,13 @@ class GenericForeignKeyTests(SimpleTestCase):
+             # missing object_id field
+             content_object = GenericForeignKey()
+ 
+-        field = TaggedItem._meta.get_field("content_object")
+-
+         self.assertEqual(
+-            field.check(),
++            TaggedItem.content_object.check(),
+             [
+                 checks.Error(
+                     "The GenericForeignKey object ID references the nonexistent "
+                     "field 'object_id'.",
+-                    obj=field,
++                    obj=TaggedItem.content_object,
+                     id="contenttypes.E001",
+                 )
+             ],
+@@ -106,14 +98,12 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object_ = GenericForeignKey("content_type", "object_id")
+ 
+-        field = Model._meta.get_field("content_object_")
+-
+         self.assertEqual(
+-            field.check(),
++            Model.content_object_.check(),
+             [
+                 checks.Error(
+                     "Field names must not end with an underscore.",
+-                    obj=field,
++                    obj=Model.content_object_,
+                     id="fields.E001",
+                 )
+             ],
+diff --git a/tests/contenttypes_tests/test_fields.py b/tests/contenttypes_tests/test_fields.py
+index 76830c3af3..c2b12b58bc 100644
+--- a/tests/contenttypes_tests/test_fields.py
++++ b/tests/contenttypes_tests/test_fields.py
+@@ -15,16 +15,13 @@ class GenericForeignKeyTests(TestCase):
+         class Model(models.Model):
+             field = GenericForeignKey()
+ 
+-        field = Model._meta.get_field("field")
+-
+-        self.assertEqual(str(field), "contenttypes_tests.Model.field")
++        self.assertEqual(str(Model.field), "contenttypes_tests.Model.field")
+ 
+     def test_get_content_type_no_arguments(self):
+-        field = Answer._meta.get_field("question")
+         with self.assertRaisesMessage(
+             Exception, "Impossible arguments to GFK.get_content_type!"
+         ):
+-            field.get_content_type()
++            Answer.question.get_content_type()
+ 
+     def test_get_object_cache_respects_deleted_objects(self):
+         question = Question.objects.create(text="Who?")
+diff --git a/tests/deprecation/tests.py b/tests/deprecation/tests.py
+index 2df9cc6fa2..3d384b38b7 100644
+--- a/tests/deprecation/tests.py
++++ b/tests/deprecation/tests.py
+@@ -13,7 +13,6 @@ from django.utils.deprecation import (
+ class DjangoFilePrefixesTests(SimpleTestCase):
+     def setUp(self):
+         django_file_prefixes.cache_clear()
+-        self.addCleanup(django_file_prefixes.cache_clear)
+ 
+     def test_no_file(self):
+         orig_file = django.__file__

@@ -1,0 +1,238 @@
+diff --git a/AUTHORS b/AUTHORS
+index c058559787..2b1c185e36 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -743,7 +743,6 @@ answer newbie questions, and generally made Django that much better:
+     Michal Chruszcz <troll@pld-linux.org>
+     michal@plovarna.cz
+     Michał Modzelewski <michal.modzelewski@gmail.com>
+-    Michał Pokusa <https://github.com/michalpokusa>
+     Mihai Damian <yang_damian@yahoo.com>
+     Mihai Preda <mihai_preda@yahoo.com>
+     Mikaël Barbero <mikael.barbero nospam at nospam free.fr>
+diff --git a/django/core/management/commands/makemessages.py b/django/core/management/commands/makemessages.py
+index bf4ce5fc44..60fe295ac1 100644
+--- a/django/core/management/commands/makemessages.py
++++ b/django/core/management/commands/makemessages.py
+@@ -382,15 +382,10 @@ class Command(BaseCommand):
+             self.invoked_for_django = True
+         else:
+             if self.settings_available:
+-                for path in settings.LOCALE_PATHS:
+-                    locale_path = os.path.abspath(path)
+-                    if locale_path not in self.locale_paths:
+-                        self.locale_paths.append(locale_path)
++                self.locale_paths.extend(settings.LOCALE_PATHS)
+             # Allow to run makemessages inside an app dir
+             if os.path.isdir("locale"):
+-                locale_path = os.path.abspath("locale")
+-                if locale_path not in self.locale_paths:
+-                    self.locale_paths.append(locale_path)
++                self.locale_paths.append(os.path.abspath("locale"))
+             if self.locale_paths:
+                 self.default_locale_path = self.locale_paths[0]
+                 os.makedirs(self.default_locale_path, exist_ok=True)
+@@ -556,10 +551,9 @@ class Command(BaseCommand):
+                         self.stdout.write("ignoring directory %s" % dirname)
+                 elif dirname == "locale":
+                     dirnames.remove(dirname)
+-                    locale_dir = os.path.join(os.path.abspath(dirpath), dirname)
+-                    if locale_dir in self.locale_paths:
+-                        self.locale_paths.remove(locale_dir)
+-                    self.locale_paths.insert(0, locale_dir)
++                    self.locale_paths.insert(
++                        0, os.path.join(os.path.abspath(dirpath), dirname)
++                    )
+             for filename in filenames:
+                 file_path = os.path.normpath(os.path.join(dirpath, filename))
+                 file_ext = os.path.splitext(filename)[1]
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+index e83dc106f7..2ad8627dfe 100644
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -126,6 +126,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "IPAddressField": "char(15)",
+         "GenericIPAddressField": "char(39)",
+         "JSONField": "json",
++        "OneToOneField": "integer",
+         "PositiveBigIntegerField": "bigint UNSIGNED",
+         "PositiveIntegerField": "integer UNSIGNED",
+         "PositiveSmallIntegerField": "smallint UNSIGNED",
+diff --git a/django/db/backends/oracle/base.py b/django/db/backends/oracle/base.py
+index c8b49609bd..c2ad881ecc 100644
+--- a/django/db/backends/oracle/base.py
++++ b/django/db/backends/oracle/base.py
+@@ -135,6 +135,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "BigIntegerField": "NUMBER(19)",
+         "IPAddressField": "VARCHAR2(15)",
+         "GenericIPAddressField": "VARCHAR2(39)",
++        "OneToOneField": "NUMBER(11)",
+         "PositiveBigIntegerField": "NUMBER(19)",
+         "PositiveIntegerField": "NUMBER(11)",
+         "PositiveSmallIntegerField": "NUMBER(11)",
+diff --git a/django/db/backends/postgresql/base.py b/django/db/backends/postgresql/base.py
+index 17ac417fff..cafa4c7a9c 100644
+--- a/django/db/backends/postgresql/base.py
++++ b/django/db/backends/postgresql/base.py
+@@ -113,6 +113,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "IPAddressField": "inet",
+         "GenericIPAddressField": "inet",
+         "JSONField": "jsonb",
++        "OneToOneField": "integer",
+         "PositiveBigIntegerField": "bigint",
+         "PositiveIntegerField": "integer",
+         "PositiveSmallIntegerField": "smallint",
+diff --git a/django/db/backends/sqlite3/base.py b/django/db/backends/sqlite3/base.py
+index 1548dbb307..e378975207 100644
+--- a/django/db/backends/sqlite3/base.py
++++ b/django/db/backends/sqlite3/base.py
+@@ -81,6 +81,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "IPAddressField": "char(15)",
+         "GenericIPAddressField": "char(39)",
+         "JSONField": "text",
++        "OneToOneField": "integer",
+         "PositiveBigIntegerField": "bigint unsigned",
+         "PositiveIntegerField": "integer unsigned",
+         "PositiveSmallIntegerField": "smallint unsigned",
+diff --git a/docs/ref/models/constraints.txt b/docs/ref/models/constraints.txt
+index f7549c0252..eefe741805 100644
+--- a/docs/ref/models/constraints.txt
++++ b/docs/ref/models/constraints.txt
+@@ -26,8 +26,9 @@ option.
+     (including ``name``) each time. To work around name collisions, part of the
+     name may contain ``'%(app_label)s'`` and ``'%(class)s'``, which are
+     replaced, respectively, by the lowercased app label and class name of the
+-    concrete model. For example ``CheckConstraint(condition=Q(age__gte=18),
+-    name='%(app_label)s_%(class)s_is_adult')``.
++    concrete model. For example::
++
++        CheckConstraint(condition=Q(age__gte=18), name="%(app_label)s_%(class)s_is_adult")
+ 
+ .. admonition:: Validation of Constraints
+ 
+@@ -99,7 +100,10 @@ This method must be implemented by a subclass.
+ A :class:`Q` object or boolean :class:`~django.db.models.Expression` that
+ specifies the conditional check you want the constraint to enforce.
+ 
+-For example, ``CheckConstraint(condition=Q(age__gte=18), name='age_gte_18')``
++For example::
++
++    CheckConstraint(condition=Q(age__gte=18), name="age_gte_18")
++
+ ensures the age field is never less than 18.
+ 
+ .. admonition:: Expression order
+@@ -156,9 +160,11 @@ Functional unique constraints have the same database restrictions as
+ A list of field names that specifies the unique set of columns you want the
+ constraint to enforce.
+ 
+-For example, ``UniqueConstraint(fields=['room', 'date'],
+-name='unique_booking')`` ensures each room can only be booked once for each
+-date.
++For example::
++
++    UniqueConstraint(fields=["room", "date"], name="unique_booking")
++
++ensures each room can only be booked once for each date.
+ 
+ ``condition``
+ -------------
+diff --git a/tests/i18n/commands/app_with_locale/some_file.py b/tests/i18n/commands/app_with_locale/some_file.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/i18n/test_extraction.py b/tests/i18n/test_extraction.py
+index deac15ef8f..b02b24ab5b 100644
+--- a/tests/i18n/test_extraction.py
++++ b/tests/i18n/test_extraction.py
+@@ -14,10 +14,7 @@ from django.core import management
+ from django.core.management import execute_from_command_line
+ from django.core.management.base import CommandError
+ from django.core.management.commands.makemessages import Command as MakeMessagesCommand
+-from django.core.management.commands.makemessages import (
+-    TranslatableFile,
+-    write_pot_file,
+-)
++from django.core.management.commands.makemessages import write_pot_file
+ from django.core.management.utils import find_command
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+@@ -603,79 +600,6 @@ class BasicExtractorTests(ExtractorTests):
+             self.assertIn("Content-Type: text/plain; charset=UTF-8", pot_contents)
+             self.assertIn("mañana; charset=CHARSET", pot_contents)
+ 
+-    def test_no_duplicate_locale_paths(self):
+-        for locale_paths in [
+-            [],
+-            [os.path.join(self.test_dir, "locale")],
+-            [Path(self.test_dir, "locale")],
+-        ]:
+-            with self.subTest(locale_paths=locale_paths):
+-                with override_settings(LOCALE_PATHS=locale_paths):
+-                    cmd = MakeMessagesCommand()
+-                    management.call_command(cmd, locale=["en", "ru"], verbosity=0)
+-                    self.assertTrue(
+-                        all(isinstance(path, str) for path in cmd.locale_paths)
+-                    )
+-                    self.assertEqual(len(cmd.locale_paths), len(set(cmd.locale_paths)))
+-
+-    def test_no_duplicate_write_po_file_calls(self):
+-        with mock.patch.object(
+-            MakeMessagesCommand, "write_po_file"
+-        ) as mock_write_po_file:
+-            cmd = MakeMessagesCommand()
+-            management.call_command(cmd, locale=["en", "ru"], verbosity=0)
+-            self.assertEqual(
+-                len(mock_write_po_file.call_args_list),
+-                len({call.args for call in mock_write_po_file.call_args_list}),
+-            )
+-
+-    def test_correct_translatable_file_locale_dir(self):
+-
+-        class ReturnTrackingMock(mock.Mock):
+-            def __init__(self, *args, **kwargs):
+-                super().__init__(*args, **kwargs)
+-                self.call_return_value_list = []
+-
+-            def __call__(self, *args, **kwargs):
+-                value = super().__call__(*args, **kwargs)
+-                self.call_return_value_list.append(value)
+-                return value
+-
+-        for locale_paths in [
+-            [],
+-            [
+-                os.path.join(self.test_dir, "app_with_locale", "locale"),
+-            ],
+-            [
+-                os.path.join(self.test_dir, "locale"),
+-                os.path.join(self.test_dir, "app_with_locale", "locale"),
+-            ],
+-        ]:
+-            with self.subTest(locale_paths=locale_paths):
+-                with override_settings(LOCALE_PATHS=locale_paths):
+-                    cmd = MakeMessagesCommand()
+-                    rtm = ReturnTrackingMock(wraps=cmd.find_files)
+-
+-                    with mock.patch.object(cmd, "find_files", new=rtm):
+-                        management.call_command(cmd, locale=["en", "ru"], verbosity=0)
+-                        self.assertEqual(len(rtm.call_args_list), 1)
+-                        self.assertEqual(len(rtm.call_return_value_list), 1)
+-
+-                        for tf in rtm.call_return_value_list[0]:
+-                            self.assertIsInstance(tf, TranslatableFile)
+-                            abs_file_path = os.path.abspath(
+-                                os.path.join(self.test_dir, tf.dirpath, tf.file)
+-                            )
+-                            max_common_path = max(
+-                                [
+-                                    os.path.commonpath([abs_file_path, locale_path])
+-                                    for locale_path in cmd.locale_paths
+-                                ],
+-                                key=len,
+-                            )
+-                            correct_locale_dir = os.path.join(max_common_path, "locale")
+-                            self.assertEqual(tf.locale_dir, correct_locale_dir)
+-
+ 
+ class JavaScriptExtractorTests(ExtractorTests):
+     PO_FILE = "locale/%s/LC_MESSAGES/djangojs.po" % LOCALE

@@ -1,0 +1,12 @@
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index b5479a9f33..6118782428 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -1282,6 +1282,7 @@ by 3rd parties that allow you to use other databases with Django:
+ * :pypi:`Firebird <django-firebird>`
+ * :pypi:`Google Cloud Spanner <django-google-spanner>`
+ * :pypi:`Microsoft SQL Server <mssql-django>`
++* :pypi:`MongoDB <django-mongodb-backend>`
+ * :pypi:`Snowflake <django-snowflake>`
+ * :pypi:`TiDB <django-tidb>`
+ * :pypi:`YugabyteDB <django-yugabytedb>`

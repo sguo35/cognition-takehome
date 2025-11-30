@@ -1,0 +1,1936 @@
+diff --git a/AUTHORS b/AUTHORS
+index 5acbe27233..28169c3e17 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -1066,7 +1066,6 @@ answer newbie questions, and generally made Django that much better:
+     Unai Zalakain <unai@gisa-elkartea.org>
+     Valentina Mukhamedzhanova <umirra@gmail.com>
+     valtron
+-    Varun Kasyap Pentamaraju <varunkasyap@hotmail.com>
+     Vasiliy Stavenko <stavenko@gmail.com>
+     Vasil Vangelovski
+     Vibhu Agarwal <vibhu-agarwal.github.io>
+diff --git a/django/contrib/gis/db/models/lookups.py b/django/contrib/gis/db/models/lookups.py
+index c0cb80ea70..b9e5e47b27 100644
+--- a/django/contrib/gis/db/models/lookups.py
++++ b/django/contrib/gis/db/models/lookups.py
+@@ -19,7 +19,7 @@ class GISLookup(Lookup):
+     band_lhs = None
+ 
+     def __init__(self, lhs, rhs):
+-        rhs, *self.rhs_params = rhs if isinstance(rhs, (list, tuple)) else (rhs,)
++        rhs, *self.rhs_params = rhs if isinstance(rhs, (list, tuple)) else [rhs]
+         super().__init__(lhs, rhs)
+         self.template_params = {}
+         self.process_rhs_params()
+diff --git a/django/contrib/postgres/fields/array.py b/django/contrib/postgres/fields/array.py
+index a76598a9bf..078428416c 100644
+--- a/django/contrib/postgres/fields/array.py
++++ b/django/contrib/postgres/fields/array.py
+@@ -135,11 +135,6 @@ class ArrayField(CheckPostgresInstalledMixin, CheckFieldDefaultMixin, Field):
+             ]
+         return value
+ 
+-    def get_db_prep_save(self, value, connection):
+-        if isinstance(value, (list, tuple)):
+-            return [self.base_field.get_db_prep_save(i, connection) for i in value]
+-        return value
+-
+     def deconstruct(self):
+         name, path, args, kwargs = super().deconstruct()
+         if path == "django.contrib.postgres.fields.array.ArrayField":
+diff --git a/django/db/backends/sqlite3/creation.py b/django/db/backends/sqlite3/creation.py
+index d57bf9ee1f..8a07e0c417 100644
+--- a/django/db/backends/sqlite3/creation.py
++++ b/django/db/backends/sqlite3/creation.py
+@@ -155,3 +155,5 @@ class DatabaseCreation(BaseDatabaseCreation):
+             # connection.
+             self.connection.connect()
+             target_db.close()
++            if os.environ.get("RUNNING_DJANGOS_TEST_SUITE") == "true":
++                self.mark_expected_failures_and_skips()
+diff --git a/django/db/models/__init__.py b/django/db/models/__init__.py
+index 65123c3e85..757e098317 100644
+--- a/django/db/models/__init__.py
++++ b/django/db/models/__init__.py
+@@ -45,7 +45,7 @@ from django.db.models.fields import __all__ as fields_all
+ from django.db.models.fields.composite import CompositePrimaryKey
+ from django.db.models.fields.files import FileField, ImageField
+ from django.db.models.fields.generated import GeneratedField
+-from django.db.models.fields.json import JSONField, JSONNull
++from django.db.models.fields.json import JSONField
+ from django.db.models.fields.proxy import OrderWrt
+ from django.db.models.indexes import *  # NOQA
+ from django.db.models.indexes import __all__ as indexes_all
+@@ -97,7 +97,6 @@ __all__ += [
+     "ExpressionWrapper",
+     "F",
+     "Func",
+-    "JSONNull",
+     "OrderBy",
+     "OuterRef",
+     "RowRange",
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index 819c87119a..e0aa5c622b 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -1,5 +1,4 @@
+ import json
+-import warnings
+ 
+ from django import forms
+ from django.core import checks, exceptions
+@@ -12,7 +11,6 @@ from django.db.models.lookups import (
+     PostgresOperatorLookup,
+     Transform,
+ )
+-from django.utils.deprecation import RemovedInDjango70Warning, django_file_prefixes
+ from django.utils.translation import gettext_lazy as _
+ 
+ from . import Field
+@@ -150,27 +148,6 @@ class JSONField(CheckFieldDefaultMixin, Field):
+         )
+ 
+ 
+-class JSONNull(expressions.Value):
+-    """Represent JSON `null` primitive."""
+-
+-    def __init__(self):
+-        super().__init__(None, output_field=JSONField())
+-
+-    def __repr__(self):
+-        return f"{self.__class__.__name__}()"
+-
+-    def as_sql(self, compiler, connection):
+-        value = self.output_field.get_db_prep_value(self.value, connection)
+-        if value is None:
+-            value = "null"
+-        return "%s", (value,)
+-
+-    def as_mysql(self, compiler, connection):
+-        sql, params = self.as_sql(compiler, connection)
+-        sql = "JSON_EXTRACT(%s, '$')"
+-        return sql, params
+-
+-
+ class DataContains(FieldGetDbPrepValueMixin, PostgresOperatorLookup):
+     lookup_name = "contains"
+     postgres_operator = "@>"
+@@ -334,28 +311,14 @@ class CaseInsensitiveMixin:
+ 
+ 
+ class JSONExact(lookups.Exact):
+-    # RemovedInDjango70Warning: When the deprecation period is over, remove
+-    # the following line.
+     can_use_none_as_rhs = True
+ 
+     def process_rhs(self, compiler, connection):
+-        if self.rhs is None and not isinstance(self.lhs, KeyTransform):
+-            warnings.warn(
+-                "Using None as the right-hand side of an exact lookup on JSONField to "
+-                "mean JSON scalar 'null' is deprecated. Use JSONNull() instead (or use "
+-                "the __isnull lookup if you meant SQL NULL).",
+-                RemovedInDjango70Warning,
+-                skip_file_prefixes=django_file_prefixes(),
+-            )
+-
+         rhs, rhs_params = super().process_rhs(compiler, connection)
+-
+-        # RemovedInDjango70Warning: When the deprecation period is over, remove
+-        # The following if-block entirely.
+         # Treat None lookup values as null.
+-        if rhs == "%s" and (*rhs_params,) == (None,):
+-            rhs_params = ("null",)
+-        if connection.vendor == "mysql" and not isinstance(self.rhs, JSONNull):
++        if rhs == "%s" and rhs_params == [None]:
++            rhs_params = ["null"]
++        if connection.vendor == "mysql":
+             func = ["JSON_EXTRACT(%s, '$')"] * len(rhs_params)
+             rhs %= tuple(func)
+         return rhs, rhs_params
+@@ -563,10 +526,6 @@ class KeyTransformIn(lookups.In):
+ 
+ 
+ class KeyTransformExact(JSONExact):
+-    # RemovedInDjango70Warning: When deprecation period ends, uncomment the
+-    # flag below.
+-    # can_use_none_as_rhs = True
+-
+     def process_rhs(self, compiler, connection):
+         if isinstance(self.rhs, KeyTransform):
+             return super(lookups.Exact, self).process_rhs(compiler, connection)
+@@ -593,7 +552,7 @@ class KeyTransformExact(JSONExact):
+ 
+     def as_oracle(self, compiler, connection):
+         rhs, rhs_params = super().process_rhs(compiler, connection)
+-        if rhs_params and (*rhs_params,) == ("null",):
++        if rhs_params == ["null"]:
+             # Field has key and it's NULL.
+             has_key_expr = HasKeyOrArrayIndex(self.lhs.lhs, self.lhs.key_name)
+             has_key_sql, has_key_params = has_key_expr.as_oracle(compiler, connection)
+diff --git a/django/db/models/lookups.py b/django/db/models/lookups.py
+index f15147a60b..65128732fd 100644
+--- a/django/db/models/lookups.py
++++ b/django/db/models/lookups.py
+@@ -232,12 +232,12 @@ class BuiltinLookup(Lookup):
+         lhs_sql = (
+             connection.ops.lookup_cast(self.lookup_name, field_internal_type) % lhs_sql
+         )
+-        return lhs_sql, tuple(params)
++        return lhs_sql, list(params)
+ 
+     def as_sql(self, compiler, connection):
+         lhs_sql, params = self.process_lhs(compiler, connection)
+         rhs_sql, rhs_params = self.process_rhs(compiler, connection)
+-        params = (*params, *rhs_params)
++        params.extend(rhs_params)
+         rhs_sql = self.get_rhs_op(connection, rhs_sql)
+         return "%s %s" % (lhs_sql, rhs_sql), params
+ 
+@@ -725,7 +725,7 @@ class YearLookup(Lookup):
+             rhs_sql, _ = self.process_rhs(compiler, connection)
+             rhs_sql = self.get_direct_rhs_sql(connection, rhs_sql)
+             start, finish = self.year_lookup_bounds(connection, self.rhs)
+-            params = (*params, *self.get_bound_params(start, finish))
++            params.extend(self.get_bound_params(start, finish))
+             return "%s %s" % (lhs_sql, rhs_sql), params
+         return super().as_sql(compiler, connection)
+ 
+diff --git a/django/db/models/sql/compiler.py b/django/db/models/sql/compiler.py
+index 20f06ad168..14603d5773 100644
+--- a/django/db/models/sql/compiler.py
++++ b/django/db/models/sql/compiler.py
+@@ -1703,8 +1703,8 @@ class SQLInsertCompiler(SQLCompiler):
+             sql, params = "%s", [val]
+ 
+         # The following hook is only used by Oracle Spatial, which sometimes
+-        # needs to yield 'NULL' and () as its placeholder and params instead
+-        # of '%s' and (None,). The 'NULL' placeholder is produced earlier by
++        # needs to yield 'NULL' and [] as its placeholder and params instead
++        # of '%s' and [None]. The 'NULL' placeholder is produced earlier by
+         # OracleOperations.get_geom_placeholder(). The following line removes
+         # the corresponding None parameter. See ticket #10888.
+         params = self.connection.ops.modify_insert_params(sql, params)
+diff --git a/django/test/runner.py b/django/test/runner.py
+index ecae164d7f..41c9dbd10c 100644
+--- a/django/test/runner.py
++++ b/django/test/runner.py
+@@ -1,7 +1,6 @@
+ import argparse
+ import ctypes
+ import faulthandler
+-import functools
+ import hashlib
+ import io
+ import itertools
+@@ -474,11 +473,6 @@ def _init_worker(
+             if value := serialized_contents.get(alias):
+                 connection._test_serialized_contents = value
+         connection.creation.setup_worker_connection(_worker_id)
+-        if (
+-            is_spawn_or_forkserver
+-            and os.environ.get("RUNNING_DJANGOS_TEST_SUITE") == "true"
+-        ):
+-            connection.creation.mark_expected_failures_and_skips()
+ 
+     if is_spawn_or_forkserver:
+         call_command(
+@@ -486,16 +480,6 @@ def _init_worker(
+         )
+ 
+ 
+-def _safe_init_worker(init_worker, counter, *args, **kwargs):
+-    try:
+-        init_worker(counter, *args, **kwargs)
+-    except Exception:
+-        with counter.get_lock():
+-            # Set a value that will not increment above zero any time soon.
+-            counter.value = -1000
+-        raise
+-
+-
+ def _run_subsuite(args):
+     """
+     Run a suite of tests with a RemoteTestRunner and return a RemoteTestResult.
+@@ -569,7 +553,7 @@ class ParallelTestSuite(unittest.TestSuite):
+         counter = multiprocessing.Value(ctypes.c_int, 0)
+         pool = multiprocessing.Pool(
+             processes=self.processes,
+-            initializer=functools.partial(_safe_init_worker, self.init_worker.__func__),
++            initializer=self.init_worker.__func__,
+             initargs=[
+                 counter,
+                 self.initial_settings,
+@@ -596,11 +580,7 @@ class ParallelTestSuite(unittest.TestSuite):
+ 
+             try:
+                 subsuite_index, events = test_results.next(timeout=0.1)
+-            except multiprocessing.TimeoutError as err:
+-                if counter.value < 0:
+-                    err.add_note("ERROR: _init_worker failed, see prior traceback")
+-                    pool.close()
+-                    raise
++            except multiprocessing.TimeoutError:
+                 continue
+             except StopIteration:
+                 pool.close()
+diff --git a/docs/faq/install.txt b/docs/faq/install.txt
+index 23fb6dcd90..6f49bbe22b 100644
+--- a/docs/faq/install.txt
++++ b/docs/faq/install.txt
+@@ -25,10 +25,10 @@ needed.
+ For a development environment -- if you just want to experiment with Django --
+ you don't need to have a separate web server installed or database server.
+ 
+-Django comes with its own lightweight development server
+-(:djadmin:`runserver`). For a production environment, Django follows the WSGI
+-spec, :pep:`3333`, which means it can run on a variety of web servers. See
+-:doc:`/howto/deployment/index` for more information.
++Django comes with its own :djadmin:`lightweight development server<runserver>`.
++For a production environment, Django follows the WSGI spec, :pep:`3333`, which
++means it can run on a variety of web servers. See :doc:`Deploying Django
++</howto/deployment/index>` for more information.
+ 
+ Django runs `SQLite`_ by default, which is included in Python installations.
+ For a production environment, we recommend PostgreSQL_; but we also officially
+diff --git a/docs/howto/error-reporting.txt b/docs/howto/error-reporting.txt
+index faff166577..81a3e7e575 100644
+--- a/docs/howto/error-reporting.txt
++++ b/docs/howto/error-reporting.txt
+@@ -195,7 +195,7 @@ filtered out of error reports in a production environment (that is, where
+ .. function:: sensitive_post_parameters(*parameters)
+ 
+     If one of your views receives an :class:`~django.http.HttpRequest` object
+-    with :attr:`~django.http.HttpRequest.POST` parameters susceptible to
++    with :attr:`POST parameters<django.http.HttpRequest.POST>` susceptible to
+     contain sensitive information, you may prevent the values of those
+     parameters from being included in the error reports using the
+     ``sensitive_post_parameters`` decorator::
+diff --git a/docs/howto/logging.txt b/docs/howto/logging.txt
+index fa9b7a61b2..7826eb38d9 100644
+--- a/docs/howto/logging.txt
++++ b/docs/howto/logging.txt
+@@ -186,9 +186,9 @@ root of the project.
+ Configure a formatter
+ ~~~~~~~~~~~~~~~~~~~~~
+ 
+-By default, the final log output contains the message part of each
+-:class:`~logging.LogRecord` object. Use a formatter if you want to include
+-additional data. First name and define your formatters - this example defines
++By default, the final log output contains the message part of each :class:`log
++record <logging.LogRecord>`. Use a formatter if you want to include additional
++data. First name and define your formatters - this example defines
+ formatters named ``verbose`` and ``simple``:
+ 
+ .. code-block:: python
+diff --git a/docs/intro/tutorial07.txt b/docs/intro/tutorial07.txt
+index ab77f2b540..b7638e365c 100644
+--- a/docs/intro/tutorial07.txt
++++ b/docs/intro/tutorial07.txt
+@@ -284,16 +284,13 @@ the scenes, limiting the number of search fields to a reasonable number will
+ make it easier for your database to do the search.
+ 
+ Now's also a good time to note that change lists give you free pagination. The
+-default is to display 100 items per page.
+-
+-.. seealso::
+-
+-   The following :class:`~django.contrib.admin.ModelAdmin` options allow
+-   further customization of change lists:
+-   :attr:`~django.contrib.admin.ModelAdmin.list_per_page`,
+-   :attr:`~django.contrib.admin.ModelAdmin.search_fields`,
+-   :attr:`~django.contrib.admin.ModelAdmin.date_hierarchy`, and
+-   :attr:`~django.contrib.admin.ModelAdmin.list_display`.
++default is to display 100 items per page. :attr:`Change list pagination
++<django.contrib.admin.ModelAdmin.list_per_page>`, :attr:`search boxes
++<django.contrib.admin.ModelAdmin.search_fields>`, :attr:`filters
++<django.contrib.admin.ModelAdmin.list_filter>`, :attr:`date-hierarchies
++<django.contrib.admin.ModelAdmin.date_hierarchy>`, and
++:attr:`column-header-ordering <django.contrib.admin.ModelAdmin.list_display>`
++all work together like you think they should.
+ 
+ Customize the admin look and feel
+ =================================
+diff --git a/docs/ref/contrib/auth.txt b/docs/ref/contrib/auth.txt
+index ff16de6423..4438182cb0 100644
+--- a/docs/ref/contrib/auth.txt
++++ b/docs/ref/contrib/auth.txt
+@@ -646,8 +646,10 @@ The following backends are available in :mod:`django.contrib.auth.backends`:
+     .. method:: user_can_authenticate()
+ 
+         Returns whether the user is allowed to authenticate. To match the
+-        behavior of :meth:`.AuthenticationForm.confirm_login_allowed`, this
+-        method returns ``False`` for users with :attr:`is_active=False
++        behavior of :class:`~django.contrib.auth.forms.AuthenticationForm`
++        which :meth:`prohibits inactive users from logging in
++        <django.contrib.auth.forms.AuthenticationForm.confirm_login_allowed>`,
++        this method returns ``False`` for users with :attr:`is_active=False
+         <django.contrib.auth.models.User.is_active>`. Custom user models that
+         don't have an :attr:`~django.contrib.auth.models.CustomUser.is_active`
+         field are allowed.
+diff --git a/docs/ref/contrib/contenttypes.txt b/docs/ref/contrib/contenttypes.txt
+index 9a6b14ef4c..72bee36a08 100644
+--- a/docs/ref/contrib/contenttypes.txt
++++ b/docs/ref/contrib/contenttypes.txt
+@@ -110,7 +110,8 @@ model it represents, or to retrieve objects from that model:
+ 
+     Takes a set of valid :ref:`lookup arguments <field-lookups-intro>` for the
+     model the :class:`~django.contrib.contenttypes.models.ContentType`
+-    represents, and does a :meth:`~django.db.models.query.QuerySet.get` lookup
++    represents, and does
++    :meth:`a get() lookup <django.db.models.query.QuerySet.get>`
+     on that model, returning the corresponding object. The ``using`` argument
+     can be used to specify a different database than the default one.
+ 
+@@ -159,10 +160,11 @@ two extremely important use cases:
+    to get access to those model classes.
+ 
+ Several of Django's bundled applications make use of the latter technique.
+-For example, :ref:`the permissions system <topic-authorization>` in Django's
+-authentication framework uses a :class:`~django.contrib.auth.models.Permission`
+-model with a foreign key to
+-:class:`~django.contrib.contenttypes.models.ContentType`; this lets
++For example,
++:class:`the permissions system <django.contrib.auth.models.Permission>` in
++Django's authentication framework uses a
++:class:`~django.contrib.auth.models.Permission` model with a foreign
++key to :class:`~django.contrib.contenttypes.models.ContentType`; this lets
+ :class:`~django.contrib.auth.models.Permission` represent concepts like
+ "can add blog entry" or "can delete news story".
+ 
+diff --git a/docs/ref/contrib/postgres/search.txt b/docs/ref/contrib/postgres/search.txt
+index 15f4909e0f..0d14bc8c05 100644
+--- a/docs/ref/contrib/postgres/search.txt
++++ b/docs/ref/contrib/postgres/search.txt
+@@ -338,9 +338,9 @@ than comparing the size of an integer, for example.
+ 
+ In the event that all the fields you're querying on are contained within one
+ particular model, you can create a functional
+-:class:`~django.contrib.postgres.indexes.GinIndex` or
+-:class:`~django.contrib.postgres.indexes.GistIndex` which matches the search
+-vector you wish to use. For example::
++:class:`GIN <django.contrib.postgres.indexes.GinIndex>` or
++:class:`GiST <django.contrib.postgres.indexes.GistIndex>` index which matches
++the search vector you wish to use. For example::
+ 
+     GinIndex(
+         SearchVector("body_text", "headline", config="english"),
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index 030d2f28dd..24367e5871 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -1337,8 +1337,8 @@ Specifies which directories in the app template should be excluded, in addition
+ to ``.git`` and ``__pycache__``. If this option is not provided, directories
+ named ``__pycache__`` or starting with ``.`` will be excluded.
+ 
+-The template context (see :class:`~django.template.Context`) used for all
+-matching files is:
++The :class:`template context <django.template.Context>` used for all matching
++files is:
+ 
+ - Any option passed to the ``startapp`` command (among the command's supported
+   options)
+@@ -1435,7 +1435,7 @@ Specifies which directories in the project template should be excluded, in
+ addition to ``.git`` and ``__pycache__``. If this option is not provided,
+ directories named ``__pycache__`` or starting with ``.`` will be excluded.
+ 
+-The template context (see :class:`~django.template.Context`) used is:
++The :class:`template context <django.template.Context>` used is:
+ 
+ - Any option passed to the ``startproject`` command (among the command's
+   supported options)
+diff --git a/docs/ref/files/storage.txt b/docs/ref/files/storage.txt
+index 85a1e3b926..6ed510889e 100644
+--- a/docs/ref/files/storage.txt
++++ b/docs/ref/files/storage.txt
+@@ -257,3 +257,12 @@ The ``Storage`` class
+         Returns the URL where the contents of the file referenced by ``name``
+         can be accessed. For storage systems that don't support access by URL
+         this will raise ``NotImplementedError`` instead.
++
++.. admonition:: There are community-maintained solutions too!
++
++    Django has a vibrant ecosystem. There are storage backends
++    highlighted on the `Community Ecosystem`_ page. The Django Packages
++    `Storage Backends grid`_ has even more options for you!
++
++.. _Community Ecosystem: https://www.djangoproject.com/community/ecosystem/#storage-and-static-files
++.. _Storage Backends grid: https://djangopackages.org/grids/g/storage-backends/
+diff --git a/docs/ref/models/expressions.txt b/docs/ref/models/expressions.txt
+index 037d7520a3..b542fe7d71 100644
+--- a/docs/ref/models/expressions.txt
++++ b/docs/ref/models/expressions.txt
+@@ -111,8 +111,6 @@ Built-in Expressions
+     ``django.db.models.aggregates``, but for convenience they're available and
+     usually imported from :mod:`django.db.models`.
+ 
+-.. _f-expressions:
+-
+ ``F()`` expressions
+ -------------------
+ 
+@@ -495,7 +493,7 @@ should be invoked for each distinct value of ``expressions`` (or set of
+ values, for multiple ``expressions``). The argument is only supported on
+ aggregates that have :attr:`~Aggregate.allow_distinct` set to ``True``.
+ 
+-The ``filter`` argument takes a :ref:`Q object <q-objects>` that's
++The ``filter`` argument takes a :class:`Q object <django.db.models.Q>` that's
+ used to filter the rows that are aggregated. See :ref:`conditional-aggregation`
+ and :ref:`filtering-on-annotations` for example usage.
+ 
+@@ -575,18 +573,6 @@ available on other expressions. ``ExpressionWrapper`` is necessary when using
+ arithmetic on ``F()`` expressions with different types as described in
+ :ref:`using-f-with-annotations`.
+ 
+-``JSONNull()`` expression
+--------------------------
+-
+-.. versionadded:: 6.1
+-
+-.. class:: JSONNull()
+-
+-Specialized expression to represent JSON scalar ``null`` on a
+-:class:`~django.db.models.JSONField`.
+-
+-See :ref:`storing-and-querying-for-none` for usage examples.
+-
+ Conditional expressions
+ -----------------------
+ 
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 4e515d428e..0b62143cc0 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -561,8 +561,8 @@ The primary key field is read-only. If you change the value of the primary
+ key on an existing object and then save it, a new object will be created
+ alongside the old one.
+ 
+-The primary key field is set to ``None`` when calling a model instance’s
+-:meth:`~django.db.models.Model.delete` method.
++The primary key field is set to ``None`` when
++:meth:`deleting <django.db.models.Model.delete>` an object.
+ 
+ ``unique``
+ ----------
+@@ -2436,9 +2436,9 @@ Field API reference
+     Python types to database (:meth:`get_prep_value`) and vice-versa
+     (:meth:`from_db_value`).
+ 
+-    A field is thus a fundamental piece in different Django APIs, notably the
+-    :class:`~django.db.models.Model` and the
+-    :class:`~django.db.models.query.QuerySet` APIs.
++    A field is thus a fundamental piece in different Django APIs, notably,
++    :class:`models <django.db.models.Model>` and :class:`querysets
++    <django.db.models.query.QuerySet>`.
+ 
+     In models, a field is instantiated as a class attribute and represents a
+     particular table column, see :doc:`/topics/db/models`. It has attributes
+@@ -2598,7 +2598,7 @@ Field API reference
+ 
+         See :ref:`converting-model-field-to-serialization` for usage.
+ 
+-    When using :doc:`model forms </topics/forms/modelforms>`, the ``Field``
++    When using :class:`model forms <django.forms.ModelForm>`, the ``Field``
+     needs to know which form field it should be represented by:
+ 
+     .. method:: formfield(form_class=None, choices_form_class=None, **kwargs)
+diff --git a/docs/ref/models/indexes.txt b/docs/ref/models/indexes.txt
+index c9de422ad3..6f8dd39fb7 100644
+--- a/docs/ref/models/indexes.txt
++++ b/docs/ref/models/indexes.txt
+@@ -211,10 +211,10 @@ filtering.
+ 
+ See the PostgreSQL documentation for more details about `covering indexes`_.
+ 
+-.. admonition:: PostgreSQL-specific indexes
++.. admonition:: Restrictions on PostgreSQL
+ 
+-    In addition to B-Tree indexes (via :class:`Index`), PostgreSQL also
+-    supports :class:`~django.contrib.postgres.indexes.GistIndex` and
+-    :class:`~django.contrib.postgres.indexes.SpGistIndex` indexes.
++    PostgreSQL supports covering B-Tree, :class:`GiST indexes
++    <django.contrib.postgres.indexes.GistIndex>`, and :class:`SP-GiST indexes
++    <django.contrib.postgres.indexes.SpGistIndex>`.
+ 
+ .. _covering indexes: https://www.postgresql.org/docs/current/indexes-index-only-scans.html
+diff --git a/docs/ref/models/instances.txt b/docs/ref/models/instances.txt
+index 323de16b1f..a8be767aaf 100644
+--- a/docs/ref/models/instances.txt
++++ b/docs/ref/models/instances.txt
+@@ -632,9 +632,10 @@ the value of 11 will be written back to the database.
+ The process can be made robust, :ref:`avoiding a race condition
+ <avoiding-race-conditions-using-f>`, as well as slightly faster by expressing
+ the update relative to the original field value, rather than as an explicit
+-assignment of a new value. Django provides :ref:`f-expressions` for performing
+-this kind of relative update. Using :ref:`f-expressions`, the previous example
+-is expressed as:
++assignment of a new value. Django provides :class:`F expressions
++<django.db.models.F>` for performing this kind of relative update. Using
++:class:`F expressions <django.db.models.F>`, the previous example is expressed
++as:
+ 
+ .. code-block:: pycon
+ 
+@@ -643,8 +644,9 @@ is expressed as:
+     >>> product.number_sold = F("number_sold") + 1
+     >>> product.save()
+ 
+-For more details, see the documentation on :ref:`f-expressions` and their
+-:ref:`use in update queries <topics-db-queries-update>`.
++For more details, see the documentation on :class:`F expressions
++<django.db.models.F>` and their :ref:`use in update queries
++<topics-db-queries-update>`.
+ 
+ .. _ref-models-update-fields:
+ 
+diff --git a/docs/ref/models/meta.txt b/docs/ref/models/meta.txt
+index 4595362a4d..8aa553f073 100644
+--- a/docs/ref/models/meta.txt
++++ b/docs/ref/models/meta.txt
+@@ -38,8 +38,8 @@ Retrieving a single field instance of a model by name
+     user, the :attr:`~.ForeignKey.related_name` set by the user, or the name
+     automatically generated by Django.
+ 
+-    Hidden fields, fields with :attr:`hidden=True
+-    <django.db.models.Field.hidden>`, cannot be retrieved by name.
++    :attr:`Hidden fields <django.db.models.Field.hidden>` cannot be retrieved
++    by name.
+ 
+     If a field with the given name is not found a
+     :class:`~django.core.exceptions.FieldDoesNotExist` exception will be
+@@ -80,7 +80,7 @@ Retrieving all field instances of a model
+ 
+     ``include_hidden``
+         ``False`` by default. If set to ``True``, ``get_fields()`` will include
+-        fields with :attr:`hidden=True <django.db.models.Field.hidden>`.
++        :attr:`hidden fields <django.db.models.Field.hidden>`.
+ 
+     .. code-block:: pycon
+ 
+@@ -127,8 +127,9 @@ Retrieving fields composing the primary key of a model
+ 
+     Returns a list of the fields composing the primary key of a model.
+ 
+-    When a :class:`~django.db.models.CompositePrimaryKey` is defined on a model
+-    it will contain all the fields referenced by it.
++    When a :class:`composite primary key
++    <django.db.models.CompositePrimaryKey>` is defined on a model it will
++    contain all the :class:`fields <django.db.models.Field>` referenced by it.
+ 
+     .. code-block:: python
+ 
+@@ -148,10 +149,8 @@ Retrieving fields composing the primary key of a model
+             <django.db.models.fields.IntegerField: id>
+         ]
+ 
+-    Otherwise it will contain the single field declared as the primary key of
+-    the model, either explicitly with :attr:`primary_key=True
+-    <django.db.models.Field.primary_key>` or implicitly as the :ref:`automatic
+-    primary key <automatic-primary-key-fields>`.
++    Otherwise it will contain the single field declared as the
++    :attr:`primary key <django.db.models.Field.primary_key>` of the model.
+ 
+     .. code-block:: pycon
+ 
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 9bfaea025d..3e7024211e 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -209,7 +209,7 @@ The lookup parameters (``**kwargs``) should be in the format described in
+ underlying SQL statement.
+ 
+ If you need to execute more complex queries (for example, queries with ``OR``
+-statements), you can use :ref:`q-objects` (``*args``).
++statements), you can use :class:`Q objects <django.db.models.Q>` (``*args``).
+ 
+ ``exclude()``
+ ~~~~~~~~~~~~~
+@@ -259,8 +259,8 @@ statements), you can use :class:`Q objects <django.db.models.Q>` (``*args``).
+ .. method:: annotate(*args, **kwargs)
+ 
+ Annotates each object in the ``QuerySet`` with the provided list of :doc:`query
+-expressions </ref/models/expressions>` or :ref:`q-objects`. Each object can be
+-annotated with:
++expressions </ref/models/expressions>` or :class:`~django.db.models.Q` objects.
++Each object can be annotated with:
+ 
+ * a simple value,  via ``Value()``;
+ * a reference to a field on the model (or any related models), via ``F()``;
+@@ -1276,9 +1276,9 @@ database.
+     :meth:`~django.db.models.fields.related.RelatedManager.create`,
+     :meth:`~django.db.models.fields.related.RelatedManager.remove`,
+     :meth:`~django.db.models.fields.related.RelatedManager.clear` or
+-    :meth:`~django.db.models.fields.related.RelatedManager.set`, on a
+-    :class:`~django.db.models.fields.related.RelatedManager`, any prefetched
+-    cache for the relation will be cleared.
++    :meth:`~django.db.models.fields.related.RelatedManager.set`, on
++    :class:`related managers<django.db.models.fields.related.RelatedManager>`,
++    any prefetched cache for the relation will be cleared.
+ 
+ You can also use the normal join syntax to do related fields of related
+ fields. Suppose we have an additional model to the example above::
+@@ -1433,8 +1433,8 @@ where prefetching with a custom ``QuerySet`` is useful:
+ 
+ * You want to prefetch only a subset of the related objects.
+ 
+-* You want to use performance optimization techniques like deferring fields,
+-  for example, via :meth:`defer` or :meth:`only`:
++* You want to use performance optimization techniques like
++  :meth:`deferred fields <defer()>`:
+ 
+   .. code-block:: pycon
+ 
+@@ -1797,10 +1797,11 @@ will always be fetched into the resulting queryset.
+     normalize your models and put the non-loaded data into a separate model
+     (and database table). If the columns *must* stay in the one table for some
+     reason, create a model with ``Meta.managed = False`` (see the
+-    :attr:`~django.db.models.Options.managed` documentation) containing just
+-    the fields you normally need to load and use that where you might otherwise
+-    call ``defer()``. This makes your code more explicit to the reader, is
+-    slightly faster and consumes a little less memory in the Python process.
++    :attr:`managed attribute <django.db.models.Options.managed>` documentation)
++    containing just the fields you normally need to load and use that where you
++    might otherwise call ``defer()``. This makes your code more explicit to the
++    reader, is slightly faster and consumes a little less memory in the Python
++    process.
+ 
+     For example, both of these models use the same underlying database table::
+ 
+@@ -2265,9 +2266,9 @@ found, ``get_or_create()`` returns a tuple of that object and ``False``.
+     inserted.
+ 
+ You can specify more complex conditions for the retrieved object by chaining
+-``get_or_create()`` with ``filter()`` and using :ref:`q-objects`. For example,
+-to retrieve Robert or Bob Marley if either exists, and create the latter
+-otherwise::
++``get_or_create()`` with ``filter()`` and using :class:`Q objects
++<django.db.models.Q>`. For example, to retrieve Robert or Bob Marley if either
++exists, and create the latter otherwise::
+ 
+     from django.db.models import Q
+ 
+@@ -3188,8 +3189,6 @@ As a convenience when no lookup type is provided (like in
+ 
+ Exact match. If the value provided for comparison is ``None``, it will be
+ interpreted as an SQL ``NULL`` (see :lookup:`isnull` for more details).
+-:lookup:`Key and index lookups <jsonfield.key>` are exceptions: they
+-interpret ``None`` as JSON ``null`` instead.
+ 
+ Examples::
+ 
+@@ -3964,8 +3963,8 @@ An optional argument that represents the :doc:`model field
+ ``filter``
+ ~~~~~~~~~~
+ 
+-An optional :ref:`Q object <q-objects>` that's used to filter the rows that
+-are aggregated.
++An optional :class:`Q object <django.db.models.Q>` that's used to filter the
++rows that are aggregated.
+ 
+ See :ref:`conditional-aggregation` and :ref:`filtering-on-annotations` for
+ example usage.
+@@ -4179,8 +4178,6 @@ Query-related tools
+ This section provides reference material for query-related tools not documented
+ elsewhere.
+ 
+-.. _q-objects:
+-
+ ``Q()`` objects
+ ---------------
+ 
+@@ -4285,7 +4282,7 @@ overridden by using a custom queryset in a related lookup.
+ 
+     .. attribute:: FilteredRelation.condition
+ 
+-        A :ref:`Q object <q-objects>` to control the filtering.
++        A :class:`~django.db.models.Q` object to control the filtering.
+ 
+ ``FilteredRelation`` is used with :meth:`~.QuerySet.annotate` to create an
+ ``ON`` clause when a ``JOIN`` is performed. It doesn't act on the default
+diff --git a/docs/ref/settings.txt b/docs/ref/settings.txt
+index 8ac7a194f6..3a2d3fe4d6 100644
+--- a/docs/ref/settings.txt
++++ b/docs/ref/settings.txt
+@@ -463,9 +463,9 @@ A list of trusted origins for unsafe requests (e.g. ``POST``).
+ For requests that include the ``Origin`` header, Django's CSRF protection
+ requires that header match the origin present in the ``Host`` header.
+ 
+-For a secure (determined by :meth:`~django.http.HttpRequest.is_secure`) unsafe
+-request that doesn't include the ``Origin`` header, the request must include a
+-``Referer`` header that matches the origin in the ``Host`` header.
++For a :meth:`secure <django.http.HttpRequest.is_secure>` unsafe
++request that doesn't include the ``Origin`` header, the request must have a
++``Referer`` header that matches the origin present in the ``Host`` header.
+ 
+ These checks prevent, for example, a ``POST`` request from
+ ``subdomain.example.com`` from succeeding against ``api.example.com``. If you
+@@ -1778,10 +1778,9 @@ Default: ``[]`` (Empty list)
+ List of compiled regular expression objects describing URLs that should be
+ ignored when reporting HTTP 404 errors via email (see
+ :doc:`/howto/error-reporting`). Regular expressions are matched against
+-request's full paths, as returned by
+-:meth:`~django.http.HttpRequest.get_full_path` (including any query strings).
+-Use this if your site does not provide a commonly requested file such as
+-``favicon.ico`` or ``robots.txt``.
++:meth:`request's full paths <django.http.HttpRequest.get_full_path>` (including
++query string, if any). Use this if your site does not provide a commonly
++requested file such as ``favicon.ico`` or ``robots.txt``.
+ 
+ This is only used if
+ :class:`~django.middleware.common.BrokenLinkEmailsMiddleware` is enabled (see
+@@ -2767,6 +2766,15 @@ backend definition in :setting:`STORAGES`.
+     Defining this setting overrides the default value and is *not* merged with
+     it.
+ 
++.. admonition:: There are community maintained solutions too!
++
++    Django has a vibrant ecosystem. There are storage backends
++    highlighted on the `Community Ecosystem`_ page. The Django Packages
++    `Storage Backends grid`_ has even more options for you!
++
++.. _Community Ecosystem: https://www.djangoproject.com/community/ecosystem/#storage-and-static-files
++.. _Storage Backends grid: https://djangopackages.org/grids/g/storage-backends/
++
+ .. setting:: TASKS
+ 
+ ``TASKS``
+diff --git a/docs/releases/4.2.26.txt b/docs/releases/4.2.26.txt
+deleted file mode 100644
+index e0db257c04..0000000000
+--- a/docs/releases/4.2.26.txt
++++ /dev/null
+@@ -1,10 +0,0 @@
+-===========================
+-Django 4.2.26 release notes
+-===========================
+-
+-*November 5, 2025*
+-
+-Django 4.2.26 fixes one security issue with severity "high" and one security
+-issue with severity "moderate" in 4.2.25.
+-
+-...
+diff --git a/docs/releases/5.1.14.txt b/docs/releases/5.1.14.txt
+deleted file mode 100644
+index 79a7a260e3..0000000000
+--- a/docs/releases/5.1.14.txt
++++ /dev/null
+@@ -1,10 +0,0 @@
+-===========================
+-Django 5.1.14 release notes
+-===========================
+-
+-*November 5, 2025*
+-
+-Django 5.1.14 fixes one security issue with severity "high" and one security
+-issue with severity "moderate" in 5.1.13.
+-
+-...
+diff --git a/docs/releases/5.2.8.txt b/docs/releases/5.2.8.txt
+index a75db9cbc8..4151012387 100644
+--- a/docs/releases/5.2.8.txt
++++ b/docs/releases/5.2.8.txt
+@@ -2,11 +2,10 @@
+ Django 5.2.8 release notes
+ ==========================
+ 
+-*November 5, 2025*
++*Expected November 5, 2025*
+ 
+-Django 5.2.8 fixes one security issue with severity "high", one security issue
+-with severity "moderate", and several bugs in 5.2.7. It also adds compatibility
+-with Python 3.14.
++Django 5.2.8 fixes several bugs in 5.2.7 and adds compatibility with Python
++3.14.
+ 
+ Bugfixes
+ ========
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index dba26cca05..670026077a 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -238,12 +238,6 @@ Models
+ * :meth:`.QuerySet.in_bulk` now supports chaining after
+   :meth:`.QuerySet.values` and :meth:`.QuerySet.values_list`.
+ 
+-* The new :class:`~django.db.models.JSONNull` expression provides an explicit
+-  way to represent the JSON scalar ``null``. It can be used when saving a
+-  top-level :class:`~django.db.models.JSONField` value, or querying for
+-  top-level or nested JSON ``null`` values. See
+-  :ref:`storing-and-querying-for-none` for usage examples and some caveats.
+-
+ Pagination
+ ~~~~~~~~~~
+ 
+@@ -319,15 +313,6 @@ backends.
+ 
+ * Support for PostGIS 3.1 is removed.
+ 
+-:mod:`django.contrib.postgres`
+-------------------------------
+-
+-* Top-level elements set to ``None`` in an
+-  :class:`~django.contrib.postgres.fields.ArrayField` with a
+-  :class:`~django.db.models.JSONField` base field are now saved as SQL ``NULL``
+-  instead of the JSON ``null`` primitive. This matches the behavior of a
+-  standalone :class:`~django.db.models.JSONField` when storing ``None`` values.
+-
+ Dropped support for PostgreSQL 14
+ ---------------------------------
+ 
+@@ -360,13 +345,6 @@ Miscellaneous
+   is deprecated. Pass an explicit field name, like
+   ``values_list("pk", flat=True)``.
+ 
+-* The use of ``None`` to represent a top-level JSON scalar ``null`` when
+-  querying :class:`~django.db.models.JSONField` is now deprecated in favor of
+-  the new :class:`~django.db.models.JSONNull` expression. At the end
+-  of the deprecation period, ``None`` values compile to SQL ``IS NULL`` when
+-  used as the top-level value. :lookup:`Key and index lookups <jsonfield.key>`
+-  are unaffected by this deprecation.
+-
+ Features removed in 6.1
+ =======================
+ 
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 18605ac878..22c9710db3 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -54,7 +54,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.1.14
+    5.1.13
+    5.1.12
+    5.1.11
+@@ -97,7 +96,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   4.2.26
+    4.2.25
+    4.2.24
+    4.2.23
+diff --git a/docs/topics/auth/default.txt b/docs/topics/auth/default.txt
+index f9d216e1df..c4adb1d1fc 100644
+--- a/docs/topics/auth/default.txt
++++ b/docs/topics/auth/default.txt
+@@ -37,8 +37,8 @@ The primary attributes of the default user are:
+ * :attr:`~django.contrib.auth.models.User.first_name`
+ * :attr:`~django.contrib.auth.models.User.last_name`
+ 
+-See the :class:`~django.contrib.auth.models.User` API documentation for a
+-complete reference. The documentation that follows is more task-oriented.
++See the :class:`full API documentation <django.contrib.auth.models.User>` for
++full reference, the documentation that follows is more task oriented.
+ 
+ .. _topics-auth-creating-users:
+ 
+@@ -368,7 +368,7 @@ Authentication in web requests
+ ==============================
+ 
+ Django uses :doc:`sessions </topics/http/sessions>` and middleware to hook the
+-authentication system into :class:`~django.http.HttpRequest` objects.
++authentication system into :class:`request objects <django.http.HttpRequest>`.
+ 
+ These provide a :attr:`request.user <django.http.HttpRequest.user>`  attribute
+ and a :meth:`request.auser <django.http.HttpRequest.auser>` async method
+@@ -1619,9 +1619,9 @@ provides several built-in forms located in :mod:`django.contrib.auth.forms`:
+ .. class:: AdminPasswordChangeForm
+ 
+     A form used in the admin interface to change a user's password, including
+-    the ability to set an unusable password (via
+-    :meth:`~django.contrib.auth.models.User.set_unusable_password`), which
+-    blocks the user from logging in with password-based authentication.
++    the ability to set an :meth:`unusable password
++    <django.contrib.auth.models.User.set_unusable_password>`, which blocks the
++    user from logging in with password-based authentication.
+ 
+     Takes the ``user`` as the first positional argument.
+ 
+diff --git a/docs/topics/class-based-views/mixins.txt b/docs/topics/class-based-views/mixins.txt
+index bf577972a9..619636d8b9 100644
+--- a/docs/topics/class-based-views/mixins.txt
++++ b/docs/topics/class-based-views/mixins.txt
+@@ -156,13 +156,12 @@ it.
+ 
+ To make a :class:`~django.template.response.TemplateResponse`,
+ :class:`ListView` then uses
+-:class:`~django.views.generic.list.MultipleObjectTemplateResponseMixin`.
+-As with :class:`~django.views.generic.detail.SingleObjectTemplateResponseMixin`
+-above, this overrides
+-:meth:`~django.views.generic.list.MultipleObjectTemplateResponseMixin.get_template_names`
+-to provide a range of options, with the most commonly-used being
+-``<app_label>/<model_name>_list.html``, with the ``_list`` part again
+-being taken from the
++:class:`~django.views.generic.list.MultipleObjectTemplateResponseMixin`; as
++with :class:`~django.views.generic.detail.SingleObjectTemplateResponseMixin`
++above, this overrides ``get_template_names()`` to provide :meth:`a range of
++options <django.views.generic.list.MultipleObjectTemplateResponseMixin>`, with
++the most commonly-used being ``<app_label>/<model_name>_list.html``, with the
++``_list`` part again being taken from the
+ :attr:`~django.views.generic.list.MultipleObjectTemplateResponseMixin.template_name_suffix`
+ attribute. (The date based generic views use suffixes such as ``_archive``,
+ ``_archive_year`` and so on to use different templates for the various
+diff --git a/docs/topics/composite-primary-key.txt b/docs/topics/composite-primary-key.txt
+index c299e4528a..736bed5255 100644
+--- a/docs/topics/composite-primary-key.txt
++++ b/docs/topics/composite-primary-key.txt
+@@ -199,7 +199,8 @@ Building composite primary key ready applications
+ 
+ Prior to the introduction of composite primary keys, the single field composing
+ the primary key of a model could be retrieved by introspecting the
+-:attr:`~django.db.models.Field.primary_key` attribute of its fields:
++:attr:`primary key <django.db.models.Field.primary_key>` attribute of its
++fields:
+ 
+ .. code-block:: pycon
+ 
+@@ -213,10 +214,10 @@ the primary key of a model could be retrieved by introspecting the
+     <django.db.models.fields.AutoField: id>
+ 
+ Now that a primary key can be composed of multiple fields the
+-:attr:`~django.db.models.Field.primary_key` attribute can no longer be relied
+-upon to identify members of the primary key as it will be set to ``False`` to
+-maintain the invariant that at most one field per model will have this
+-attribute set to ``True``:
++:attr:`primary key <django.db.models.Field.primary_key>` attribute can no
++longer be relied upon to identify members of the primary key as it will be set
++to ``False`` to maintain the invariant that at most one field per model will
++have this attribute set to ``True``:
+ 
+ .. code-block:: pycon
+ 
+diff --git a/docs/topics/db/models.txt b/docs/topics/db/models.txt
+index 8c53aa7058..89870adb32 100644
+--- a/docs/topics/db/models.txt
++++ b/docs/topics/db/models.txt
+@@ -968,8 +968,8 @@ See :ref:`ref-models-update-fields` for more details.
+ 
+     Note that the :meth:`~Model.delete` method for an object is not
+     necessarily called when :ref:`deleting objects in bulk using a
+-    QuerySet <topics-db-queries-delete>` or as a result of a cascading delete
+-    (see :attr:`~django.db.models.ForeignKey.on_delete`). To ensure customized
++    QuerySet <topics-db-queries-delete>` or as a result of a :attr:`cascading
++    delete <django.db.models.ForeignKey.on_delete>`. To ensure customized
+     delete logic gets executed, you can use
+     :data:`~django.db.models.signals.pre_delete` and/or
+     :data:`~django.db.models.signals.post_delete` signals.
+diff --git a/docs/topics/db/optimization.txt b/docs/topics/db/optimization.txt
+index 9c4ba314ae..e03c9c6354 100644
+--- a/docs/topics/db/optimization.txt
++++ b/docs/topics/db/optimization.txt
+@@ -133,8 +133,8 @@ For instance:
+ * At the most basic level, use :ref:`filter and exclude <queryset-api>` to do
+   filtering in the database.
+ 
+-* Use :ref:`f-expressions` to filter based on other fields within the same
+-  model.
++* Use :class:`F expressions <django.db.models.F>` to filter
++  based on other fields within the same model.
+ 
+ * Use :doc:`annotate to do aggregation in the database
+   </topics/db/aggregation>`.
+@@ -396,8 +396,9 @@ number of SQL queries. For example::
+     Entry.objects.create(headline="This is a test")
+     Entry.objects.create(headline="This is only a test")
+ 
+-Note that :meth:`~django.db.models.query.QuerySet.bulk_create` has several
+-caveats, so ensure it's appropriate for your use case.
++Note that there are a number of :meth:`caveats to this method
++<django.db.models.query.QuerySet.bulk_create>`, so make sure it's appropriate
++for your use case.
+ 
+ Update in bulk
+ --------------
+@@ -426,8 +427,9 @@ The following example::
+     entries[1].headline = "This is no longer a test"
+     entries[1].save()
+ 
+-Note that :meth:`~django.db.models.query.QuerySet.bulk_update` has several
+-caveats, so ensure it's appropriate for your use case.
++Note that there are a number of :meth:`caveats to this method
++<django.db.models.query.QuerySet.bulk_update>`, so make sure it's appropriate
++for your use case.
+ 
+ Insert in bulk
+ --------------
+@@ -489,12 +491,12 @@ objects to reduce the number of SQL queries. For example::
+ 
+ ...where ``Band`` and ``Artist`` are models with a many-to-many relationship.
+ 
+-When removing multiple many-to-many relationships involving several instances
+-of the related models, use the :meth:`~django.db.models.query.QuerySet.delete`
+-method on a filtered queryset of the field's
+-:attr:`~django.db.models.ManyToManyField.through` model. By combining multiple
+-conditions with :ref:`q-objects`, you can delete several relationships in a
+-single query. For example::
++When removing different pairs of objects from :class:`ManyToManyFields
++<django.db.models.ManyToManyField>`, use
++:meth:`~django.db.models.query.QuerySet.delete` on a
++:class:`~django.db.models.Q` expression with multiple
++:attr:`~django.db.models.ManyToManyField.through`  model instances to reduce
++the number of SQL queries. For example::
+ 
+     from django.db.models import Q
+ 
+diff --git a/docs/topics/db/queries.txt b/docs/topics/db/queries.txt
+index b3b6ec125d..ed1d3ea9ed 100644
+--- a/docs/topics/db/queries.txt
++++ b/docs/topics/db/queries.txt
+@@ -541,10 +541,9 @@ is ``'Beatles Blog'``:
+ 
+ This spanning can be as deep as you'd like.
+ 
+-It works backwards, too. While it can be customized by setting
+-:class:`~django.db.models.ForeignKey.related_query_name`, by default you
+-refer to a "reverse" relationship in a lookup using the lowercase name of the
+-model.
++It works backwards, too. While it :attr:`can be customized
++<.ForeignKey.related_query_name>`, by default you refer to a "reverse"
++relationship in a lookup using the lowercase name of the model.
+ 
+ This example retrieves all ``Blog`` objects which have at least one ``Entry``
+ whose ``headline`` contains ``'Lennon'``:
+@@ -693,10 +692,10 @@ In the examples given so far, we have constructed filters that compare
+ the value of a model field with a constant. But what if you want to compare
+ the value of a model field with another field on the same model?
+ 
+-Django provides :ref:`f-expressions` to allow such comparisons. Instances of
+-``F()`` act as a reference to a model field within a query. These references
+-can then be used in query filters to compare the values of two different fields
+-on the same model instance.
++Django provides :class:`F expressions <django.db.models.F>` to allow such
++comparisons. Instances of ``F()`` act as a reference to a model field within a
++query. These references can then be used in query filters to compare the values
++of two different fields on the same model instance.
+ 
+ For example, to find a list of all blog entries that have had more comments
+ than pingbacks, we construct an ``F()`` object to reference the pingback count,
+@@ -1048,15 +1047,13 @@ the following example model::
+         def __str__(self):
+             return self.name
+ 
+-.. _storing-and-querying-for-none:
+-
+ Storing and querying for ``None``
+ ---------------------------------
+ 
+ As with other fields, storing ``None`` as the field's value will store it as
+ SQL ``NULL``. While not recommended, it is possible to store JSON scalar
+-``null`` instead of SQL ``NULL`` by using the :class:`JSONNull()
+-<django.db.models.JSONNull>` expression.
++``null`` instead of SQL ``NULL`` by using :class:`Value(None, JSONField())
++<django.db.models.Value>`.
+ 
+ Whichever of the values is stored, when retrieved from the database, the Python
+ representation of the JSON scalar ``null`` is the same as SQL ``NULL``, i.e.
+@@ -1066,41 +1063,24 @@ This only applies to ``None`` as the top-level value of the field. If ``None``
+ is inside a :class:`list` or :class:`dict`, it will always be interpreted
+ as JSON ``null``.
+ 
+-When querying, :lookup:`isnull=True <isnull>` is used to match SQL ``NULL``,
+-while exact-matching ``JSONNull()`` is used to match JSON ``null``.
+-
+-.. deprecated:: 6.1
+-
+-    Exact-matching ``None`` in a query to mean JSON ``null`` is deprecated.
+-    After the deprecation period, it will be interpreted as SQL ``NULL``.
+-
+-.. versionchanged:: 6.1
+-
+-    ``JSONNull()`` expression was added.
++When querying, ``None`` value will always be interpreted as JSON ``null``. To
++query for SQL ``NULL``, use :lookup:`isnull`:
+ 
+ .. code-block:: pycon
+ 
+-    >>> from django.db.models import JSONNull
+     >>> Dog.objects.create(name="Max", data=None)  # SQL NULL.
+     <Dog: Max>
+-    >>> Dog.objects.create(name="Archie", data=JSONNull())  # JSON null.
++    >>> Dog.objects.create(name="Archie", data=Value(None, JSONField()))  # JSON null.
+     <Dog: Archie>
+     >>> Dog.objects.filter(data=None)
+-    ...: RemovedInDjango70Warning: Using None as the right-hand side of an
+-    exact lookup on JSONField to mean JSON scalar 'null' is deprecated. Use
+-    JSONNull() instead (or use the __isnull lookup if you meant SQL NULL).
+-    ...
+     <QuerySet [<Dog: Archie>]>
+-    >>> Dog.objects.filter(data=JSONNull())
++    >>> Dog.objects.filter(data=Value(None, JSONField()))
+     <QuerySet [<Dog: Archie>]>
+     >>> Dog.objects.filter(data__isnull=True)
+     <QuerySet [<Dog: Max>]>
+     >>> Dog.objects.filter(data__isnull=False)
+     <QuerySet [<Dog: Archie>]>
+ 
+-.. RemovedInDjango70Warning: Alter the example with the deprecation warning to:
+-  <QuerySet [<Dog: Max>]>.
+-
+ Unless you are sure you wish to work with SQL ``NULL`` values, consider setting
+ ``null=False`` and providing a suitable default for empty values, such as
+ ``default=dict``.
+@@ -1110,14 +1090,6 @@ Unless you are sure you wish to work with SQL ``NULL`` values, consider setting
+     Storing JSON scalar ``null`` does not violate :attr:`null=False
+     <django.db.models.Field.null>`.
+ 
+-.. admonition:: Storing JSON ``null`` inside JSON data
+-
+-    While :class:`JSONNull() <django.db.models.JSONNull>` can be used in
+-    :lookup:`jsonfield.key` exact lookups, it cannot be stored inside
+-    :class:`dict` or :class:`list` instances meant to be saved in a
+-    ``JSONField``, unless a custom encoder is used. If you don't want to use
+-    a custom encoder, use ``None`` instead.
+-
+ .. fieldlookup:: jsonfield.key
+ 
+ .. _key-index-and-path-transforms:
+@@ -1149,16 +1121,6 @@ To query based on a given dictionary key, use that key as the lookup name:
+     >>> Dog.objects.filter(data__breed="collie")
+     <QuerySet [<Dog: Meg>]>
+ 
+-To query a key for JSON ``null``, ``None`` or :class:`JSONNull()
+-<django.db.models.JSONNull>` can be used.
+-
+-.. code-block:: pycon
+-
+-    >>> Dog.objects.filter(data__owner=None)
+-    <Dog: Meg>
+-    >>> Dog.objects.filter(data__owner=JSONNull())
+-    <Dog: Meg>
+-
+ Multiple keys can be chained together to form a path lookup:
+ 
+ .. code-block:: pycon
+@@ -1408,11 +1370,12 @@ Complex lookups with ``Q`` objects
+ 
+ Keyword argument queries -- in :meth:`~django.db.models.query.QuerySet.filter`,
+ etc. -- are "AND"ed together. If you need to execute more complex queries (for
+-example, queries with ``OR`` statements), you can use :ref:`q-objects`.
++example, queries with ``OR`` statements), you can use
++:class:`Q objects <django.db.models.Q>`.
+ 
+-A :ref:`Q object <q-objects>` (``django.db.models.Q``) is an object used to
+-encapsulate a collection of keyword arguments. These keyword arguments are
+-specified as in "Field lookups" above.
++A :class:`Q object <django.db.models.Q>` (``django.db.models.Q``) is an object
++used to encapsulate a collection of keyword arguments. These keyword arguments
++are specified as in "Field lookups" above.
+ 
+ For example, this ``Q`` object encapsulates a single ``LIKE`` query::
+ 
+@@ -1696,10 +1659,10 @@ them and call :meth:`~django.db.models.Model.save`::
+     for item in my_queryset:
+         item.save()
+ 
+-Calls to update can also use :ref:`f-expressions` to update one field based on
+-the value of another field in the model. This is especially useful for
+-incrementing counters based upon their current value. For example, to increment
+-the pingback count for every entry in the blog:
++Calls to update can also use :class:`F expressions <django.db.models.F>` to
++update one field based on the value of another field in the model. This is
++especially useful for incrementing counters based upon their current value. For
++example, to increment the pingback count for every entry in the blog:
+ 
+ .. code-block:: pycon
+ 
+diff --git a/docs/topics/forms/formsets.txt b/docs/topics/forms/formsets.txt
+index 28597464a3..b3ea14dc27 100644
+--- a/docs/topics/forms/formsets.txt
++++ b/docs/topics/forms/formsets.txt
+@@ -50,9 +50,8 @@ following example will create a formset class to display two blank forms:
+ 
+ Formsets can be iterated and indexed, accessing forms in the order they were
+ created. You can reorder the forms by overriding the default
+-:meth:`~object.__iter__` and :meth:`~object.__getitem__` methods if needed.
+-(For more information on implementing these methods, see the
+-:term:`Python documentation on sequences <sequence>`.)
++:meth:`iteration <object.__iter__>` and
++:meth:`indexing <object.__getitem__>` behavior if needed.
+ 
+ .. _formsets-initial-data:
+ 
+diff --git a/docs/topics/forms/modelforms.txt b/docs/topics/forms/modelforms.txt
+index c46412654c..a673a179f6 100644
+--- a/docs/topics/forms/modelforms.txt
++++ b/docs/topics/forms/modelforms.txt
+@@ -299,14 +299,14 @@ for more information on the model's ``clean()`` hook.
+ Considerations regarding model's ``error_messages``
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-Error messages defined at the form field level (
+-:attr:`django.forms.Field.error_messages`) or at the
++Error messages defined at the
++:attr:`form field <django.forms.Field.error_messages>` level or at the
+ :ref:`form Meta <modelforms-overriding-default-fields>` level always take
+-precedence over the error messages defined at the model field level
+-(:attr:`django.db.models.Field.error_messages`).
++precedence over the error messages defined at the
++:attr:`model field <django.db.models.Field.error_messages>` level.
+ 
+-Error messages defined on model fields
+-(:attr:`django.db.models.Field.error_messages`) are only used when the
++Error messages  defined on :attr:`model fields
++<django.db.models.Field.error_messages>` are only used when the
+ ``ValidationError`` is raised during the :ref:`model validation
+ <validating-objects>` step and no corresponding error messages are defined at
+ the form level.
+diff --git a/docs/topics/http/shortcuts.txt b/docs/topics/http/shortcuts.txt
+index 300cf2041c..dfab9a5f5b 100644
+--- a/docs/topics/http/shortcuts.txt
++++ b/docs/topics/http/shortcuts.txt
+@@ -206,7 +206,7 @@ Arguments
+     the object.
+ 
+ ``*args``
+-    :ref:`q-objects`.
++    :class:`Q objects <django.db.models.Q>`.
+ 
+ ``**kwargs``
+     Lookup parameters, which should be in the format accepted by ``get()`` and
+@@ -286,7 +286,7 @@ Arguments
+     list.
+ 
+ ``*args``
+-    :ref:`q-objects`.
++    :class:`Q objects <django.db.models.Q>`.
+ 
+ ``**kwargs``
+     Lookup parameters, which should be in the format accepted by ``get()`` and
+diff --git a/docs/topics/i18n/translation.txt b/docs/topics/i18n/translation.txt
+index 1243789ec7..89dd11e0f4 100644
+--- a/docs/topics/i18n/translation.txt
++++ b/docs/topics/i18n/translation.txt
+@@ -715,7 +715,7 @@ An example:
+ .. code-block:: html+django
+ 
+     {% blocktranslate count counter=list|length %}
+-    There is {{ counter }} {{ name }} object.
++    There is only one {{ name }} object.
+     {% plural %}
+     There are {{ counter }} {{ name }} objects.
+     {% endblocktranslate %}
+@@ -1043,7 +1043,7 @@ The ``JavaScriptCatalog`` view
+ 
+     .. attribute:: packages
+ 
+-        A list of application names (:attr:`.AppConfig.name`) among the
++        A list of :attr:`application names <django.apps.AppConfig.name>` among
+         installed applications. Those apps should contain a ``locale``
+         directory. All those catalogs plus all catalogs found in
+         :setting:`LOCALE_PATHS` (which are always included) are merged into one
+diff --git a/docs/topics/testing/tools.txt b/docs/topics/testing/tools.txt
+index eda1849334..b2b89556bd 100644
+--- a/docs/topics/testing/tools.txt
++++ b/docs/topics/testing/tools.txt
+@@ -801,21 +801,26 @@ A subclass of :class:`unittest.TestCase` that adds this functionality:
+ 
+ * Some useful assertions like:
+ 
+-  =========================================== ======================================
+-  Assertion                                   What it checks
+-  =========================================== ======================================
+-  :meth:`~SimpleTestCase.assertRaisesMessage` That a callable raises a certain exception
+-  :meth:`~SimpleTestCase.assertWarnsMessage`  That a callable triggers a certain warning
+-  :meth:`~SimpleTestCase.assertFieldOutput`   Form field rendering and error output
+-  :meth:`~SimpleTestCase.assertContains`      Presence or absence of HTML fragments
+-  :meth:`~SimpleTestCase.assertTemplateUsed`  Template usage in a response
+-  :meth:`~SimpleTestCase.assertURLEqual`      That two URLs are equal
+-  :meth:`~SimpleTestCase.assertRedirects`     That an HTTP redirect occurred
+-  :meth:`~SimpleTestCase.assertHTMLEqual`     HTML fragment equality
+-  :meth:`~SimpleTestCase.assertInHTML`        HTML fragment containment
+-  :meth:`~SimpleTestCase.assertXMLEqual`      XML fragment equality or inequality
+-  :meth:`~SimpleTestCase.assertJSONEqual`     JSON fragment equality
+-  =========================================== ======================================
++  * Checking that a callable :meth:`raises a certain exception
++    <SimpleTestCase.assertRaisesMessage>`.
++  * Checking that a callable :meth:`triggers a certain warning
++    <SimpleTestCase.assertWarnsMessage>`.
++  * Testing form field :meth:`rendering and error treatment
++    <SimpleTestCase.assertFieldOutput>`.
++  * Testing :meth:`HTML responses for the presence/lack of a given fragment
++    <SimpleTestCase.assertContains>`.
++  * Verifying that a template :meth:`has/hasn't been used to generate a given
++    response content <SimpleTestCase.assertTemplateUsed>`.
++  * Verifying that two :meth:`URLs <SimpleTestCase.assertURLEqual>` are equal.
++  * Verifying an HTTP :meth:`redirect <SimpleTestCase.assertRedirects>` is
++    performed by the app.
++  * Robustly testing two :meth:`HTML fragments
++    <SimpleTestCase.assertHTMLEqual>` for equality/inequality or
++    :meth:`containment <SimpleTestCase.assertInHTML>`.
++  * Robustly testing two :meth:`XML fragments <SimpleTestCase.assertXMLEqual>`
++    for equality/inequality.
++  * Robustly testing two :meth:`JSON fragments
++    <SimpleTestCase.assertJSONEqual>` for equality.
+ 
+ * The ability to run tests with :ref:`modified settings <overriding-settings>`.
+ * Using the :attr:`~SimpleTestCase.client` :class:`~django.test.Client`.
+@@ -1683,7 +1688,7 @@ your test suite.
+ 
+ .. method:: SimpleTestCase.assertContains(response, text, count=None, status_code=200, msg_prefix='', html=False)
+ 
+-    Asserts that an :class:`~django.http.HttpResponse` produced the
++    Asserts that a :class:`response <django.http.HttpResponse>` produced the
+     given :attr:`~django.http.HttpResponse.status_code` and that ``text``
+     appears in its :attr:`~django.http.HttpResponse.content`. If ``count``
+     is provided, ``text`` must occur exactly ``count`` times in the response.
+@@ -1696,7 +1701,7 @@ your test suite.
+ 
+ .. method:: SimpleTestCase.assertNotContains(response, text, status_code=200, msg_prefix='', html=False)
+ 
+-    Asserts that an :class:`~django.http.HttpResponse` produced the
++    Asserts that a :class:`response <django.http.HttpResponse>` produced the
+     given :attr:`~django.http.HttpResponse.status_code` and that ``text`` does
+     *not* appear in its :attr:`~django.http.HttpResponse.content`.
+ 
+@@ -1711,8 +1716,8 @@ your test suite.
+     Asserts that the template with the given name was used in rendering the
+     response.
+ 
+-    ``response`` must be a :class:`~django.test.Response` instance returned by
+-    the test client.
++    ``response`` must be a response instance returned by the
++    :class:`test client <django.test.Response>`.
+ 
+     ``template_name`` should be a string such as ``'admin/index.html'``.
+ 
+@@ -1744,10 +1749,9 @@ your test suite.
+ 
+ .. method:: SimpleTestCase.assertRedirects(response, expected_url, status_code=302, target_status_code=200, msg_prefix='', fetch_redirect_response=True)
+ 
+-    Asserts that the :class:`~django.http.HttpResponse` returned a response
+-    with a redirect status (based on its
+-    :attr:`~django.http.HttpResponse.status_code`), redirected to
+-    ``expected_url`` (including any ``GET`` data), and that the final response
++    Asserts that the :class:`response <django.http.HttpResponse>` returned a
++    :attr:`~django.http.HttpResponse.status_code` redirect status, redirected
++    to ``expected_url`` (including any ``GET`` data), and that the final page
+     was received with ``target_status_code``.
+ 
+     If your request used the ``follow`` argument, the ``expected_url`` and
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index c01a5571dc..3718354dc7 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -33,13 +33,11 @@ from django.core.management.base import LabelCommand, SystemCheckError
+ from django.core.management.commands.loaddata import Command as LoaddataCommand
+ from django.core.management.commands.runserver import Command as RunserverCommand
+ from django.core.management.commands.testserver import Command as TestserverCommand
+-from django.core.management.utils import find_formatters
+ from django.db import ConnectionHandler, connection
+ from django.db.migrations.recorder import MigrationRecorder
+ from django.test import LiveServerTestCase, SimpleTestCase, TestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.urls import path
+-from django.utils.functional import cached_property
+ from django.utils.version import PY313, get_docs_version
+ from django.views.static import serve
+ 
+@@ -49,6 +47,8 @@ custom_templates_dir = os.path.join(os.path.dirname(__file__), "custom_templates
+ 
+ SYSTEM_CHECK_MSG = "System check identified no issues"
+ 
++HAS_BLACK = shutil.which("black")
++
+ 
+ class AdminScriptTestCase(SimpleTestCase):
+     def setUp(self):
+@@ -112,21 +112,7 @@ class AdminScriptTestCase(SimpleTestCase):
+                 paths.append(os.path.dirname(backend_dir))
+         return paths
+ 
+-    @cached_property
+-    def path_without_formatters(self):
+-        return os.pathsep.join(
+-            [
+-                path_component
+-                for path_component in os.environ.get("PATH", "").split(os.pathsep)
+-                for formatter_path in find_formatters().values()
+-                if formatter_path
+-                and os.path.commonpath([path_component, formatter_path]) == os.sep
+-            ]
+-        )
+-
+-    def run_test(
+-        self, args, settings_file=None, apps=None, umask=-1, discover_formatters=False
+-    ):
++    def run_test(self, args, settings_file=None, apps=None, umask=-1):
+         base_dir = os.path.dirname(self.test_dir)
+         # The base dir for Django's tests is one level up.
+         tests_dir = os.path.dirname(os.path.dirname(__file__))
+@@ -148,8 +134,6 @@ class AdminScriptTestCase(SimpleTestCase):
+         python_path.extend(ext_backend_base_dirs)
+         test_environ["PYTHONPATH"] = os.pathsep.join(python_path)
+         test_environ["PYTHONWARNINGS"] = ""
+-        if not discover_formatters:
+-            test_environ["PATH"] = self.path_without_formatters
+ 
+         p = subprocess.run(
+             [sys.executable, *args],
+@@ -161,19 +145,10 @@ class AdminScriptTestCase(SimpleTestCase):
+         )
+         return p.stdout, p.stderr
+ 
+-    def run_django_admin(
+-        self, args, settings_file=None, umask=-1, discover_formatters=False
+-    ):
+-        return self.run_test(
+-            ["-m", "django", *args],
+-            settings_file,
+-            umask=umask,
+-            discover_formatters=discover_formatters,
+-        )
++    def run_django_admin(self, args, settings_file=None, umask=-1):
++        return self.run_test(["-m", "django", *args], settings_file, umask=umask)
+ 
+-    def run_manage(
+-        self, args, settings_file=None, manage_py=None, discover_formatters=False
+-    ):
++    def run_manage(self, args, settings_file=None, manage_py=None):
+         template_manage_py = (
+             os.path.join(os.path.dirname(__file__), manage_py)
+             if manage_py
+@@ -192,11 +167,7 @@ class AdminScriptTestCase(SimpleTestCase):
+         with open(test_manage_py, "w") as fp:
+             fp.write(manage_py_contents)
+ 
+-        return self.run_test(
+-            ["./manage.py", *args],
+-            settings_file,
+-            discover_formatters=discover_formatters,
+-        )
++        return self.run_test(["./manage.py", *args], settings_file)
+ 
+     def assertNoOutput(self, stream):
+         "Utility assertion: assert that the given stream is empty"
+@@ -773,7 +744,10 @@ class DjangoAdminSettingsDirectory(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class SettingsTestConfig(AppConfig)", content)
+-            self.assertIn("name = 'settings_test'", content)
++            self.assertIn(
++                'name = "settings_test"' if HAS_BLACK else "name = 'settings_test'",
++                content,
++            )
+ 
+     def test_setup_environ_custom_template(self):
+         """
+@@ -798,7 +772,9 @@ class DjangoAdminSettingsDirectory(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py"), encoding="utf8") as f:
+             content = f.read()
+             self.assertIn("class こんにちはConfig(AppConfig)", content)
+-            self.assertIn("name = 'こんにちは'", content)
++            self.assertIn(
++                'name = "こんにちは"' if HAS_BLACK else "name = 'こんにちは'", content
++            )
+ 
+     def test_builtin_command(self):
+         """
+@@ -1960,7 +1936,7 @@ class CommandTypes(AdminScriptTestCase):
+     def test_version(self):
+         "version is handled as a special case"
+         args = ["version"]
+-        out, err = self.run_manage(args, discover_formatters=True)
++        out, err = self.run_manage(args)
+         self.assertNoOutput(err)
+         self.assertOutput(out, get_version())
+ 
+@@ -2713,7 +2689,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         args = ["startproject", "--template", template_path, "customtestproject"]
+         testproject_dir = os.path.join(self.test_dir, "customtestproject")
+ 
+-        _, err = self.run_django_admin(args, discover_formatters=True)
++        _, err = self.run_django_admin(args)
+         self.assertNoOutput(err)
+         with open(
+             os.path.join(template_path, "additional_dir", "requirements.in")
+@@ -2808,7 +2784,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+                 f"{self.live_server_url}/user_agent_check/project_template.tgz"
+             )
+             args = ["startproject", "--template", template_url, "urltestproject"]
+-            _, err = self.run_django_admin(args, discover_formatters=True)
++            _, err = self.run_django_admin(args)
+ 
+             self.assertNoOutput(err)
+             self.assertIn("Django/%s" % get_version(), user_agent)
+@@ -3150,7 +3126,10 @@ class StartApp(AdminScriptTestCase):
+         with open(os.path.join(app_path, "apps.py")) as f:
+             content = f.read()
+             self.assertIn("class NewAppConfig(AppConfig)", content)
+-            self.assertIn("name = 'new_app'", content)
++            self.assertIn(
++                'name = "new_app"' if HAS_BLACK else "name = 'new_app'",
++                content,
++            )
+ 
+     def test_creates_directory_when_custom_app_destination_missing(self):
+         args = [
+diff --git a/tests/custom_lookups/tests.py b/tests/custom_lookups/tests.py
+index 1be289b18a..db985240d7 100644
+--- a/tests/custom_lookups/tests.py
++++ b/tests/custom_lookups/tests.py
+@@ -119,7 +119,7 @@ class YearLte(models.lookups.LessThanOrEqual):
+         real_lhs = self.lhs.lhs
+         lhs_sql, params = self.process_lhs(compiler, connection, real_lhs)
+         rhs_sql, rhs_params = self.process_rhs(compiler, connection)
+-        params = (*params, *rhs_params)
++        params.extend(rhs_params)
+         # Build SQL where the integer year is concatenated with last month
+         # and day, then convert that to date. (We try to have SQL like:
+         #     WHERE somecol <= '2013-12-31')
+diff --git a/tests/model_fields/models.py b/tests/model_fields/models.py
+index 816e5a16ba..ba8d4fa6b0 100644
+--- a/tests/model_fields/models.py
++++ b/tests/model_fields/models.py
+@@ -403,13 +403,6 @@ class CustomJSONDecoder(json.JSONDecoder):
+         return dct
+ 
+ 
+-class JSONNullCustomEncoder(json.JSONEncoder):
+-    def default(self, o):
+-        if isinstance(o, models.JSONNull):
+-            return None
+-        return super().default(o)
+-
+-
+ class JSONModel(models.Model):
+     value = models.JSONField()
+ 
+@@ -429,15 +422,6 @@ class NullableJSONModel(models.Model):
+         required_db_features = {"supports_json_field"}
+ 
+ 
+-class JSONNullDefaultModel(models.Model):
+-    value = models.JSONField(
+-        db_default=models.JSONNull(), encoder=JSONNullCustomEncoder
+-    )
+-
+-    class Meta:
+-        required_db_features = {"supports_json_field"}
+-
+-
+ class RelatedJSONModel(models.Model):
+     value = models.JSONField()
+     json_model = models.ForeignKey(NullableJSONModel, models.CASCADE)
+diff --git a/tests/model_fields/test_jsonfield.py b/tests/model_fields/test_jsonfield.py
+index 937b557794..b16499d198 100644
+--- a/tests/model_fields/test_jsonfield.py
++++ b/tests/model_fields/test_jsonfield.py
+@@ -16,20 +16,16 @@ from django.db import (
+     transaction,
+ )
+ from django.db.models import (
+-    Case,
+-    CheckConstraint,
+     Count,
+     ExpressionWrapper,
+     F,
+     IntegerField,
+     JSONField,
+-    JSONNull,
+     OuterRef,
+     Q,
+     Subquery,
+     Transform,
+     Value,
+-    When,
+ )
+ from django.db.models.expressions import RawSQL
+ from django.db.models.fields.json import (
+@@ -41,21 +37,13 @@ from django.db.models.fields.json import (
+     KeyTransformTextLookupMixin,
+ )
+ from django.db.models.functions import Cast
+-from django.test import (
+-    SimpleTestCase,
+-    TestCase,
+-    ignore_warnings,
+-    skipIfDBFeature,
+-    skipUnlessDBFeature,
+-)
++from django.test import SimpleTestCase, TestCase, skipIfDBFeature, skipUnlessDBFeature
+ from django.test.utils import CaptureQueriesContext
+-from django.utils.deprecation import RemovedInDjango70Warning
+ 
+ from .models import (
+     CustomJSONDecoder,
+     CustomSerializationJSONModel,
+     JSONModel,
+-    JSONNullDefaultModel,
+     NullableJSONModel,
+     RelatedJSONModel,
+ )
+@@ -236,8 +224,6 @@ class TestSaveLoad(TestCase):
+         self.assertIsNone(obj.value)
+ 
+     @skipUnlessDBFeature("supports_primitives_in_json_field")
+-    # RemovedInDjango70Warning.
+-    @ignore_warnings(category=RemovedInDjango70Warning)
+     def test_json_null_different_from_sql_null(self):
+         json_null = NullableJSONModel.objects.create(value=Value(None, JSONField()))
+         NullableJSONModel.objects.update(value=Value(None, JSONField()))
+@@ -251,9 +237,6 @@ class TestSaveLoad(TestCase):
+         )
+         self.assertSequenceEqual(
+             NullableJSONModel.objects.filter(value=None),
+-            # RemovedInDjango70Warning: When the deprecation ends, replace
+-            # with:
+-            # [sql_null],
+             [json_null],
+         )
+         self.assertSequenceEqual(
+@@ -1258,155 +1241,3 @@ class TestQuerying(TestCase):
+             data__foo="bar"
+         )
+         self.assertQuerySetEqual(qs, all_objects)
+-
+-
+-@skipUnlessDBFeature("supports_primitives_in_json_field")
+-class JSONNullTests(TestCase):
+-    def test_repr(self):
+-        self.assertEqual(repr(JSONNull()), "JSONNull()")
+-
+-    def test_save_load(self):
+-        obj = JSONModel(value=JSONNull())
+-        obj.save()
+-        self.assertIsNone(obj.value)
+-
+-    def test_create(self):
+-        obj = JSONModel.objects.create(value=JSONNull())
+-        self.assertIsNone(obj.value)
+-
+-    def test_update(self):
+-        obj = JSONModel.objects.create(value={"key": "value"})
+-        JSONModel.objects.update(value=JSONNull())
+-        obj.refresh_from_db()
+-        self.assertIsNone(obj.value)
+-
+-    def test_filter(self):
+-        json_null = NullableJSONModel.objects.create(value=JSONNull())
+-        sql_null = NullableJSONModel.objects.create(value=None)
+-        self.assertSequenceEqual(
+-            [json_null], NullableJSONModel.objects.filter(value=JSONNull())
+-        )
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(value__isnull=True), [sql_null]
+-        )
+-
+-    def test_bulk_update(self):
+-        obj1 = NullableJSONModel.objects.create(value={"k": "1st"})
+-        obj2 = NullableJSONModel.objects.create(value={"k": "2nd"})
+-        obj1.value = JSONNull()
+-        obj2.value = JSONNull()
+-        NullableJSONModel.objects.bulk_update([obj1, obj2], fields=["value"])
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(value=JSONNull()),
+-            [obj1, obj2],
+-        )
+-
+-    def test_case_expression_with_jsonnull_then(self):
+-        obj = JSONModel.objects.create(value={"key": "value"})
+-        JSONModel.objects.filter(pk=obj.pk).update(
+-            value=Case(
+-                When(value={"key": "value"}, then=JSONNull()),
+-            )
+-        )
+-        obj.refresh_from_db()
+-        self.assertIsNone(obj.value)
+-
+-    def test_case_expr_with_jsonnull_condition(self):
+-        obj = NullableJSONModel.objects.create(value=JSONNull())
+-        NullableJSONModel.objects.filter(pk=obj.pk).update(
+-            value=Case(
+-                When(
+-                    value=JSONNull(),
+-                    then=Value({"key": "replaced"}, output_field=JSONField()),
+-                )
+-            ),
+-        )
+-        obj.refresh_from_db()
+-        self.assertEqual(obj.value, {"key": "replaced"})
+-
+-    def test_key_transform_exact_filter(self):
+-        obj = NullableJSONModel.objects.create(value={"key": None})
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(value__key=JSONNull()),
+-            [obj],
+-        )
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(value__key=None), [obj]
+-        )
+-
+-    def test_index_lookup(self):
+-        obj = NullableJSONModel.objects.create(value=["a", "b", None, 3])
+-        self.assertSequenceEqual(
+-            NullableJSONModel.objects.filter(value__2=JSONNull()), [obj]
+-        )
+-        self.assertSequenceEqual(NullableJSONModel.objects.filter(value__2=None), [obj])
+-
+-    @skipUnlessDBFeature("supports_table_check_constraints")
+-    def test_constraint_validation(self):
+-        constraint = CheckConstraint(
+-            condition=~Q(value=JSONNull()), name="check_not_json_null"
+-        )
+-        constraint.validate(NullableJSONModel, NullableJSONModel(value={"key": None}))
+-        msg = f"Constraint “{constraint.name}” is violated."
+-        with self.assertRaisesMessage(ValidationError, msg):
+-            constraint.validate(NullableJSONModel, NullableJSONModel(value=JSONNull()))
+-
+-    @skipUnlessDBFeature("supports_table_check_constraints")
+-    def test_constraint_validation_key_transform(self):
+-        constraint = CheckConstraint(
+-            condition=Q(value__has_key="name") & ~Q(value__name=JSONNull()),
+-            name="check_value_name_not_json_null",
+-        )
+-        constraint.validate(
+-            NullableJSONModel, NullableJSONModel(value={"name": "Django"})
+-        )
+-        msg = f"Constraint “{constraint.name}” is violated."
+-        with self.assertRaisesMessage(ValidationError, msg):
+-            constraint.validate(
+-                NullableJSONModel, NullableJSONModel(value={"name": None})
+-            )
+-
+-    def test_default(self):
+-        obj = JSONNullDefaultModel.objects.create()
+-        self.assertIsNone(obj.value)
+-
+-    def test_custom_jsonnull_encoder(self):
+-        obj = JSONNullDefaultModel.objects.create(
+-            value={"name": JSONNull(), "array": [1, JSONNull()]}
+-        )
+-        obj.refresh_from_db()
+-        self.assertIsNone(obj.value["name"])
+-        self.assertEqual(obj.value["array"], [1, None])
+-
+-
+-# RemovedInDjango70Warning.
+-@skipUnlessDBFeature("supports_primitives_in_json_field")
+-class JSONExactNoneDeprecationTests(TestCase):
+-    @classmethod
+-    def setUpTestData(cls):
+-        cls.msg = (
+-            "Using None as the right-hand side of an exact lookup on JSONField to mean "
+-            "JSON scalar 'null' is deprecated. Use JSONNull() instead (or use the "
+-            "__isnull lookup if you meant SQL NULL)."
+-        )
+-        cls.obj = NullableJSONModel.objects.create(value=JSONNull())
+-
+-    def test_filter(self):
+-        with self.assertWarnsMessage(RemovedInDjango70Warning, self.msg):
+-            self.assertSequenceEqual(
+-                NullableJSONModel.objects.filter(value=None), [self.obj]
+-            )
+-
+-    def test_annotation_q_filter(self):
+-        qs = NullableJSONModel.objects.annotate(
+-            has_empty_data=Q(value__isnull=True) | Q(value=None)
+-        ).filter(has_empty_data=True)
+-        with self.assertWarnsMessage(RemovedInDjango70Warning, self.msg):
+-            self.assertSequenceEqual(qs, [self.obj])
+-
+-    def test_case_when(self):
+-        qs = NullableJSONModel.objects.annotate(
+-            has_json_null=Case(When(value=None, then=Value(True)), default=Value(False))
+-        ).filter(has_json_null=True)
+-        with self.assertWarnsMessage(RemovedInDjango70Warning, self.msg):
+-            self.assertSequenceEqual(qs, [self.obj])
+diff --git a/tests/postgres_tests/models.py b/tests/postgres_tests/models.py
+index 6a3d25a6af..f07f4492b8 100644
+--- a/tests/postgres_tests/models.py
++++ b/tests/postgres_tests/models.py
+@@ -79,7 +79,7 @@ class OtherTypesArrayModel(PostgreSQLModel):
+         models.DecimalField(max_digits=5, decimal_places=2), default=list
+     )
+     tags = ArrayField(TagField(), blank=True, null=True)
+-    json = ArrayField(models.JSONField(default=dict), default=list, null=True)
++    json = ArrayField(models.JSONField(default=dict), default=list)
+     int_ranges = ArrayField(IntegerRangeField(), blank=True, null=True)
+     bigint_ranges = ArrayField(BigIntegerRangeField(), blank=True, null=True)
+ 
+diff --git a/tests/postgres_tests/test_array.py b/tests/postgres_tests/test_array.py
+index f35211e8ed..392b8f946c 100644
+--- a/tests/postgres_tests/test_array.py
++++ b/tests/postgres_tests/test_array.py
+@@ -10,13 +10,11 @@ from django.core import checks, exceptions, serializers, validators
+ from django.core.exceptions import FieldError
+ from django.core.management import call_command
+ from django.db import IntegrityError, connection, models
+-from django.db.models import JSONNull
+ from django.db.models.expressions import Exists, F, OuterRef, RawSQL, Value
+ from django.db.models.functions import Cast, JSONObject, Upper
+ from django.test import TransactionTestCase, override_settings, skipUnlessDBFeature
+ from django.test.utils import isolate_apps
+ from django.utils import timezone
+-from django.utils.deprecation import RemovedInDjango70Warning
+ 
+ from . import PostgreSQLSimpleTestCase, PostgreSQLTestCase, PostgreSQLWidgetTestCase
+ from .models import (
+@@ -1579,40 +1577,3 @@ class TestAdminUtils(PostgreSQLTestCase):
+             self.empty_value,
+         )
+         self.assertEqual(display_value, self.empty_value)
+-
+-
+-class TestJSONFieldQuerying(PostgreSQLTestCase):
+-    def test_saving_and_querying_for_sql_null(self):
+-        obj = OtherTypesArrayModel.objects.create(json=[None, None])
+-        self.assertSequenceEqual(
+-            OtherTypesArrayModel.objects.filter(json__1__isnull=True), [obj]
+-        )
+-        # RemovedInDjango70Warning.
+-        msg = (
+-            "Using None as the right-hand side of an exact lookup on JSONField to mean "
+-            "JSON scalar 'null' is deprecated. Use JSONNull() instead (or use the "
+-            "__isnull lookup if you meant SQL NULL)."
+-        )
+-        with self.assertWarnsMessage(RemovedInDjango70Warning, msg):
+-            # RemovedInDjango70Warning: deindent, and replace [] with [obj].
+-            self.assertSequenceEqual(
+-                OtherTypesArrayModel.objects.filter(json__1=None), []
+-            )
+-
+-    def test_saving_and_querying_for_json_null(self):
+-        obj = OtherTypesArrayModel.objects.create(json=[JSONNull(), JSONNull()])
+-        self.assertSequenceEqual(
+-            OtherTypesArrayModel.objects.filter(json__1=JSONNull()), [obj]
+-        )
+-        self.assertSequenceEqual(
+-            OtherTypesArrayModel.objects.filter(json__1__isnull=True), []
+-        )
+-
+-    def test_saving_and_querying_for_nested_json_nulls(self):
+-        obj = OtherTypesArrayModel.objects.create(json=[[None, 1], [None, 2]])
+-        self.assertSequenceEqual(
+-            OtherTypesArrayModel.objects.filter(json__1__0=None), [obj]
+-        )
+-        self.assertSequenceEqual(
+-            OtherTypesArrayModel.objects.filter(json__1__0__isnull=True), []
+-        )
+diff --git a/tests/test_runner/tests.py b/tests/test_runner/tests.py
+index 9173fa5d36..2c1fc3ad68 100644
+--- a/tests/test_runner/tests.py
++++ b/tests/test_runner/tests.py
+@@ -3,7 +3,6 @@ Tests for django test runner
+ """
+ 
+ import collections.abc
+-import functools
+ import multiprocessing
+ import os
+ import sys
+@@ -739,10 +738,8 @@ class TestRunnerInitializerTests(SimpleTestCase):
+                     "test_runner_apps.simple.tests",
+                 ]
+             )
+-        # Initializer must be a partial function binding _init_worker.
+-        initializer = mocked_pool.call_args.kwargs["initializer"]
+-        self.assertIsInstance(initializer, functools.partial)
+-        self.assertIs(initializer.args[0], _init_worker)
++        # Initializer must be a function.
++        self.assertIs(mocked_pool.call_args.kwargs["initializer"], _init_worker)
+         initargs = mocked_pool.call_args.kwargs["initargs"]
+         self.assertEqual(len(initargs), 7)
+         self.assertEqual(initargs[5], True)  # debug_mode

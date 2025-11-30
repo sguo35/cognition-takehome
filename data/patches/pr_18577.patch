@@ -1,0 +1,230 @@
+diff --git a/AUTHORS b/AUTHORS
+index 31f1b96313..2c2b8d5b13 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -110,6 +110,7 @@ answer newbie questions, and generally made Django that much better:
+     Anubhav Joshi <anubhav9042@gmail.com>
+     Anvesh Mishra <anveshgreat11@gmail.com>
+     Anže Pečar <anze@pecar.me>
++    A. Rafey Khan <khanxbahria@gmail.com>
+     Aram Dulyan
+     arien <regexbot@gmail.com>
+     Arjun Omray <arjunomray@gmail.com>
+diff --git a/django/contrib/admin/templates/admin/includes/fieldset.html b/django/contrib/admin/templates/admin/includes/fieldset.html
+index 8c1830da62..a9d3f92702 100644
+--- a/django/contrib/admin/templates/admin/includes/fieldset.html
++++ b/django/contrib/admin/templates/admin/includes/fieldset.html
+@@ -27,7 +27,7 @@
+                             {% endif %}
+                         </div>
+                     {% if field.field.help_text %}
+-                        <div class="help{% if field.field.is_hidden %} hidden{% endif %}"{% if field.field.id_for_label %} id="{{ field.field.id_for_label }}_helptext"{% endif %}>
++                        <div class="help"{% if field.field.id_for_label %} id="{{ field.field.id_for_label }}_helptext"{% endif %}>
+                             <div>{{ field.field.help_text|safe }}</div>
+                         </div>
+                     {% endif %}
+diff --git a/docs/conf.py b/docs/conf.py
+index 2c578d5a8d..b72b1afcf5 100644
+--- a/docs/conf.py
++++ b/docs/conf.py
+@@ -292,8 +292,12 @@ latex_elements = {
+         \setmainfont{Symbola}
+     """,
+     "preamble": r"""
+-        \usepackage{newunicodechar}
+         \usepackage[UTF8]{ctex}
++        \xeCJKDeclareCharClass{HalfLeft}{"2018, "201C}
++        \xeCJKDeclareCharClass{HalfRight}{
++            "00B7, "2019, "201D, "2013, "2014, "2025, "2026, "2E3A
++        }
++        \usepackage{newunicodechar}
+         \newunicodechar{π}{\ensuremath{\pi}}
+         \newunicodechar{≤}{\ensuremath{\le}}
+         \newunicodechar{≥}{\ensuremath{\ge}}
+diff --git a/tests/admin_inlines/models.py b/tests/admin_inlines/models.py
+index 86a859727a..64aaca8d14 100644
+--- a/tests/admin_inlines/models.py
++++ b/tests/admin_inlines/models.py
+@@ -332,7 +332,7 @@ class SomeParentModel(models.Model):
+ 
+ class SomeChildModel(models.Model):
+     name = models.CharField(max_length=1)
+-    position = models.PositiveIntegerField(help_text="Position help_text.")
++    position = models.PositiveIntegerField()
+     parent = models.ForeignKey(SomeParentModel, models.CASCADE)
+     readonly_field = models.CharField(max_length=1)
+ 
+diff --git a/tests/admin_inlines/tests.py b/tests/admin_inlines/tests.py
+index 8e69edb841..cba8db83d7 100644
+--- a/tests/admin_inlines/tests.py
++++ b/tests/admin_inlines/tests.py
+@@ -349,12 +349,7 @@ class TestInline(TestDataMixin, TestCase):
+         )
+         response = self.client.get(url)
+         self.assertInHTML(
+-            '<th class="column-position hidden">Position'
+-            '<img src="/static/admin/img/icon-unknown.svg" '
+-            'class="help help-tooltip" width="10" height="10" '
+-            'alt="(Position help_text.)" '
+-            'title="Position help_text.">'
+-            "</th>",
++            '<th class="column-position hidden">Position</th>',
+             response.rendered_content,
+         )
+         self.assertInHTML(
+@@ -384,15 +379,13 @@ class TestInline(TestDataMixin, TestCase):
+         self.assertInHTML(
+             '<div class="flex-container fieldBox field-position hidden">'
+             '<label class="inline">Position:</label>'
+-            '<div class="readonly">0</div></div>'
+-            '<div class="help hidden"><div>Position help_text.</div></div>',
++            '<div class="readonly">0</div></div>',
+             response.rendered_content,
+         )
+         self.assertInHTML(
+             '<div class="flex-container fieldBox field-position hidden">'
+             '<label class="inline">Position:</label>'
+-            '<div class="readonly">1</div></div>'
+-            '<div class="help hidden"><div>Position help_text.</div></div>',
++            '<div class="readonly">1</div></div>',
+             response.rendered_content,
+         )
+ 
+@@ -414,17 +407,13 @@ class TestInline(TestDataMixin, TestCase):
+         self.assertInHTML(
+             '<div class="form-row hidden field-position">'
+             '<div><div class="flex-container"><label>Position:</label>'
+-            '<div class="readonly">0</div></div>'
+-            '<div class="help hidden"><div>Position help_text.</div></div>'
+-            "</div></div>",
++            '<div class="readonly">0</div></div></div></div>',
+             response.rendered_content,
+         )
+         self.assertInHTML(
+             '<div class="form-row hidden field-position">'
+             '<div><div class="flex-container"><label>Position:</label>'
+-            '<div class="readonly">1</div></div>'
+-            '<div class="help hidden"><div>Position help_text.</div></div>'
+-            "</div></div>",
++            '<div class="readonly">1</div></div></div></div>',
+             response.rendered_content,
+         )
+ 
+@@ -459,12 +448,7 @@ class TestInline(TestDataMixin, TestCase):
+         self.assertInHTML(
+             '<thead><tr><th class="original"></th>'
+             '<th class="column-name required">Name</th>'
+-            '<th class="column-position required hidden">Position'
+-            '<img src="/static/admin/img/icon-unknown.svg" '
+-            'class="help help-tooltip" width="10" height="10" '
+-            'alt="(Position help_text.)" '
+-            'title="Position help_text.">'
+-            "</th>"
++            '<th class="column-position required hidden">Position</th>'
+             "<th>Delete?</th></tr></thead>",
+             response.rendered_content,
+         )
+diff --git a/tests/fixtures_regress/fixtures/sequence_empty_lines_jsonl.jsonl b/tests/fixtures_regress/fixtures/sequence_empty_lines_jsonl.jsonl
+deleted file mode 100644
+index c8ac372cab..0000000000
+--- a/tests/fixtures_regress/fixtures/sequence_empty_lines_jsonl.jsonl
++++ /dev/null
+@@ -1,3 +0,0 @@
+-
+-
+-{"pk": "1", "model": "fixtures_regress.animal", "fields": {"name": "Eagle", "latin_name": "Aquila", "count": 3, "weight": 1.2}}
+diff --git a/tests/fixtures_regress/fixtures/sequence_extra_jsonl.jsonl b/tests/fixtures_regress/fixtures/sequence_extra_jsonl.jsonl
+deleted file mode 100644
+index 6644eaf95d..0000000000
+--- a/tests/fixtures_regress/fixtures/sequence_extra_jsonl.jsonl
++++ /dev/null
+@@ -1,2 +0,0 @@
+-{"pk": "1", "model": "fixtures_regress.animal", "fields": {"name": "Eagle", "extra_name": "Super Eagle", "latin_name": "Aquila", "count": 3, "weight": 1.2}}
+-{"pk": "1", "model": "fixtures_regress.animal_extra", "fields": {"name": "Nonexistent model", "extra_name": "test for ticket #29522", "latin_name": "Aquila", "count": 3, "weight": 1.2}}
+diff --git a/tests/fixtures_regress/fixtures/sequence_extra_yaml.yaml b/tests/fixtures_regress/fixtures/sequence_extra_yaml.yaml
+deleted file mode 100644
+index 760b2d4275..0000000000
+--- a/tests/fixtures_regress/fixtures/sequence_extra_yaml.yaml
++++ /dev/null
+@@ -1,17 +0,0 @@
+-- pk: "1"
+-  model: fixtures_regress.animal
+-  fields:
+-    name: Cat
+-    extra_name: Super Cat
+-    latin_name: Felis catus
+-    count: 3
+-    weight: 1.2
+-
+-- pk: "1"
+-  model: fixtures_regress.animal_extra
+-  fields:
+-    name: Nonexistent model
+-    extra_name: test for ticket \#29522
+-    latin_name: Felis catus
+-    count: 3
+-    weight: 1.2
+diff --git a/tests/fixtures_regress/tests.py b/tests/fixtures_regress/tests.py
+index ef79c2f382..54d7cac50a 100644
+--- a/tests/fixtures_regress/tests.py
++++ b/tests/fixtures_regress/tests.py
+@@ -96,20 +96,12 @@ class TestFixtures(TestCase):
+         the serialized data for fields that have been removed
+         from the database when not ignored.
+         """
+-        for fixture_file in (
+-            "sequence_extra",
+-            "sequence_extra_jsonl",
+-            "sequence_extra_yaml",
+-        ):
+-            with (
+-                self.subTest(fixture_file=fixture_file),
+-                self.assertRaises(DeserializationError),
+-            ):
+-                management.call_command(
+-                    "loaddata",
+-                    fixture_file,
+-                    verbosity=0,
+-                )
++        with self.assertRaises(DeserializationError):
++            management.call_command(
++                "loaddata",
++                "sequence_extra",
++                verbosity=0,
++            )
+ 
+     def test_loaddata_not_found_fields_ignore(self):
+         """
+@@ -138,32 +130,6 @@ class TestFixtures(TestCase):
+         )
+         self.assertEqual(Animal.specimens.all()[0].name, "Wolf")
+ 
+-    def test_loaddata_not_found_fields_ignore_jsonl(self):
+-        management.call_command(
+-            "loaddata",
+-            "sequence_extra_jsonl",
+-            ignore=True,
+-            verbosity=0,
+-        )
+-        self.assertEqual(Animal.specimens.all()[0].name, "Eagle")
+-
+-    def test_loaddata_not_found_fields_ignore_yaml(self):
+-        management.call_command(
+-            "loaddata",
+-            "sequence_extra_yaml",
+-            ignore=True,
+-            verbosity=0,
+-        )
+-        self.assertEqual(Animal.specimens.all()[0].name, "Cat")
+-
+-    def test_loaddata_empty_lines_jsonl(self):
+-        management.call_command(
+-            "loaddata",
+-            "sequence_empty_lines_jsonl.jsonl",
+-            verbosity=0,
+-        )
+-        self.assertEqual(Animal.specimens.all()[0].name, "Eagle")
+-
+     @skipIfDBFeature("interprets_empty_strings_as_nulls")
+     def test_pretty_print_xml(self):
+         """

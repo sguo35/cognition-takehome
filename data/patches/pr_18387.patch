@@ -1,0 +1,251 @@
+diff --git a/django/contrib/admin/templates/admin/base.html b/django/contrib/admin/templates/admin/base.html
+index ac72935f29..dd02328e46 100644
+--- a/django/contrib/admin/templates/admin/base.html
++++ b/django/contrib/admin/templates/admin/base.html
+@@ -116,9 +116,9 @@
+ 
+ <!-- SVGs -->
+ <svg xmlns="http://www.w3.org/2000/svg" class="base-svgs">
+-  <symbol viewBox="0 0 24 24" id="icon-auto"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"/></symbol>
+-  <symbol viewBox="0 0 24 24" id="icon-moon"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></symbol>
+-  <symbol viewBox="0 0 24 24" id="icon-sun"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></symbol>
++  <symbol viewBox="0 0 24 24" width="1.5rem" height="1.5rem" id="icon-auto"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"/></symbol>
++  <symbol viewBox="0 0 24 24" width="1.5rem" height="1.5rem" id="icon-moon"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"/></symbol>
++  <symbol viewBox="0 0 24 24" width="1.5rem" height="1.5rem" id="icon-sun"><path d="M0 0h24v24H0z" fill="currentColor"/><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"/></symbol>
+ </svg>
+ <!-- END SVGs -->
+ {% block extrabody %}{% endblock extrabody %}
+diff --git a/django/core/management/templates.py b/django/core/management/templates.py
+index dbaea11200..ea2c4a294f 100644
+--- a/django/core/management/templates.py
++++ b/django/core/management/templates.py
+@@ -46,7 +46,9 @@ class TemplateCommand(BaseCommand):
+     def add_arguments(self, parser):
+         parser.add_argument("name", help="Name of the application or project.")
+         parser.add_argument(
+-            "directory", nargs="?", help="Optional destination directory"
++            "directory",
++            nargs="?",
++            help="Optional destination directory, this will be created if needed.",
+         )
+         parser.add_argument(
+             "--template", help="The path or URL to load the template from."
+@@ -105,10 +107,10 @@ class TemplateCommand(BaseCommand):
+             if app_or_project == "app":
+                 self.validate_name(os.path.basename(top_dir), "directory")
+             if not os.path.exists(top_dir):
+-                raise CommandError(
+-                    "Destination directory '%s' does not "
+-                    "exist, please create it first." % top_dir
+-                )
++                try:
++                    os.makedirs(top_dir)
++                except OSError as e:
++                    raise CommandError(e)
+ 
+         # Find formatters, which are external executables, before input
+         # from the templates can sneak into the path.
+diff --git a/docs/intro/tutorial01.txt b/docs/intro/tutorial01.txt
+index 0a766f9099..1318c5aa08 100644
+--- a/docs/intro/tutorial01.txt
++++ b/docs/intro/tutorial01.txt
+@@ -45,21 +45,16 @@ including database configuration, Django-specific options and
+ application-specific settings.
+ 
+ From the command line, ``cd`` into a directory where you'd like to store your
+-code and create a new directory named ``djangotutorial``. (This directory name
+-doesn't matter to Django; you can rename it to anything you like.)
+-
+-.. console::
+-
+-   $ mkdir djangotutorial
+-
+-Then, run the following command to bootstrap a new Django project:
++code and run the following command to bootstrap a new Django project:
+ 
+ .. console::
+ 
+    $ django-admin startproject mysite djangotutorial
+ 
+-This will create a project called ``mysite`` inside the ``djangotutorial``
+-directory. If it didn't work, see :ref:`troubleshooting-django-admin`.
++This will create a directory ``djangotutorial`` with a project called
++``mysite`` inside. The directory name doesn't matter to Django; you can rename
++it to anything you like. If it didn't work, see
++:ref:`troubleshooting-django-admin`.
+ 
+ .. note::
+ 
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index 74413b78f9..a1603c9e84 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -1266,9 +1266,13 @@ By default, :source:`the new directory <django/conf/app_template>` contains a
+ ``models.py`` file and other app template files. If only the app name is given,
+ the app directory will be created in the current working directory.
+ 
+-If the optional destination is provided, Django will use that existing
+-directory rather than creating a new one. You can use '.' to denote the current
+-working directory.
++If the optional destination is provided, Django will use that name instead. If
++the directory with the given name doesn't exist, it will be created. You can
++use '.' to denote the current working directory.
++
++.. versionchanged:: 6.0
++
++    Automatic creation of the destination directory was added.
+ 
+ For example:
+ 
+@@ -1378,9 +1382,14 @@ If only the project name is given, both the project directory and project
+ package will be named ``<projectname>`` and the project directory
+ will be created in the current working directory.
+ 
+-If the optional destination is provided, Django will use that existing
+-directory as the project directory, and create ``manage.py`` and the project
+-package within it. Use '.' to denote the current working directory.
++If the optional destination is provided, Django will use that name as the
++project directory, and create ``manage.py`` and the project package within it.
++If the directory with the given name doesn't exist, it will be created. Use '.'
++to denote the current working directory.
++
++.. versionchanged:: 6.0
++
++    Automatic creation of the destination directory was added.
+ 
+ For example:
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 4b9ad92e92..341da6fd68 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -170,7 +170,8 @@ Logging
+ Management Commands
+ ~~~~~~~~~~~~~~~~~~~
+ 
+-* ...
++* The :djadmin:`startproject` and :djadmin:`startapp` commands now create the
++  custom target directory if it doesn't exist.
+ 
+ Migrations
+ ~~~~~~~~~~
+diff --git a/docs/topics/db/managers.txt b/docs/topics/db/managers.txt
+index 1cd3ba962f..3a7a635e49 100644
+--- a/docs/topics/db/managers.txt
++++ b/docs/topics/db/managers.txt
+@@ -197,7 +197,7 @@ Using managers for related object access
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+ By default, Django uses an instance of the ``Model._base_manager`` manager
+-class when accessing related objects (e.g. ``choice.question``), not the
++class when accessing related objects (i.e. ``choice.question``), not the
+ ``_default_manager`` on the related object. This is because Django needs to be
+ able to retrieve the related object, even if it would otherwise be filtered out
+ (and hence be inaccessible) by the default manager.
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index e4900eefd5..ebdb637df4 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -2843,8 +2843,7 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+ 
+     def test_custom_project_destination_missing(self):
+         """
+-        Make sure an exception is raised when the provided
+-        destination directory doesn't exist
++        Create the directory when the provided destination directory doesn't exist.
+         """
+         template_path = os.path.join(custom_templates_dir, "project_template")
+         args = [
+@@ -2857,12 +2856,8 @@ class StartProject(LiveServerTestCase, AdminScriptTestCase):
+         testproject_dir = os.path.join(self.test_dir, "project_dir2")
+         out, err = self.run_django_admin(args)
+         self.assertNoOutput(out)
+-        self.assertOutput(
+-            err,
+-            "Destination directory '%s' does not exist, please create it first."
+-            % testproject_dir,
+-        )
+-        self.assertFalse(os.path.exists(testproject_dir))
++        self.assertNoOutput(err)
++        self.assertTrue(os.path.exists(testproject_dir))
+ 
+     def test_custom_project_template_with_non_ascii_templates(self):
+         """
+@@ -3099,6 +3094,66 @@ class StartApp(AdminScriptTestCase):
+                 content,
+             )
+ 
++    def test_creates_directory_when_custom_app_destination_missing(self):
++        args = [
++            "startapp",
++            "my_app",
++            "my_app",
++        ]
++        testapp_dir = os.path.join(self.test_dir, "my_app")
++        out, err = self.run_django_admin(args)
++        self.assertNoOutput(out)
++        self.assertNoOutput(err)
++        self.assertTrue(os.path.exists(testapp_dir))
++
++    def test_custom_app_destination_missing_with_nested_subdirectory(self):
++        args = [
++            "startapp",
++            "my_app",
++            "apps/my_app",
++        ]
++        testapp_dir = os.path.join(self.test_dir, "apps", "my_app")
++        out, err = self.run_django_admin(args)
++        self.assertNoOutput(out)
++        self.assertNoOutput(err)
++        self.assertTrue(os.path.exists(testapp_dir))
++
++    def test_custom_name_with_app_within_other_app(self):
++        parent_app_dir = os.path.join(self.test_dir, "parent")
++        self.run_django_admin(["startapp", "parent"])
++        self.assertTrue(os.path.exists(parent_app_dir))
++
++        nested_args = ["startapp", "child", "parent/child"]
++        child_app_dir = os.path.join(self.test_dir, "parent", "child")
++        out, err = self.run_django_admin(nested_args)
++        self.assertNoOutput(out)
++        self.assertNoOutput(err)
++        self.assertTrue(os.path.exists(child_app_dir))
++
++    @unittest.skipIf(
++        sys.platform == "win32",
++        "Windows only partially supports umasks and chmod.",
++    )
++    def test_custom_app_directory_creation_error_handling(self):
++        """The error is displayed to the user in case of OSError."""
++        args = [
++            "startapp",
++            "my_app",
++            "project_dir/my_app",
++        ]
++        # Create a read-only parent directory.
++        os.makedirs(
++            os.path.join(self.test_dir, "project_dir"), exist_ok=True, mode=0o200
++        )
++        testapp_dir = os.path.join(self.test_dir, "project_dir", "my_app")
++        out, err = self.run_django_admin(args)
++        self.assertNoOutput(out)
++        self.assertOutput(
++            err,
++            "Permission denied",
++        )
++        self.assertFalse(os.path.exists(testapp_dir))
++
+ 
+ class DiffSettings(AdminScriptTestCase):
+     """Tests for diffsettings management command."""
+diff --git a/tests/aggregation/models.py b/tests/aggregation/models.py
+index 6eed9b22fb..9f0997b014 100644
+--- a/tests/aggregation/models.py
++++ b/tests/aggregation/models.py
+@@ -47,6 +47,3 @@ class Store(models.Model):
+ 
+ class Employee(models.Model):
+     work_day_preferences = models.JSONField()
+-
+-    class Meta:
+-        required_db_features = {"supports_json_field"}

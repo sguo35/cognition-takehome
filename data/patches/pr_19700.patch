@@ -1,0 +1,305 @@
+diff --git a/django/contrib/staticfiles/management/commands/collectstatic.py b/django/contrib/staticfiles/management/commands/collectstatic.py
+index 7f1d612bf0..1c3f8ba26d 100644
+--- a/django/contrib/staticfiles/management/commands/collectstatic.py
++++ b/django/contrib/staticfiles/management/commands/collectstatic.py
+@@ -26,6 +26,7 @@ class Command(BaseCommand):
+         self.unmodified_files = []
+         self.post_processed_files = []
+         self.skipped_files = []
++        self.deleted_files = []
+         self.storage = staticfiles_storage
+         self.style = no_style()
+ 
+@@ -168,6 +169,7 @@ class Command(BaseCommand):
+             "unmodified": self.unmodified_files,
+             "post_processed": self.post_processed_files,
+             "skipped": self.skipped_files,
++            "deleted": self.deleted_files,
+         }
+ 
+     def handle(self, **options):
+@@ -212,14 +214,21 @@ class Command(BaseCommand):
+         collected = self.collect()
+ 
+         if self.verbosity >= 1:
++            deleted_count = len(collected["deleted"])
+             modified_count = len(collected["modified"])
+             unmodified_count = len(collected["unmodified"])
+             post_processed_count = len(collected["post_processed"])
+             skipped_count = len(collected["skipped"])
+             return (
+-                "\n%(modified_count)s %(identifier)s %(action)s"
++                "\n%(deleted)s%(modified_count)s %(identifier)s %(action)s"
+                 "%(destination)s%(unmodified)s%(post_processed)s%(skipped)s."
+             ) % {
++                "deleted": (
++                    "%s static file%s deleted, "
++                    % (deleted_count, "" if deleted_count == 1 else "s")
++                    if deleted_count > 0
++                    else ""
++                ),
+                 "modified_count": modified_count,
+                 "identifier": "static file" + ("" if modified_count == 1 else "s"),
+                 "action": "symlinked" if self.symlink else "copied",
+@@ -264,9 +273,11 @@ class Command(BaseCommand):
+         for f in files:
+             fpath = os.path.join(path, f)
+             if self.dry_run:
+-                self.log("Pretending to delete '%s'" % fpath, level=1)
++                self.log("Pretending to delete '%s'" % fpath, level=2)
++                self.deleted_files.append(fpath)
+             else:
+-                self.log("Deleting '%s'" % fpath, level=1)
++                self.log("Deleting '%s'" % fpath, level=2)
++                self.deleted_files.append(fpath)
+                 try:
+                     full_path = self.storage.path(fpath)
+                 except NotImplementedError:
+diff --git a/docs/Makefile b/docs/Makefile
+index 9935ad09e5..bbdd2bb4c8 100644
+--- a/docs/Makefile
++++ b/docs/Makefile
+@@ -174,7 +174,3 @@ black:
+ 		| xargs blacken-docs --rst-literal-block; echo $$? > "$(BUILDDIR)/black/output.txt"
+ 	@echo
+ 	@echo "Code blocks reformatted"
+-
+-check: spelling black
+-	@echo
+-	@echo "Style and spelling checks completed."
+diff --git a/docs/internals/contributing/writing-documentation.txt b/docs/internals/contributing/writing-documentation.txt
+index 1258d4686f..6aaf8bd0d9 100644
+--- a/docs/internals/contributing/writing-documentation.txt
++++ b/docs/internals/contributing/writing-documentation.txt
+@@ -152,29 +152,10 @@ To edit this page, for example, we would edit the file
+ :source:`docs/internals/contributing/writing-documentation.txt` and rebuild the
+ HTML with ``make html``.
+ 
+-.. _documentation-checks:
+-
+-Documentation quality checks
+-----------------------------
+-
+-Several checks help maintain Django's documentation quality, including
+-:ref:`spelling <documentation-spelling-check>` and
+-:ref:`code block formatting <documentation-code-block-format-check>`.
+-
+-These checks are run automatically in CI and must pass before documentation
+-changes can be merged. They can also be run locally with a single command:
+-
+-.. console::
+-
+-     $ make check
+-
+-This command runs all current checks and will include any new checks added in
+-the future.
+-
+ .. _documentation-spelling-check:
+ 
+ Spelling check
+-~~~~~~~~~~~~~~
++--------------
+ 
+ Before you commit your docs, it's a good idea to run the spelling checker.
+ You'll need to install :pypi:`sphinxcontrib-spelling` first. Then from the
+@@ -196,25 +177,6 @@ one of the following:
+ * If, and only if, you are sure the word you are using is correct - add it
+   to ``docs/spelling_wordlist`` (please keep the list in alphabetical order).
+ 
+-.. _documentation-code-block-format-check:
+-
+-Code block format check
+-~~~~~~~~~~~~~~~~~~~~~~~
+-
+-All Python code blocks should be formatted using the :pypi:`blacken-docs`
+-auto-formatter. This is automatically run by the :ref:`pre-commit hook
+-<coding-style-pre-commit>` if configured.
+-
+-The check can also be run manually: provided that ``blacken-docs`` is installed,
+-run the following command from the ``docs`` directory:
+-
+-.. console::
+-
+-     $ make black
+-
+-The formatter will report any issues by printing them to the terminal and will
+-reformat code blocks where possible.
+-
+ .. _documentation-link-check:
+ 
+ Link check
+@@ -343,6 +305,10 @@ documentation:
+   "last bit" of that path. So ``:mod:`~django.contrib.auth``` will
+   display a link with the title "auth".
+ 
++* All Python code blocks should be formatted using the :pypi:`blacken-docs`
++  auto-formatter. This will be run by :ref:`pre-commit
++  <coding-style-pre-commit>` if that is configured.
++
+ * Use :mod:`~sphinx.ext.intersphinx` to reference Python's and Sphinx'
+   documentation.
+ 
+diff --git a/docs/make.bat b/docs/make.bat
+index 8376db57f0..72d71136c2 100644
+--- a/docs/make.bat
++++ b/docs/make.bat
+@@ -189,36 +189,20 @@ results in %BUILDDIR%/doctest/output.txt.
+ )
+ 
+ if "%1" == "spelling" (
+-	call :run_spelling
+-	goto end
+-)
+-
+-if "%1" == "black" (
+-	call :run_black
+-	goto end
+-)
+-
+-if "%1" == "check" (
+-	call :run_black
+-	call :run_spelling
+-	echo.
+-	echo.All checks completed.
+-	goto end
+-)
+-
+-:run_spelling
+ 	%SPHINXBUILD% -b spelling %ALLSPHINXOPTS% %BUILDDIR%/spelling
+ 	if errorlevel 1 exit /b 1
+ 	echo.
+-	echo.Check finished. Wrong words can be found in %BUILDDIR%/spelling/output.txt.
+-	exit /b
++	echo.Check finished. Wrong words can be found in %BUILDDIR%/^
++spelling/output.txt.
++	goto end
++)
+ 
+-:run_black
++if "%1" == "black" (
+ 	for /f "usebackq tokens=*" %%i in (`dir *.txt /s /b ^| findstr /v /c:"_build" /c:"_theme"`) do (
+ 		blacken-docs --rst-literal-block %%i
+ 	)
+ 	echo.
+ 	echo.Code blocks reformatted
+-	exit /b
++)
+ 
+ :end
+diff --git a/docs/releases/5.2.5.txt b/docs/releases/5.2.5.txt
+index 1bc0c8fde4..f782ea9632 100644
+--- a/docs/releases/5.2.5.txt
++++ b/docs/releases/5.2.5.txt
+@@ -2,7 +2,7 @@
+ Django 5.2.5 release notes
+ ==========================
+ 
+-*August 6, 2025*
++*Expected August 6, 2025*
+ 
+ Django 5.2.5 fixes several bugs in 5.2.4.
+ 
+diff --git a/docs/releases/5.2.6.txt b/docs/releases/5.2.6.txt
+deleted file mode 100644
+index 24e77406d0..0000000000
+--- a/docs/releases/5.2.6.txt
++++ /dev/null
+@@ -1,12 +0,0 @@
+-==========================
+-Django 5.2.6 release notes
+-==========================
+-
+-*Expected September 3, 2025*
+-
+-Django 5.2.6 fixes several bugs in 5.2.5.
+-
+-Bugfixes
+-========
+-
+-* ...
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 4afc172da9..6e213f890a 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -474,6 +474,10 @@ Miscellaneous
+   files due to conflicts when ``--verbosity`` is 1. To see warnings for each
+   conflicting destination path, set the ``--verbosity`` flag to 2 or higher.
+ 
++* The :option:`collectstatic --clear` command now reports only a summary of
++  deleted files when ``--verbosity`` is 1. To see the details for each file
++  deleted, set the ``--verbosity`` flag to 2 or higher.
++
+ .. _deprecated-features-6.0:
+ 
+ Features deprecated in 6.0
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 1d54633564..1d44238199 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -32,7 +32,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.2.6
+    5.2.5
+    5.2.4
+    5.2.3
+diff --git a/tests/staticfiles_tests/test_management.py b/tests/staticfiles_tests/test_management.py
+index 9555c54093..c1f8aa9b01 100644
+--- a/tests/staticfiles_tests/test_management.py
++++ b/tests/staticfiles_tests/test_management.py
+@@ -291,11 +291,13 @@ class TestCollectionClear(CollectionTestCase):
+     Test the ``--clear`` option of the ``collectstatic`` management command.
+     """
+ 
++    run_collectstatic_in_setUp = False
++
+     def run_collectstatic(self, **kwargs):
+         clear_filepath = os.path.join(settings.STATIC_ROOT, "cleared.txt")
+         with open(clear_filepath, "w") as f:
+             f.write("should be cleared")
+-        super().run_collectstatic(clear=True)
++        super().run_collectstatic(clear=True, **kwargs)
+ 
+     def test_cleared_not_found(self):
+         self.assertFileNotFound("cleared.txt")
+@@ -316,6 +318,39 @@ class TestCollectionClear(CollectionTestCase):
+         self.run_collectstatic()
+         self.assertFileNotFound("cleared.txt")
+ 
++    def test_verbosity_0(self):
++        for kwargs in [{}, {"dry_run": True}]:
++            with self.subTest(kwargs=kwargs):
++                stdout = StringIO()
++                self.run_collectstatic(verbosity=0, stdout=stdout, **kwargs)
++                self.assertEqual(stdout.getvalue(), "")
++
++    def test_verbosity_1(self):
++        for deletion_message, kwargs in [
++            ("Deleting", {}),
++            ("Pretending to delete", {"dry_run": True}),
++        ]:
++            with self.subTest(kwargs=kwargs):
++                stdout = StringIO()
++                self.run_collectstatic(verbosity=1, stdout=stdout, **kwargs)
++                output = stdout.getvalue()
++                self.assertIn("static file", output)
++                self.assertIn("deleted", output)
++                self.assertNotIn(deletion_message, output)
++
++    def test_verbosity_2(self):
++        for deletion_message, kwargs in [
++            ("Deleting", {}),
++            ("Pretending to delete", {"dry_run": True}),
++        ]:
++            with self.subTest(kwargs=kwargs):
++                stdout = StringIO()
++                self.run_collectstatic(verbosity=2, stdout=stdout, **kwargs)
++                output = stdout.getvalue()
++                self.assertIn("static file", output)
++                self.assertIn("deleted", output)
++                self.assertIn(deletion_message, output)
++
+ 
+ class TestInteractiveMessages(CollectionTestCase):
+     overwrite_warning_msg = "This will overwrite existing files!"

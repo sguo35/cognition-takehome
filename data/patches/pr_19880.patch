@@ -1,0 +1,2275 @@
+diff --git a/.gitattributes b/.gitattributes
+index 1a5fcdfd81..2c9770c278 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -4,5 +4,6 @@
+ *js text eol=lf
+ tests/staticfiles_tests/apps/test/static/test/*txt text eol=lf
+ tests/staticfiles_tests/project/documents/test/*txt text eol=lf
++docs/releases/*.txt merge=union
+ # Make GitHub syntax-highlight .html files as Django templates
+ *.html linguist-language=django
+diff --git a/.github/workflows/new_contributor_pr.yml b/.github/workflows/new_contributor_pr.yml
+index 69f637bfac..e294c3fab5 100644
+--- a/.github/workflows/new_contributor_pr.yml
++++ b/.github/workflows/new_contributor_pr.yml
+@@ -14,8 +14,8 @@ jobs:
+     steps:
+       - uses: actions/first-interaction@v3
+         with:
+-          repo_token: ${{ secrets.GITHUB_TOKEN }}
+-          pr_message: |
++          repo-token: ${{ secrets.GITHUB_TOKEN }}
++          pr-message: |
+             Hello! Thank you for your contribution 💪
+ 
+             As it's your first contribution be sure to check out the [patch review checklist](https://docs.djangoproject.com/en/dev/internals/contributing/writing-code/submitting-patches/#patch-review-checklist).
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+index e1d8cec10b..b1faf024d4 100644
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@ -1,15 +1,15 @@
+ repos:
+   - repo: https://github.com/psf/black-pre-commit-mirror
+-    rev: 25.9.0
++    rev: 25.1.0
+     hooks:
+     - id: black
+       exclude: \.py-tpl$
+   - repo: https://github.com/adamchainz/blacken-docs
+-    rev: 1.20.0
++    rev: 1.19.1
+     hooks:
+       - id: blacken-docs
+         additional_dependencies:
+-        - black==25.9.0
++        - black==25.1.0
+         files: 'docs/.*\.txt$'
+         args: ["--rst-literal-block"]
+   - repo: https://github.com/PyCQA/isort
+@@ -17,10 +17,10 @@ repos:
+     hooks:
+       - id: isort
+   - repo: https://github.com/PyCQA/flake8
+-    rev: 7.3.0
++    rev: 7.2.0
+     hooks:
+       - id: flake8
+   - repo: https://github.com/pre-commit/mirrors-eslint
+-    rev: v9.36.0
++    rev: v9.24.0
+     hooks:
+       - id: eslint
+diff --git a/django/conf/global_settings.py b/django/conf/global_settings.py
+index 72c376dd78..72f84dd6af 100644
+--- a/django/conf/global_settings.py
++++ b/django/conf/global_settings.py
+@@ -92,7 +92,6 @@ LANGUAGES = [
+     ("hi", gettext_noop("Hindi")),
+     ("hr", gettext_noop("Croatian")),
+     ("hsb", gettext_noop("Upper Sorbian")),
+-    ("ht", gettext_noop("Haitian Creole")),
+     ("hu", gettext_noop("Hungarian")),
+     ("hy", gettext_noop("Armenian")),
+     ("ia", gettext_noop("Interlingua")),
+diff --git a/django/conf/locale/__init__.py b/django/conf/locale/__init__.py
+index 41dee940f3..04962042b3 100644
+--- a/django/conf/locale/__init__.py
++++ b/django/conf/locale/__init__.py
+@@ -255,12 +255,6 @@ LANG_INFO = {
+         "name": "Upper Sorbian",
+         "name_local": "hornjoserbsce",
+     },
+-    "ht": {
+-        "bidi": False,
+-        "code": "ht",
+-        "name": "Haitian Creole",
+-        "name_local": "Kreyòl Ayisyen",
+-    },
+     "hu": {
+         "bidi": False,
+         "code": "hu",
+diff --git a/django/conf/locale/en/LC_MESSAGES/django.po b/django/conf/locale/en/LC_MESSAGES/django.po
+index 4d4ee487f6..da1bef215d 100644
+--- a/django/conf/locale/en/LC_MESSAGES/django.po
++++ b/django/conf/locale/en/LC_MESSAGES/django.po
+@@ -178,10 +178,6 @@ msgstr ""
+ msgid "Upper Sorbian"
+ msgstr ""
+ 
+-#: conf/global_settings.py:95
+-msgid "Haitian Creole"
+-msgstr ""
+-
+ #: conf/global_settings.py:95
+ msgid "Hungarian"
+ msgstr ""
+diff --git a/django/conf/locale/fr_CA/formats.py b/django/conf/locale/fr_CA/formats.py
+index ecb45f5bbb..4f1a017f16 100644
+--- a/django/conf/locale/fr_CA/formats.py
++++ b/django/conf/locale/fr_CA/formats.py
+@@ -3,12 +3,12 @@
+ # The *_FORMAT strings use the Django date format syntax,
+ # see https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date
+ DATE_FORMAT = "j F Y"  # 31 janvier 2024
+-TIME_FORMAT = "H\xa0\\h\xa0i"  # 13 h 40
+-DATETIME_FORMAT = "j F Y, H\xa0\\h\xa0i"  # 31 janvier 2024, 13 h 40
++TIME_FORMAT = "H\xa0h\xa0i"  # 13 h 40
++DATETIME_FORMAT = "j F Y, H\xa0h\xa0i"  # 31 janvier 2024, 13 h 40
+ YEAR_MONTH_FORMAT = "F Y"
+ MONTH_DAY_FORMAT = "j F"
+ SHORT_DATE_FORMAT = "Y-m-d"
+-SHORT_DATETIME_FORMAT = "Y-m-d H\xa0\\h\xa0i"
++SHORT_DATETIME_FORMAT = "Y-m-d H\xa0h\xa0i"
+ FIRST_DAY_OF_WEEK = 0  # Dimanche
+ 
+ # The *_INPUT_FORMATS strings use the Python strftime format syntax,
+diff --git a/django/conf/locale/ht/__init__.py b/django/conf/locale/ht/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/django/conf/locale/ht/formats.py b/django/conf/locale/ht/formats.py
+deleted file mode 100644
+index 1a1c70f395..0000000000
+--- a/django/conf/locale/ht/formats.py
++++ /dev/null
+@@ -1,48 +0,0 @@
+-# This file is distributed under the same license as the Django package.
+-#
+-# The *_FORMAT strings use the Django date format syntax,
+-# see https://docs.djangoproject.com/en/dev/ref/templates/builtins/#date
+-DATE_FORMAT = "N j, Y"
+-TIME_FORMAT = "P"
+-DATETIME_FORMAT = "N j, Y, P"
+-YEAR_MONTH_FORMAT = "F Y"
+-MONTH_DAY_FORMAT = "F j"
+-SHORT_DATE_FORMAT = "d/m/Y"
+-SHORT_DATETIME_FORMAT = "d/m/Y P"
+-FIRST_DAY_OF_WEEK = 0
+-
+-# The *_INPUT_FORMATS strings use the Python strftime format syntax,
+-# see https://docs.python.org/library/datetime.html#strftime-strptime-behavior
+-DATE_INPUT_FORMATS = [
+-    "%Y-%m-%d",  # '2006-10-25'
+-    "%m/%d/%Y",  # '10/25/2006'
+-    "%m/%d/%y",  # '10/25/06'
+-    "%b %d %Y",  # 'Oct 25 2006'
+-    "%b %d, %Y",  # 'Oct 25, 2006'
+-    "%d %b %Y",  # '25 Oct 2006'
+-    "%d %b, %Y",  # '25 Oct, 2006'
+-    "%B %d %Y",  # 'October 25 2006'
+-    "%B %d, %Y",  # 'October 25, 2006'
+-    "%d %B %Y",  # '25 October 2006'
+-    "%d %B, %Y",  # '25 October, 2006'
+-]
+-DATETIME_INPUT_FORMATS = [
+-    "%Y-%m-%d %H:%M:%S",  # '2006-10-25 14:30:59'
+-    "%Y-%m-%d %H:%M:%S.%f",  # '2006-10-25 14:30:59.000200'
+-    "%Y-%m-%d %H:%M",  # '2006-10-25 14:30'
+-    "%m/%d/%Y %H:%M:%S",  # '10/25/2006 14:30:59'
+-    "%m/%d/%Y %H:%M:%S.%f",  # '10/25/2006 14:30:59.000200'
+-    "%m/%d/%Y %H:%M",  # '10/25/2006 14:30'
+-    "%m/%d/%y %H:%M:%S",  # '10/25/06 14:30:59'
+-    "%m/%d/%y %H:%M:%S.%f",  # '10/25/06 14:30:59.000200'
+-    "%m/%d/%y %H:%M",  # '10/25/06 14:30'
+-]
+-TIME_INPUT_FORMATS = [
+-    "%H:%M:%S",  # '14:30:59'
+-    "%H:%M:%S.%f",  # '14:30:59.000200'
+-    "%H:%M",  # '14:30'
+-]
+-
+-DECIMAL_SEPARATOR = ","
+-THOUSAND_SEPARATOR = "\xa0"
+-NUMBER_GROUPING = 3
+diff --git a/django/contrib/contenttypes/checks.py b/django/contrib/contenttypes/checks.py
+index 392f60a655..aae9dcb31b 100644
+--- a/django/contrib/contenttypes/checks.py
++++ b/django/contrib/contenttypes/checks.py
+@@ -5,7 +5,7 @@ from django.core.checks import Error
+ 
+ 
+ def check_generic_foreign_keys(app_configs, **kwargs):
+-    from .fields import GenericForeignKeyDescriptor
++    from .fields import GenericForeignKey
+ 
+     if app_configs is None:
+         models = apps.get_models()
+@@ -14,14 +14,14 @@ def check_generic_foreign_keys(app_configs, **kwargs):
+             app_config.get_models() for app_config in app_configs
+         )
+     errors = []
+-    descriptors = (
++    fields = (
+         obj
+         for model in models
+         for obj in vars(model).values()
+-        if isinstance(obj, GenericForeignKeyDescriptor)
++        if isinstance(obj, GenericForeignKey)
+     )
+-    for descriptor in descriptors:
+-        errors.extend(descriptor.field.check())
++    for field in fields:
++        errors.extend(field.check())
+     return errors
+ 
+ 
+diff --git a/django/contrib/contenttypes/fields.py b/django/contrib/contenttypes/fields.py
+index f98dda1255..d85b61933a 100644
+--- a/django/contrib/contenttypes/fields.py
++++ b/django/contrib/contenttypes/fields.py
+@@ -48,7 +48,8 @@ class GenericForeignKey(FieldCacheMixin, Field):
+ 
+     def contribute_to_class(self, cls, name, **kwargs):
+         super().contribute_to_class(cls, name, private_only=True, **kwargs)
+-        setattr(cls, self.attname, GenericForeignKeyDescriptor(self))
++        # GenericForeignKey is its own descriptor.
++        setattr(cls, self.attname, self)
+ 
+     def get_attname_column(self):
+         attname, column = super().get_attname_column()
+@@ -160,19 +161,11 @@ class GenericForeignKey(FieldCacheMixin, Field):
+             # This should never happen. I love comments like this, don't you?
+             raise Exception("Impossible arguments to GFK.get_content_type!")
+ 
+-
+-class GenericForeignKeyDescriptor:
+-    def __init__(self, field):
+-        self.field = field
+-
+-    def is_cached(self, instance):
+-        return self.field.is_cached(instance)
+-
+     def get_prefetch_querysets(self, instances, querysets=None):
+         custom_queryset_dict = {}
+         if querysets is not None:
+             for queryset in querysets:
+-                ct_id = self.field.get_content_type(
++                ct_id = self.get_content_type(
+                     model=queryset.query.model, using=queryset.db
+                 ).pk
+                 if ct_id in custom_queryset_dict:
+@@ -186,12 +179,12 @@ class GenericForeignKeyDescriptor:
+         fk_dict = defaultdict(set)
+         # We need one instance for each group in order to get the right db:
+         instance_dict = {}
+-        ct_attname = self.field.model._meta.get_field(self.field.ct_field).attname
++        ct_attname = self.model._meta.get_field(self.ct_field).attname
+         for instance in instances:
+             # We avoid looking for values if either ct_id or fkey value is None
+             ct_id = getattr(instance, ct_attname)
+             if ct_id is not None:
+-                fk_val = getattr(instance, self.field.fk_field)
++                fk_val = getattr(instance, self.fk_field)
+                 if fk_val is not None:
+                     fk_dict[ct_id].add(fk_val)
+                     instance_dict[ct_id] = instance
+@@ -203,7 +196,7 @@ class GenericForeignKeyDescriptor:
+                 ret_val.extend(custom_queryset_dict[ct_id].filter(pk__in=fkeys))
+             else:
+                 instance = instance_dict[ct_id]
+-                ct = self.field.get_content_type(id=ct_id, using=instance._state.db)
++                ct = self.get_content_type(id=ct_id, using=instance._state.db)
+                 ret_val.extend(ct.get_all_objects_for_this_type(pk__in=fkeys))
+ 
+         # For doing the join in Python, we have to match both the FK val and
+@@ -214,17 +207,17 @@ class GenericForeignKeyDescriptor:
+             if ct_id is None:
+                 return None
+             else:
+-                model = self.field.get_content_type(
++                model = self.get_content_type(
+                     id=ct_id, using=obj._state.db
+                 ).model_class()
+-                return str(getattr(obj, self.field.fk_field)), model
++                return str(getattr(obj, self.fk_field)), model
+ 
+         return (
+             ret_val,
+             lambda obj: (obj._meta.pk.value_to_string(obj), obj.__class__),
+             gfk_key,
+             True,
+-            self.field.name,
++            self.name,
+             False,
+         )
+ 
+@@ -236,17 +229,16 @@ class GenericForeignKeyDescriptor:
+         # reload the same ContentType over and over (#5570). Instead, get the
+         # content type ID here, and later when the actual instance is needed,
+         # use ContentType.objects.get_for_id(), which has a global cache.
+-        f = self.field.model._meta.get_field(self.field.ct_field)
++        f = self.model._meta.get_field(self.ct_field)
+         ct_id = getattr(instance, f.attname, None)
+-        pk_val = getattr(instance, self.field.fk_field)
++        pk_val = getattr(instance, self.fk_field)
+ 
+-        rel_obj = self.field.get_cached_value(instance, default=None)
+-        if rel_obj is None and self.field.is_cached(instance):
++        rel_obj = self.get_cached_value(instance, default=None)
++        if rel_obj is None and self.is_cached(instance):
+             return rel_obj
+         if rel_obj is not None:
+             ct_match = (
+-                ct_id
+-                == self.field.get_content_type(obj=rel_obj, using=instance._state.db).id
++                ct_id == self.get_content_type(obj=rel_obj, using=instance._state.db).id
+             )
+             pk_match = ct_match and rel_obj._meta.pk.to_python(pk_val) == rel_obj.pk
+             if pk_match:
+@@ -254,26 +246,26 @@ class GenericForeignKeyDescriptor:
+             else:
+                 rel_obj = None
+         if ct_id is not None:
+-            ct = self.field.get_content_type(id=ct_id, using=instance._state.db)
++            ct = self.get_content_type(id=ct_id, using=instance._state.db)
+             try:
+                 rel_obj = ct.get_object_for_this_type(
+                     using=instance._state.db, pk=pk_val
+                 )
+             except ObjectDoesNotExist:
+                 pass
+-        self.field.set_cached_value(instance, rel_obj)
++        self.set_cached_value(instance, rel_obj)
+         return rel_obj
+ 
+     def __set__(self, instance, value):
+         ct = None
+         fk = None
+         if value is not None:
+-            ct = self.field.get_content_type(obj=value)
++            ct = self.get_content_type(obj=value)
+             fk = value.pk
+ 
+-        setattr(instance, self.field.ct_field, ct)
+-        setattr(instance, self.field.fk_field, fk)
+-        self.field.set_cached_value(instance, value)
++        setattr(instance, self.ct_field, ct)
++        setattr(instance, self.fk_field, fk)
++        self.set_cached_value(instance, value)
+ 
+ 
+ class GenericRel(ForeignObjectRel):
+diff --git a/django/contrib/gis/db/backends/spatialite/operations.py b/django/contrib/gis/db/backends/spatialite/operations.py
+index 54ec249f07..e9321ee2a3 100644
+--- a/django/contrib/gis/db/backends/spatialite/operations.py
++++ b/django/contrib/gis/db/backends/spatialite/operations.py
+@@ -73,7 +73,6 @@ class SpatiaLiteOperations(BaseSpatialOperations, DatabaseOperations):
+         "ForcePolygonCW": "ST_ForceLHR",
+         "FromWKB": "ST_GeomFromWKB",
+         "FromWKT": "ST_GeomFromText",
+-        "IsEmpty": "ST_IsEmpty",
+         "Length": "ST_Length",
+         "LineLocatePoint": "ST_Line_Locate_Point",
+         "NumPoints": "ST_NPoints",
+@@ -85,7 +84,7 @@ class SpatiaLiteOperations(BaseSpatialOperations, DatabaseOperations):
+ 
+     @cached_property
+     def unsupported_functions(self):
+-        unsupported = {"GeometryDistance", "MemSize", "Rotate"}
++        unsupported = {"GeometryDistance", "IsEmpty", "MemSize", "Rotate"}
+         if not self.geom_lib_version():
+             unsupported |= {"Azimuth", "GeoHash", "MakeValid"}
+         if self.spatial_version < (5, 1):
+diff --git a/django/contrib/gis/db/models/functions.py b/django/contrib/gis/db/models/functions.py
+index b6ff35858f..9e94d0f77a 100644
+--- a/django/contrib/gis/db/models/functions.py
++++ b/django/contrib/gis/db/models/functions.py
+@@ -451,10 +451,6 @@ class IsEmpty(GeoFuncMixin, Transform):
+     lookup_name = "isempty"
+     output_field = BooleanField()
+ 
+-    def as_sqlite(self, compiler, connection, **extra_context):
+-        sql, params = super().as_sql(compiler, connection, **extra_context)
+-        return "NULLIF(%s, -1)" % sql, params
+-
+ 
+ @BaseSpatialField.register_lookup
+ class IsValid(OracleToleranceMixin, GeoFuncMixin, Transform):
+diff --git a/django/db/backends/base/operations.py b/django/db/backends/base/operations.py
+index 9822a7fbb1..16a6296f9b 100644
+--- a/django/db/backends/base/operations.py
++++ b/django/db/backends/base/operations.py
+@@ -9,7 +9,6 @@ from django.conf import settings
+ from django.db import NotSupportedError, transaction
+ from django.db.models.expressions import Col
+ from django.utils import timezone
+-from django.utils.duration import duration_microseconds
+ from django.utils.encoding import force_str
+ 
+ 
+@@ -565,16 +564,6 @@ class BaseDatabaseOperations:
+             return None
+         return str(value)
+ 
+-    def adapt_durationfield_value(self, value):
+-        """
+-        Transform a timedelta value into an object compatible with what is
+-        expected by the backend driver for duration columns (by default,
+-        an integer of microseconds).
+-        """
+-        if value is None:
+-            return None
+-        return duration_microseconds(value)
+-
+     def adapt_timefield_value(self, value):
+         """
+         Transform a time value to an object compatible with what is expected
+diff --git a/django/db/backends/base/schema.py b/django/db/backends/base/schema.py
+index 96d555f862..cc33740195 100644
+--- a/django/db/backends/base/schema.py
++++ b/django/db/backends/base/schema.py
+@@ -1660,9 +1660,7 @@ class BaseDatabaseSchemaEditor:
+         return output
+ 
+     def _field_should_be_altered(self, old_field, new_field, ignore=None):
+-        if (not (old_field.concrete or old_field.many_to_many)) and (
+-            not (new_field.concrete or new_field.many_to_many)
+-        ):
++        if not old_field.concrete and not new_field.concrete:
+             return False
+         ignore = ignore or set()
+         _, old_path, old_args, old_kwargs = old_field.deconstruct()
+@@ -1694,10 +1692,8 @@ class BaseDatabaseSchemaEditor:
+         ):
+             old_kwargs.pop("db_default")
+             new_kwargs.pop("db_default")
+-        return (
+-            old_field.concrete
+-            and new_field.concrete
+-            and (self.quote_name(old_field.column) != self.quote_name(new_field.column))
++        return self.quote_name(old_field.column) != self.quote_name(
++            new_field.column
+         ) or (old_path, old_args, old_kwargs) != (new_path, new_args, new_kwargs)
+ 
+     def _field_should_be_indexed(self, model, field):
+diff --git a/django/db/backends/oracle/operations.py b/django/db/backends/oracle/operations.py
+index e5da5928f9..bc152c4e6e 100644
+--- a/django/db/backends/oracle/operations.py
++++ b/django/db/backends/oracle/operations.py
+@@ -608,9 +608,6 @@ END;
+ 
+         return Oracle_datetime.from_datetime(value)
+ 
+-    def adapt_durationfield_value(self, value):
+-        return value
+-
+     def adapt_timefield_value(self, value):
+         if value is None:
+             return None
+diff --git a/django/db/backends/postgresql/operations.py b/django/db/backends/postgresql/operations.py
+index 91456e3daf..7cd868d789 100644
+--- a/django/db/backends/postgresql/operations.py
++++ b/django/db/backends/postgresql/operations.py
+@@ -330,9 +330,6 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def adapt_datetimefield_value(self, value):
+         return value
+ 
+-    def adapt_durationfield_value(self, value):
+-        return value
+-
+     def adapt_timefield_value(self, value):
+         return value
+ 
+diff --git a/django/db/backends/sqlite3/schema.py b/django/db/backends/sqlite3/schema.py
+index 077a53bf55..ac6ae5efbd 100644
+--- a/django/db/backends/sqlite3/schema.py
++++ b/django/db/backends/sqlite3/schema.py
+@@ -144,7 +144,7 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+             # Choose a default and insert it into the copy map
+             if (
+                 not create_field.has_db_default()
+-                and not create_field.generated
++                and not (create_field.many_to_many or create_field.generated)
+                 and create_field.concrete
+             ):
+                 mapping[create_field.column] = self.prepare_default(
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 7cc22c0637..f974c4e4ea 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -1682,10 +1682,7 @@ class MigrationAutodetector:
+ 
+     def _get_dependencies_for_generated_field(self, field):
+         dependencies = []
+-        referenced_base_fields = [
+-            name
+-            for name, *lookups in models.Model._get_expr_references(field.expression)
+-        ]
++        referenced_base_fields = models.Q(field.expression).referenced_base_fields
+         newly_added_fields = sorted(self.new_field_keys - self.old_field_keys)
+         for app_label, model_name, added_field_name in newly_added_fields:
+             added_field = self.to_state.models[app_label, model_name].get_field(
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index 8d3fa5c92c..b1939f8b35 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -309,10 +309,7 @@ class Collector:
+         protected_objects = defaultdict(list)
+         for related in get_candidate_relations_to_delete(model._meta):
+             # Preserve parent reverse relationships if keep_parents=True.
+-            if (
+-                keep_parents
+-                and related.model._meta.concrete_model in model._meta.all_parents
+-            ):
++            if keep_parents and related.model in model._meta.all_parents:
+                 continue
+             field = related.field
+             on_delete = field.remote_field.on_delete
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index f12ae97968..ee7a30cc30 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -30,7 +30,7 @@ from django.utils.dateparse import (
+     parse_duration,
+     parse_time,
+ )
+-from django.utils.duration import duration_string
++from django.utils.duration import duration_microseconds, duration_string
+ from django.utils.functional import Promise, cached_property
+ from django.utils.ipv6 import MAX_IPV6_ADDRESS_LENGTH, clean_ipv6_address
+ from django.utils.text import capfirst
+@@ -1890,7 +1890,11 @@ class DurationField(Field):
+         )
+ 
+     def get_db_prep_value(self, value, connection, prepared=False):
+-        return connection.ops.adapt_durationfield_value(value)
++        if connection.features.has_native_duration_field:
++            return value
++        if value is None:
++            return None
++        return duration_microseconds(value)
+ 
+     def get_db_converters(self, connection):
+         converters = []
+diff --git a/django/db/models/fields/json.py b/django/db/models/fields/json.py
+index e0aa5c622b..d544caf3e5 100644
+--- a/django/db/models/fields/json.py
++++ b/django/db/models/fields/json.py
+@@ -424,12 +424,8 @@ class KeyTextTransform(KeyTransform):
+     output_field = TextField()
+ 
+     def as_mysql(self, compiler, connection):
+-        # The ->> operator is not supported on MariaDB (see MDEV-13594) and
+-        # only supported against columns on MySQL.
+-        if (
+-            connection.mysql_is_mariadb
+-            or getattr(self.lhs.output_field, "model", None) is None
+-        ):
++        if connection.mysql_is_mariadb:
++            # MariaDB doesn't support -> and ->> operators (see MDEV-13594).
+             sql, params = super().as_mysql(compiler, connection)
+             return "JSON_UNQUOTE(%s)" % sql, params
+         else:
+diff --git a/django/db/models/fields/related.py b/django/db/models/fields/related.py
+index a71ae2f401..9ad440128e 100644
+--- a/django/db/models/fields/related.py
++++ b/django/db/models/fields/related.py
+@@ -1849,10 +1849,6 @@ class ManyToManyField(RelatedField):
+             )
+         return name, path, args, kwargs
+ 
+-    def get_attname_column(self):
+-        attname, _ = super().get_attname_column()
+-        return attname, None
+-
+     def _get_path_info(self, direct=False, filtered_relation=None):
+         """Called by both direct and indirect m2m traversal."""
+         int_model = self.remote_field.through
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index 109780ac49..0e229dea3a 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -100,13 +100,6 @@ class Options:
+         "managers_map",
+         "base_manager",
+         "default_manager",
+-        "db_returning_fields",
+-        "_property_names",
+-        "pk_fields",
+-        "total_unique_constraints",
+-        "all_parents",
+-        "swapped",
+-        "verbose_name_raw",
+     }
+     REVERSE_PROPERTIES = {"related_objects", "fields_map", "_relation_tree"}
+ 
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 8edae41e5f..bd79e4bf36 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -725,7 +725,7 @@ class QuerySet(AltersData):
+                     "Unique fields that can trigger the upsert must be provided."
+                 )
+             # Updating primary keys and non-concrete fields is forbidden.
+-            if any(not f.concrete for f in update_fields):
++            if any(not f.concrete or f.many_to_many for f in update_fields):
+                 raise ValueError(
+                     "bulk_create() can only be used with concrete fields in "
+                     "update_fields."
+@@ -736,7 +736,7 @@ class QuerySet(AltersData):
+                     "update_fields."
+                 )
+             if unique_fields:
+-                if any(not f.concrete for f in unique_fields):
++                if any(not f.concrete or f.many_to_many for f in unique_fields):
+                     raise ValueError(
+                         "bulk_create() can only be used with concrete fields "
+                         "in unique_fields."
+@@ -916,7 +916,7 @@ class QuerySet(AltersData):
+             raise ValueError("All bulk_update() objects must have a primary key set.")
+         opts = self.model._meta
+         fields = [opts.get_field(name) for name in fields]
+-        if any(not f.concrete for f in fields):
++        if any(not f.concrete or f.many_to_many for f in fields):
+             raise ValueError("bulk_update() can only be used with concrete fields.")
+         all_pk_fields = set(opts.pk_fields)
+         for parent in opts.all_parents:
+@@ -1166,8 +1166,8 @@ class QuerySet(AltersData):
+         """
+         if self.query.is_sliced:
+             raise TypeError("Cannot use 'limit' or 'offset' with in_bulk().")
+-        if id_list is not None and not id_list:
+-            return {}
++        if not issubclass(self._iterable_class, ModelIterable):
++            raise TypeError("in_bulk() cannot be used with values() or values_list().")
+         opts = self.model._meta
+         unique_fields = [
+             constraint.fields[0]
+@@ -1184,76 +1184,24 @@ class QuerySet(AltersData):
+                 "in_bulk()'s field_name must be a unique field but %r isn't."
+                 % field_name
+             )
+-
+-        qs = self
+-
+-        def get_obj(obj):
+-            return obj
+-
+-        if issubclass(self._iterable_class, ModelIterable):
+-            # Raise an AttributeError if field_name is deferred.
+-            get_key = operator.attrgetter(field_name)
+-
+-        elif issubclass(self._iterable_class, ValuesIterable):
+-            if field_name not in self.query.values_select:
+-                qs = qs.values(field_name, *self.query.values_select)
+-
+-                def get_obj(obj):  # noqa: F811
+-                    # We can safely mutate the dictionaries returned by
+-                    # ValuesIterable here, since they are limited to the scope
+-                    # of this function, and get_key runs before get_obj.
+-                    del obj[field_name]
+-                    return obj
+-
+-            get_key = operator.itemgetter(field_name)
+-
+-        elif issubclass(self._iterable_class, ValuesListIterable):
+-            try:
+-                field_index = self.query.values_select.index(field_name)
+-            except ValueError:
+-                # field_name is missing from values_select, so add it.
+-                field_index = 0
+-                if issubclass(self._iterable_class, NamedValuesListIterable):
+-                    kwargs = {"named": True}
+-                else:
+-                    kwargs = {}
+-                    get_obj = operator.itemgetter(slice(1, None))
+-                qs = qs.values_list(field_name, *self.query.values_select, **kwargs)
+-
+-            get_key = operator.itemgetter(field_index)
+-
+-        elif issubclass(self._iterable_class, FlatValuesListIterable):
+-            if self.query.values_select == (field_name,):
+-                # Mapping field_name to itself.
+-                get_key = get_obj
+-            else:
+-                # Transform it back into a non-flat values_list().
+-                qs = qs.values_list(field_name, *self.query.values_select)
+-                get_key = operator.itemgetter(0)
+-                get_obj = operator.itemgetter(1)
+-
+-        else:
+-            raise TypeError(
+-                f"in_bulk() cannot be used with {self._iterable_class.__name__}."
+-            )
+-
+         if id_list is not None:
++            if not id_list:
++                return {}
+             filter_key = "{}__in".format(field_name)
+             id_list = tuple(id_list)
+             batch_size = connections[self.db].ops.bulk_batch_size([opts.pk], id_list)
+             # If the database has a limit on the number of query parameters
+             # (e.g. SQLite), retrieve objects in batches if necessary.
+             if batch_size and batch_size < len(id_list):
+-                results = ()
++                qs = ()
+                 for offset in range(0, len(id_list), batch_size):
+                     batch = id_list[offset : offset + batch_size]
+-                    results += tuple(qs.filter(**{filter_key: batch}))
+-                qs = results
++                    qs += tuple(self.filter(**{filter_key: batch}))
+             else:
+-                qs = qs.filter(**{filter_key: id_list})
++                qs = self.filter(**{filter_key: id_list})
+         else:
+-            qs = qs._chain()
+-        return {get_key(obj): get_obj(obj) for obj in qs}
++            qs = self._chain()
++        return {getattr(obj, field_name): obj for obj in qs}
+ 
+     async def ain_bulk(self, id_list=None, *, field_name="pk"):
+         return await sync_to_async(self.in_bulk)(
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 39ecab2e91..f332d83946 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -10,6 +10,7 @@ all about the internals of models in order to get the information it needs.
+ import copy
+ import difflib
+ import functools
++import inspect
+ import sys
+ import warnings
+ from collections import Counter, namedtuple
+@@ -43,7 +44,7 @@ from django.db.models.query_utils import (
+ from django.db.models.sql.constants import INNER, LOUTER, ORDER_DIR, SINGLE
+ from django.db.models.sql.datastructures import BaseTable, Empty, Join, MultiJoin
+ from django.db.models.sql.where import AND, OR, ExtraWhere, NothingNode, WhereNode
+-from django.utils.deprecation import RemovedInDjango70Warning, django_file_prefixes
++from django.utils.deprecation import RemovedInDjango70Warning
+ from django.utils.functional import cached_property
+ from django.utils.regex_helper import _lazy_re_compile
+ from django.utils.tree import Node
+@@ -1215,10 +1216,15 @@ class Query(BaseExpression):
+     def check_alias(self, alias):
+         # RemovedInDjango70Warning: When the deprecation ends, remove.
+         if "%" in alias:
++            if "aggregate" in {frame.function for frame in inspect.stack()}:
++                stacklevel = 5
++            else:
++                # annotate(), alias(), and values().
++                stacklevel = 6
+             warnings.warn(
+                 "Using percent signs in a column alias is deprecated.",
++                stacklevel=stacklevel,
+                 category=RemovedInDjango70Warning,
+-                skip_file_prefixes=django_file_prefixes(),
+             )
+         if FORBIDDEN_ALIAS_PATTERN.search(alias):
+             raise ValueError(
+@@ -1243,11 +1249,12 @@ class Query(BaseExpression):
+ 
+     @property
+     def _subquery_fields_len(self):
+-        if not self.has_select_fields or not self.select:
+-            return len(self.model._meta.pk_fields)
+-        return len(self.select) + sum(
+-            len(expr.targets) - 1 for expr in self.select if isinstance(expr, ColPairs)
+-        )
++        if self.has_select_fields:
++            return sum(
++                len(self.model._meta.pk_fields) if field == "pk" else 1
++                for field in self.selected
++            )
++        return len(self.model._meta.pk_fields)
+ 
+     def resolve_expression(self, query, *args, **kwargs):
+         clone = self.clone()
+@@ -1817,7 +1824,7 @@ class Query(BaseExpression):
+                     available = sorted(
+                         [
+                             *get_field_names_from_opts(opts),
+-                            *self.annotations,
++                            *self.annotation_select,
+                             *self._filtered_relations,
+                         ]
+                     )
+diff --git a/django/db/models/sql/subqueries.py b/django/db/models/sql/subqueries.py
+index 9302247648..9936f7ff42 100644
+--- a/django/db/models/sql/subqueries.py
++++ b/django/db/models/sql/subqueries.py
+@@ -92,10 +92,10 @@ class UpdateQuery(Query):
+                 raise FieldError(
+                     "Composite primary key fields must be updated individually."
+                 )
+-            if not field.concrete:
++            if not field.concrete or (field.is_relation and field.many_to_many):
+                 raise FieldError(
+-                    "Cannot update model field %r (only concrete fields are permitted)."
+-                    % field
++                    "Cannot update model field %r (only non-relations and "
++                    "foreign keys permitted)." % field
+                 )
+             if model is not self.get_meta().concrete_model:
+                 self.add_related_update(model, field, val)
+diff --git a/django/utils/autoreload.py b/django/utils/autoreload.py
+index 99812979d7..c6716215f5 100644
+--- a/django/utils/autoreload.py
++++ b/django/utils/autoreload.py
+@@ -268,19 +268,6 @@ def trigger_reload(filename):
+ 
+ def restart_with_reloader():
+     new_environ = {**os.environ, DJANGO_AUTORELOAD_ENV: "true"}
+-    orig = getattr(sys, "orig_argv", ())
+-    if any(
+-        (arg == "-u")
+-        or (
+-            arg.startswith("-")
+-            and not arg.startswith(("--", "-X", "-W"))
+-            and len(arg) > 2
+-            and arg[1:].isalpha()
+-            and "u" in arg
+-        )
+-        for arg in orig[1:]
+-    ):
+-        new_environ.setdefault("PYTHONUNBUFFERED", "1")
+     args = get_child_arguments()
+     while True:
+         p = subprocess.run(args, env=new_environ, close_fds=False)
+diff --git a/django/views/debug.py b/django/views/debug.py
+index 5a1b4aee91..f7e141d1c6 100644
+--- a/django/views/debug.py
++++ b/django/views/debug.py
+@@ -11,7 +11,7 @@ from django.conf import settings
+ from django.http import Http404, HttpResponse, HttpResponseNotFound
+ from django.template import Context, Engine, TemplateDoesNotExist
+ from django.template.defaultfilters import pprint
+-from django.urls import resolve
++from django.urls import URLResolver, resolve
+ from django.utils import timezone
+ from django.utils.datastructures import MultiValueDict
+ from django.utils.encoding import force_str
+@@ -635,6 +635,20 @@ def technical_404_response(request, exception):
+         ):
+             return default_urlconf(request)
+ 
++    patterns_with_debug_info = []
++    for urlpattern in tried or ():
++        patterns = []
++        for inner_pattern in urlpattern:
++            wrapper = {"tried": inner_pattern}
++            if isinstance(inner_pattern, URLResolver):
++                wrapper["debug_key"] = "namespace"
++                wrapper["debug_val"] = inner_pattern.namespace
++            else:
++                wrapper["debug_key"] = "name"
++                wrapper["debug_val"] = inner_pattern.name
++            patterns.append(wrapper)
++        patterns_with_debug_info.append(patterns)
++
+     urlconf = getattr(request, "urlconf", settings.ROOT_URLCONF)
+     if isinstance(urlconf, types.ModuleType):
+         urlconf = urlconf.__name__
+@@ -647,7 +661,8 @@ def technical_404_response(request, exception):
+             "urlconf": urlconf,
+             "root_urlconf": settings.ROOT_URLCONF,
+             "request_path": error_url,
+-            "urlpatterns": tried,
++            "urlpatterns": tried,  # Unused, left for compatibility.
++            "urlpatterns_debug": patterns_with_debug_info,
+             "resolved": resolved,
+             "reason": str(exception),
+             "request": request,
+diff --git a/django/views/generic/base.py b/django/views/generic/base.py
+index 485b74d377..8412288be1 100644
+--- a/django/views/generic/base.py
++++ b/django/views/generic/base.py
+@@ -1,5 +1,4 @@
+ import logging
+-from urllib.parse import urlparse
+ 
+ from asgiref.sync import iscoroutinefunction, markcoroutinefunction
+ 
+@@ -253,10 +252,7 @@ class RedirectView(View):
+ 
+         args = self.request.META.get("QUERY_STRING", "")
+         if args and self.query_string:
+-            if urlparse(url).query:
+-                url = f"{url}&{args}"
+-            else:
+-                url = f"{url}?{args}"
++            url = "%s?%s" % (url, args)
+         return url
+ 
+     def get(self, request, *args, **kwargs):
+diff --git a/django/views/templates/technical_404.html b/django/views/templates/technical_404.html
+index f8d4e92c08..73abb22af4 100644
+--- a/django/views/templates/technical_404.html
++++ b/django/views/templates/technical_404.html
+@@ -46,18 +46,18 @@
+   </header>
+ 
+   <main id="info">
+-    {% if urlpatterns %}
++    {% if urlpatterns_debug %}
+       <p>
+       Using the URLconf defined in <code>{{ urlconf }}</code>,
+       Django tried these URL patterns, in this order:
+       </p>
+       <ol>
+-        {% for pattern in urlpatterns %}
++        {% for pattern in urlpatterns_debug %}
+           <li>
+             {% for pat in pattern %}
+               <code>
+-                {{ pat.pattern }}
+-                {% if forloop.last and pat.name %}[name='{{ pat.name }}']{% endif %}
++                {{ pat.tried.pattern }}
++                {% if forloop.last and pat.debug_val %}[{{ pat.debug_key }}='{{ pat.debug_val }}']{% endif %}
+               </code>
+             {% endfor %}
+           </li>
+diff --git a/docs/index.txt b/docs/index.txt
+index 9ff54c389f..b25a345a96 100644
+--- a/docs/index.txt
++++ b/docs/index.txt
+@@ -295,7 +295,6 @@ applications:
+   :doc:`API Reference </ref/contrib/auth>`
+ * :doc:`Caching </topics/cache>`
+ * :doc:`Logging </topics/logging>`
+-* :doc:`Tasks framework </topics/tasks>`
+ * :doc:`Sending emails </topics/email>`
+ * :doc:`Syndication feeds (RSS/Atom) </ref/contrib/syndication>`
+ * :doc:`Pagination </topics/pagination>`
+diff --git a/docs/internals/howto-release-django.txt b/docs/internals/howto-release-django.txt
+index f6d2c1aff8..bb5e197fd4 100644
+--- a/docs/internals/howto-release-django.txt
++++ b/docs/internals/howto-release-django.txt
+@@ -340,12 +340,11 @@ Feature freeze tasks
+    to improve flow or fix grammar (:commit:`example commit
+    <435bdab93889dae01e71c79598edab10627cc1f9>`).
+ 
+-#. Create a new stable branch from ``main``. Be sure to fetch and update
+-   ``upstream`` to latest. For example, when feature freezing Django 5.2:
++#. Create a new stable branch from ``main``. For example, when feature freezing
++   Django 5.2:
+ 
+    .. code-block:: shell
+ 
+-    $ git fetch upstream
+     $ git checkout -b stable/5.2.x upstream/main
+     $ git push upstream -u stable/5.2.x:stable/5.2.x
+ 
+@@ -356,9 +355,9 @@ Feature freeze tasks
+    (:commit:`example commit <1eb62e5b622ef7fd6e0123d8bbf6662d893d5d08>`).
+ 
+ #. Go to the `Add release page in the admin`__, create a ``Release`` object for
+-   the *final* release, ensuring that the *is active* field is unset, thus
++   the *final* release, ensuring that the *Release date* field is blank, thus
+    marking it as *unreleased*. For example, when creating ``stable/5.2.x``,
+-   create ``5.2`` with the active field unset. If the release is part of
++   create ``5.2`` with the Release date field blank. If the release is part of
+    an LTS branch, mark it so.
+ 
+    __ https://www.djangoproject.com/admin/releases/release/add/
+@@ -371,14 +370,14 @@ Feature freeze tasks
+ 
+ #. Add the new branch to `Read the Docs
+    <https://readthedocs.org/projects/django/>`_. Since the automatically
+-   generated version names ("stable-A.B.x") differ from the version names used
+-   in Read the Docs ("A.B.x"), update the Read the Docs config for the version
+-   to point to the slug ``A.B.x`` and set it as active. `See more details
+-   <https://github.com/readthedocs/readthedocs.org/issues/12483>`__.
++   generated version names ("stable-A.B.x") differ from the version names
++   used in Read the Docs ("A.B.x"), `create a ticket
++   <https://github.com/readthedocs/readthedocs.org/issues/5537>`_ requesting
++   the new version.
+ 
+-#. `Create a PR on PyPI proposing the new Trove classifier
+-   <https://github.com/pypa/trove-classifiers/pulls?q=is%3Apr+django+trove+classifier>`_.
+-   For example ``Framework :: Django :: 5.2``.
++#. `Request the new classifier on PyPI
++   <https://github.com/pypa/trove-classifiers/issues/29>`_. For example
++   ``Framework :: Django :: 5.2``.
+ 
+ #. Create a `roadmap page
+    <https://code.djangoproject.com/wiki/Version6.0Roadmap>`_ for the next
+@@ -668,20 +667,7 @@ You're almost done! All that's left to do now is:
+    ``VERSION = (4, 1, 2, 'alpha', 0)`` (:commit:`example commit
+    <a4d19953d46247ee1992b3427fe652e941524272>`).
+ 
+-#. If this was an alpha release:
+-
+-   #. Add the feature release version in `Trac's versions list
+-      <https://code.djangoproject.com/admin/ticket/versions>`__.
+-
+-   #. Create a new security branch from the freshly cut stable branch. Be sure
+-      to fetch and update ``upstream`` to latest. For example, after the 5.2
+-      alpha release:
+-
+-      .. code-block:: shell
+-
+-        $ git fetch upstream
+-        $ git checkout -b security/5.2.x upstream/stable/5.2.x
+-        $ git push origin -u security/5.2.x:security/5.2.x
++#. If this was an alpha release, add the release in `Trac's versions list`_.
+ 
+ #. If this was a final release:
+ 
+@@ -731,6 +717,8 @@ You're almost done! All that's left to do now is:
+    release in the `Django Forum - Internationalization category
+    <https://forum.djangoproject.com/c/internals/i18n/14>`_.
+ 
++.. _Trac's versions list: https://code.djangoproject.com/admin/ticket/versions
++
+ Notes on setting the VERSION tuple
+ ==================================
+ 
+diff --git a/docs/ref/contrib/gis/db-api.txt b/docs/ref/contrib/gis/db-api.txt
+index b51001ecd1..e23a7667f1 100644
+--- a/docs/ref/contrib/gis/db-api.txt
++++ b/docs/ref/contrib/gis/db-api.txt
+@@ -363,7 +363,7 @@ Lookup Type                        PostGIS    Oracle    MariaDB      MySQL [#]_
+ :lookup:`exact <same_as>`          X          X         X            X            X          B
+ :lookup:`geom_type`                X          X (≥ 23c) X            X            X
+ :lookup:`intersects`               X          X         X            X            X          B
+-:lookup:`isempty`                  X                                              X
++:lookup:`isempty`                  X
+ :lookup:`isvalid`                  X          X         X (≥ 12.0.1) X            X
+ :lookup:`overlaps`                 X          X         X            X            X          B
+ :lookup:`relate`                   X          X         X                         X          C
+@@ -414,7 +414,7 @@ Function                              PostGIS  Oracle         MariaDB      MySQL
+ :class:`GeometryDistance`             X
+ :class:`GeometryType`                 X        X (≥ 23c)      X            X           X
+ :class:`Intersection`                 X        X              X            X           X
+-:class:`IsEmpty`                      X                                                X
++:class:`IsEmpty`                      X
+ :class:`IsValid`                      X        X              X (≥ 12.0.1) X           X
+ :class:`Length`                       X        X              X            X           X
+ :class:`LineLocatePoint`              X                                                X
+diff --git a/docs/ref/contrib/gis/functions.txt b/docs/ref/contrib/gis/functions.txt
+index ab540627eb..af1cd439dc 100644
+--- a/docs/ref/contrib/gis/functions.txt
++++ b/docs/ref/contrib/gis/functions.txt
+@@ -621,16 +621,11 @@ Miscellaneous
+ 
+ .. class:: IsEmpty(expr)
+ 
+-*Availability*: `PostGIS <https://postgis.net/docs/ST_IsEmpty.html>`__,
+-SpatiaLite
++*Availability*: `PostGIS <https://postgis.net/docs/ST_IsEmpty.html>`__
+ 
+ Accepts a geographic field or expression and tests if the value is an empty
+ geometry. Returns ``True`` if its value is empty and ``False`` otherwise.
+ 
+-.. versionchanged:: 6.1
+-
+-    SpatiaLite support was added.
+-
+ ``IsValid``
+ -----------
+ 
+diff --git a/docs/ref/contrib/gis/geoquerysets.txt b/docs/ref/contrib/gis/geoquerysets.txt
+index 6109bafb4f..d6d477fb9c 100644
+--- a/docs/ref/contrib/gis/geoquerysets.txt
++++ b/docs/ref/contrib/gis/geoquerysets.txt
+@@ -361,8 +361,7 @@ SpatiaLite  ``Intersects(poly, geom)``
+ ``isempty``
+ -----------
+ 
+-*Availability*: `PostGIS <https://postgis.net/docs/ST_IsEmpty.html>`__,
+-SpatiaLite
++*Availability*: `PostGIS <https://postgis.net/docs/ST_IsEmpty.html>`__
+ 
+ Tests if the geometry is empty.
+ 
+@@ -370,10 +369,6 @@ Example::
+ 
+     Zipcode.objects.filter(poly__isempty=True)
+ 
+-.. versionchanged:: 6.1
+-
+-    SpatiaLite support was added.
+-
+ .. fieldlookup:: isvalid
+ 
+ ``isvalid``
+diff --git a/docs/ref/contrib/postgres/search.txt b/docs/ref/contrib/postgres/search.txt
+index 0d14bc8c05..88e3cfaeb0 100644
+--- a/docs/ref/contrib/postgres/search.txt
++++ b/docs/ref/contrib/postgres/search.txt
+@@ -27,7 +27,7 @@ single column in the database. For example:
+ .. code-block:: pycon
+ 
+     >>> Entry.objects.filter(body_text__search="Cheese")
+-    <QuerySet [<Entry: Cheese on Toast recipes>, <Entry: Pizza Recipes>]>
++    [<Entry: Cheese on Toast recipes>, <Entry: Pizza Recipes>]
+ 
+ This creates a ``to_tsvector`` in the database from the ``body_text`` field
+ and a ``plainto_tsquery`` from the search term ``'Cheese'``, both using the
+@@ -52,7 +52,7 @@ To query against both fields, use a ``SearchVector``:
+     >>> Entry.objects.annotate(
+     ...     search=SearchVector("body_text", "blog__tagline"),
+     ... ).filter(search="Cheese")
+-    <QuerySet [<Entry: Cheese on Toast recipes>, <Entry: Pizza Recipes>]>
++    [<Entry: Cheese on Toast recipes>, <Entry: Pizza Recipes>]
+ 
+ The arguments to ``SearchVector`` can be any
+ :class:`~django.db.models.Expression` or the name of a field. Multiple
+@@ -67,7 +67,7 @@ For example:
+     >>> Entry.objects.annotate(
+     ...     search=SearchVector("body_text") + SearchVector("blog__tagline"),
+     ... ).filter(search="Cheese")
+-    <QuerySet [<Entry: Cheese on Toast recipes>, <Entry: Pizza Recipes>]>
++    [<Entry: Cheese on Toast recipes>, <Entry: Pizza Recipes>]
+ 
+ See :ref:`postgresql-fts-search-configuration` and
+ :ref:`postgresql-fts-weighting-queries` for an explanation of the ``config``
+@@ -142,7 +142,7 @@ order by relevancy:
+     >>> vector = SearchVector("body_text")
+     >>> query = SearchQuery("cheese")
+     >>> Entry.objects.annotate(rank=SearchRank(vector, query)).order_by("-rank")
+-    <QuerySet [<Entry: Cheese on Toast recipes>, <Entry: Pizza recipes>]>
++    [<Entry: Cheese on Toast recipes>, <Entry: Pizza recipes>]
+ 
+ See :ref:`postgresql-fts-weighting-queries` for an explanation of the
+ ``weights`` parameter.
+@@ -240,7 +240,7 @@ different language parsers and dictionaries as defined by the database:
+     >>> Entry.objects.annotate(
+     ...     search=SearchVector("body_text", config="french"),
+     ... ).filter(search=SearchQuery("œuf", config="french"))
+-    <QuerySet [<Entry: Pain perdu>]>
++    [<Entry: Pain perdu>]
+ 
+ The value of ``config`` could also be stored in another column:
+ 
+@@ -250,7 +250,7 @@ The value of ``config`` could also be stored in another column:
+     >>> Entry.objects.annotate(
+     ...     search=SearchVector("body_text", config=F("blog__language")),
+     ... ).filter(search=SearchQuery("œuf", config=F("blog__language")))
+-    <QuerySet [<Entry: Pain perdu>]>
++    [<Entry: Pain perdu>]
+ 
+ .. _postgresql-fts-weighting-queries:
+ 
+@@ -364,7 +364,7 @@ if it were an annotated ``SearchVector``:
+ 
+     >>> Entry.objects.update(search_vector=SearchVector("body_text"))
+     >>> Entry.objects.filter(search_vector="cheese")
+-    <QuerySet [<Entry: Cheese on Toast recipes>, <Entry: Pizza recipes>]>
++    [<Entry: Cheese on Toast recipes>, <Entry: Pizza recipes>]
+ 
+ .. _PostgreSQL documentation: https://www.postgresql.org/docs/current/textsearch-features.html#TEXTSEARCH-UPDATE-TRIGGERS
+ 
+@@ -403,7 +403,7 @@ Usage example:
+     ... ).filter(
+     ...     similarity__gt=0.3
+     ... ).order_by("-similarity")
+-    <QuerySet [<Author: Katy Stevens>, <Author: Stephen Keats>]>
++    [<Author: Katy Stevens>, <Author: Stephen Keats>]
+ 
+ ``TrigramWordSimilarity``
+ -------------------------
+@@ -426,7 +426,7 @@ Usage example:
+     ... ).filter(
+     ...     similarity__gt=0.3
+     ... ).order_by("-similarity")
+-    <QuerySet [<Author: Katy Stevens>]>
++    [<Author: Katy Stevens>]
+ 
+ ``TrigramStrictWordSimilarity``
+ -------------------------------
+@@ -459,7 +459,7 @@ Usage example:
+     ... ).filter(
+     ...     distance__lte=0.7
+     ... ).order_by("distance")
+-    <QuerySet [<Author: Katy Stevens>, <Author: Stephen Keats>]>
++    [<Author: Katy Stevens>, <Author: Stephen Keats>]
+ 
+ ``TrigramWordDistance``
+ -----------------------
+@@ -482,7 +482,7 @@ Usage example:
+     ... ).filter(
+     ...     distance__lte=0.7
+     ... ).order_by("distance")
+-    <QuerySet [<Author: Katy Stevens>]>
++    [<Author: Katy Stevens>]
+ 
+ ``TrigramStrictWordDistance``
+ -----------------------------
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 4be1759af2..5fb6cb33b3 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -2588,11 +2588,6 @@ Example:
+ 
+ If you pass ``in_bulk()`` an empty list, you'll get an empty dictionary.
+ 
+-.. versionchanged:: 6.1
+-
+-    Support for chaining ``in_bulk()`` after :meth:`values` or
+-    :meth:`values_list` was added.
+-
+ ``iterator()``
+ ~~~~~~~~~~~~~~
+ 
+diff --git a/docs/releases/4.2.25.txt b/docs/releases/4.2.25.txt
+deleted file mode 100644
+index 69f238c3c1..0000000000
+--- a/docs/releases/4.2.25.txt
++++ /dev/null
+@@ -1,10 +0,0 @@
+-===========================
+-Django 4.2.25 release notes
+-===========================
+-
+-*October 1, 2025*
+-
+-Django 4.2.25 fixes one security issue with severity "high" and one security
+-issue with severity "low" in 4.2.24.
+-
+-...
+diff --git a/docs/releases/5.1.13.txt b/docs/releases/5.1.13.txt
+deleted file mode 100644
+index a181694be2..0000000000
+--- a/docs/releases/5.1.13.txt
++++ /dev/null
+@@ -1,10 +0,0 @@
+-===========================
+-Django 5.1.13 release notes
+-===========================
+-
+-*October 1, 2025*
+-
+-Django 5.1.13 fixes one security issue with severity "high" and one security
+-issue with severity "low" in 5.1.12.
+-
+-...
+diff --git a/docs/releases/5.2.7.txt b/docs/releases/5.2.7.txt
+index 90d620a408..cab28ad2a4 100644
+--- a/docs/releases/5.2.7.txt
++++ b/docs/releases/5.2.7.txt
+@@ -2,11 +2,10 @@
+ Django 5.2.7 release notes
+ ==========================
+ 
+-*October 1, 2025*
++*Expected October 1, 2025*
+ 
+-Django 5.2.7 fixes one security issue with severity "high", one security issue
+-with severity "low", and several bugs in 5.2.6. Also, the latest string
+-translations from Transifex are incorporated.
++Django 5.2.7 fixes several bugs in 5.2.6. Also, the latest string translations
++from Transifex are incorporated.
+ 
+ Bugfixes
+ ========
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 56e4bf2315..268d7a38c0 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -229,11 +229,6 @@ Email
+   accepts a :class:`~email.message.MIMEPart` object from Python's modern email
+   API.
+ 
+-Internationalization
+-~~~~~~~~~~~~~~~~~~~~
+-
+-* Added support and translations for the Haitian Creole language.
+-
+ Management Commands
+ ~~~~~~~~~~~~~~~~~~~
+ 
+@@ -488,18 +483,24 @@ Features deprecated in 6.0
+ Positional arguments in ``django.core.mail`` APIs
+ -------------------------------------------------
+ 
++.. currentmodule:: django.core.mail
++
+ :mod:`django.core.mail` APIs now require keyword arguments for less commonly
+ used parameters. Using positional arguments for these now emits a deprecation
+-warning and will raise a :exc:`TypeError` when the deprecation period ends:
++warning and will raise a :exc:`TypeError` when the deprecation period ends.
+ 
+ * All *optional* parameters (``fail_silently`` and later) must be passed as
+-  keyword arguments to :func:`.get_connection`, :func:`.mail_admins`,
+-  :func:`.mail_managers`, :func:`.send_mail`, and :func:`.send_mass_mail`.
++  keyword arguments to :func:`get_connection`, :func:`mail_admins`,
++  :func:`mail_managers`, :func:`send_mail`, and :func:`send_mass_mail`.
+ 
+ * All parameters must be passed as keyword arguments when creating an
+-  :class:`.EmailMessage` or :class:`.EmailMultiAlternatives` instance, except
+-  for the first four (``subject``, ``body``, ``from_email``, and ``to``), which
+-  may still be passed either as positional or keyword arguments.
++  :class:`EmailMessage` or :class:`EmailMultiAlternatives` instance, except for
++  the first four (``subject``, ``body``, ``from_email``, and ``to``), which may
++  still be passed either as positional or keyword arguments.
++
++* :mod:`django.core.mail` APIs now require keyword arguments for less commonly
++  used parameters. Using positional arguments for these now emits a deprecation
++  warning and will raise a :exc:`TypeError` when the deprecation period ends:
+ 
+ Miscellaneous
+ -------------
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 56a222f3e3..c89eebebc6 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -53,9 +53,7 @@ Minor features
+ :mod:`django.contrib.gis`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* The :lookup:`isempty` lookup and
+-  :class:`IsEmpty() <django.contrib.gis.db.models.functions.IsEmpty>`
+-  database function are now supported on SpatiaLite.
++* ...
+ 
+ :mod:`django.contrib.messages`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+@@ -175,8 +173,7 @@ Migrations
+ Models
+ ~~~~~~
+ 
+-* :meth:`.QuerySet.in_bulk` now supports chaining after
+-  :meth:`.QuerySet.values` and :meth:`.QuerySet.values_list`.
++* ...
+ 
+ Pagination
+ ~~~~~~~~~~
+@@ -244,15 +241,12 @@ Database backend API
+ This section describes changes that may be needed in third-party database
+ backends.
+ 
+-* The ``DatabaseOperations.adapt_durationfield_value()`` hook is added. If the
+-  database has native support for ``DurationField``, override this method to
+-  simply return the value.
++* ...
+ 
+ Miscellaneous
+ -------------
+ 
+-* :class:`~django.contrib.contenttypes.fields.GenericForeignKey` now uses a
+-  separate descriptor class: the private ``GenericForeignKeyDescriptor``.
++* ...
+ 
+ .. _deprecated-features-6.1:
+ 
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 8a2d5c13a4..1a591035e2 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -53,7 +53,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   5.1.13
+    5.1.12
+    5.1.11
+    5.1.10
+@@ -95,7 +94,6 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
+-   4.2.25
+    4.2.24
+    4.2.23
+    4.2.22
+diff --git a/package.json b/package.json
+index 396ffd8653..aead711287 100644
+--- a/package.json
++++ b/package.json
+@@ -9,9 +9,9 @@
+     "npm": ">=1.3.0"
+   },
+   "devDependencies": {
+-    "eslint": "^9.36.0",
+-    "puppeteer": "^24.22.0",
+-    "globals": "^16.4.0",
++    "eslint": "^9.24.0",
++    "puppeteer": "^24.6.1",
++    "globals": "^16.0.0",
+     "grunt": "^1.6.1",
+     "grunt-cli": "^1.5.0",
+     "grunt-contrib-qunit": "^10.1.1",
+diff --git a/tests/annotations/tests.py b/tests/annotations/tests.py
+index cf1eebf8d7..8091498908 100644
+--- a/tests/annotations/tests.py
++++ b/tests/annotations/tests.py
+@@ -1539,13 +1539,3 @@ class AliasTests(TestCase):
+         )
+         with self.assertRaisesMessage(ValueError, msg):
+             Book.objects.alias(**{crafted_alias: FilteredRelation("authors")})
+-
+-    def test_values_wrong_alias(self):
+-        expected_message = (
+-            "Cannot resolve keyword 'alias_typo' into field. Choices are: %s"
+-        )
+-        alias_fields = ", ".join(
+-            sorted(["my_alias"] + list(get_field_names_from_opts(Book._meta)))
+-        )
+-        with self.assertRaisesMessage(FieldError, expected_message % alias_fields):
+-            Book.objects.alias(my_alias=F("pk")).order_by("alias_typo")
+diff --git a/tests/apps/tests.py b/tests/apps/tests.py
+index ce7e19be1d..0f395b7fc3 100644
+--- a/tests/apps/tests.py
++++ b/tests/apps/tests.py
+@@ -14,7 +14,6 @@ from django.test import (
+     skipUnlessDBFeature,
+ )
+ from django.test.utils import extend_sys_path, isolate_apps
+-from django.utils.functional import cached_property
+ 
+ from .models import SoAlternative, TotallyNormal, new_apps
+ from .one_config_app.apps import OneConfig
+@@ -216,27 +215,6 @@ class AppsTests(SimpleTestCase):
+         self.assertEqual(apps.get_swappable_settings_name.cache_info().currsize, 0)
+         self.assertEqual(apps.get_models.cache_info().currsize, 0)
+ 
+-    @override_settings(INSTALLED_APPS=SOME_INSTALLED_APPS)
+-    def test_cached_properties_cleared_after_cache_clear(self):
+-        opts = apps.get_model("admin", "LogEntry")._meta
+-
+-        cached_properties = [
+-            name
+-            for name, attr in models.options.Options.__dict__.items()
+-            if isinstance(attr, cached_property)
+-        ]
+-
+-        # Access each cached property to populate the cache.
+-        for attr_name in cached_properties:
+-            getattr(opts, attr_name)
+-            self.assertIn(attr_name, opts.__dict__)
+-
+-        apps.clear_cache()
+-
+-        for attr_name in cached_properties:
+-            with self.subTest(property=attr_name):
+-                self.assertNotIn(attr_name, opts.__dict__)
+-
+     @override_settings(INSTALLED_APPS=["apps.apps.RelabeledAppsConfig"])
+     def test_relabeling(self):
+         self.assertEqual(apps.get_app_config("relabeled").name, "apps")
+diff --git a/tests/composite_pk/test_filter.py b/tests/composite_pk/test_filter.py
+index c4b393d6ea..d7ecfbec11 100644
+--- a/tests/composite_pk/test_filter.py
++++ b/tests/composite_pk/test_filter.py
+@@ -460,11 +460,6 @@ class CompositePKFilterTests(TestCase):
+         queryset = User.objects.filter(comments__in=subquery)
+         self.assertSequenceEqual(queryset, (self.user_2,))
+ 
+-    def test_filter_comments_by_users_subquery(self):
+-        subquery = Comment.objects.filter(id=3).values("user")
+-        queryset = Comment.objects.filter(user__in=subquery)
+-        self.assertSequenceEqual(queryset, (self.comment_3,))
+-
+     def test_cannot_cast_pk(self):
+         msg = "Cast expression does not support composite primary keys."
+         with self.assertRaisesMessage(ValueError, msg):
+diff --git a/tests/composite_pk/test_update.py b/tests/composite_pk/test_update.py
+index 4f3068f228..8d786e8afb 100644
+--- a/tests/composite_pk/test_update.py
++++ b/tests/composite_pk/test_update.py
+@@ -172,7 +172,7 @@ class CompositePKUpdateTests(TestCase):
+     def test_cant_update_relation(self):
+         msg = (
+             "Cannot update model field <django.db.models.fields.related.ForeignObject: "
+-            "user> (only concrete fields are permitted)"
++            "user> (only non-relations and foreign keys permitted)"
+         )
+ 
+         with self.assertRaisesMessage(FieldError, msg):
+diff --git a/tests/composite_pk/tests.py b/tests/composite_pk/tests.py
+index 3001847455..c4a8e6ca8c 100644
+--- a/tests/composite_pk/tests.py
++++ b/tests/composite_pk/tests.py
+@@ -167,67 +167,6 @@ class CompositePKTests(TestCase):
+                 comment_dict = Comment.objects.in_bulk(id_list=id_list)
+         self.assertQuerySetEqual(comment_dict, id_list)
+ 
+-    def test_in_bulk_values(self):
+-        result = Comment.objects.values().in_bulk([self.comment.pk])
+-        self.assertEqual(
+-            result,
+-            {
+-                self.comment.pk: {
+-                    "tenant_id": self.comment.tenant_id,
+-                    "id": self.comment.id,
+-                    "user_id": self.comment.user_id,
+-                    "text": self.comment.text,
+-                    "integer": self.comment.integer,
+-                }
+-            },
+-        )
+-
+-    def test_in_bulk_values_field(self):
+-        result = Comment.objects.values("text").in_bulk([self.comment.pk])
+-        self.assertEqual(
+-            result,
+-            {self.comment.pk: {"text": self.comment.text}},
+-        )
+-
+-    def test_in_bulk_values_fields(self):
+-        result = Comment.objects.values("pk", "text").in_bulk([self.comment.pk])
+-        self.assertEqual(
+-            result,
+-            {self.comment.pk: {"pk": self.comment.pk, "text": self.comment.text}},
+-        )
+-
+-    def test_in_bulk_values_list(self):
+-        result = Comment.objects.values_list("text").in_bulk([self.comment.pk])
+-        self.assertEqual(result, {self.comment.pk: (self.comment.text,)})
+-
+-    def test_in_bulk_values_list_multiple_fields(self):
+-        result = Comment.objects.values_list("pk", "text").in_bulk([self.comment.pk])
+-        self.assertEqual(
+-            result, {self.comment.pk: (self.comment.pk, self.comment.text)}
+-        )
+-
+-    def test_in_bulk_values_list_fields_are_pk(self):
+-        result = Comment.objects.values_list("tenant", "id").in_bulk([self.comment.pk])
+-        self.assertEqual(
+-            result, {self.comment.pk: (self.comment.tenant_id, self.comment.id)}
+-        )
+-
+-    def test_in_bulk_values_list_flat(self):
+-        result = Comment.objects.values_list("text", flat=True).in_bulk(
+-            [self.comment.pk]
+-        )
+-        self.assertEqual(result, {self.comment.pk: self.comment.text})
+-
+-    def test_in_bulk_values_list_flat_pk(self):
+-        result = Comment.objects.values_list("pk", flat=True).in_bulk([self.comment.pk])
+-        self.assertEqual(result, {self.comment.pk: self.comment.pk})
+-
+-    def test_in_bulk_values_list_flat_tenant(self):
+-        result = Comment.objects.values_list("tenant", flat=True).in_bulk(
+-            [self.comment.pk]
+-        )
+-        self.assertEqual(result, {self.comment.pk: self.tenant.id})
+-
+     def test_iterator(self):
+         """
+         Test the .iterator() method of composite_pk models.
+diff --git a/tests/contenttypes_tests/test_checks.py b/tests/contenttypes_tests/test_checks.py
+index c33920f6b7..50730c5a1d 100644
+--- a/tests/contenttypes_tests/test_checks.py
++++ b/tests/contenttypes_tests/test_checks.py
+@@ -19,17 +19,15 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object = GenericForeignKey()
+ 
+-        field = TaggedItem._meta.get_field("content_object")
+-
+         expected = [
+             checks.Error(
+                 "The GenericForeignKey content type references the nonexistent "
+                 "field 'TaggedItem.content_type'.",
+-                obj=field,
++                obj=TaggedItem.content_object,
+                 id="contenttypes.E002",
+             )
+         ]
+-        self.assertEqual(field.check(), expected)
++        self.assertEqual(TaggedItem.content_object.check(), expected)
+ 
+     def test_invalid_content_type_field(self):
+         class Model(models.Model):
+@@ -37,10 +35,8 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object = GenericForeignKey("content_type", "object_id")
+ 
+-        field = Model._meta.get_field("content_object")
+-
+         self.assertEqual(
+-            field.check(),
++            Model.content_object.check(),
+             [
+                 checks.Error(
+                     "'Model.content_type' is not a ForeignKey.",
+@@ -48,7 +44,7 @@ class GenericForeignKeyTests(SimpleTestCase):
+                         "GenericForeignKeys must use a ForeignKey to "
+                         "'contenttypes.ContentType' as the 'content_type' field."
+                     ),
+-                    obj=field,
++                    obj=Model.content_object,
+                     id="contenttypes.E003",
+                 )
+             ],
+@@ -62,10 +58,8 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object = GenericForeignKey("content_type", "object_id")
+ 
+-        field = Model._meta.get_field("content_object")
+-
+         self.assertEqual(
+-            field.check(),
++            Model.content_object.check(),
+             [
+                 checks.Error(
+                     "'Model.content_type' is not a ForeignKey to "
+@@ -74,7 +68,7 @@ class GenericForeignKeyTests(SimpleTestCase):
+                         "GenericForeignKeys must use a ForeignKey to "
+                         "'contenttypes.ContentType' as the 'content_type' field."
+                     ),
+-                    obj=field,
++                    obj=Model.content_object,
+                     id="contenttypes.E004",
+                 )
+             ],
+@@ -86,15 +80,13 @@ class GenericForeignKeyTests(SimpleTestCase):
+             # missing object_id field
+             content_object = GenericForeignKey()
+ 
+-        field = TaggedItem._meta.get_field("content_object")
+-
+         self.assertEqual(
+-            field.check(),
++            TaggedItem.content_object.check(),
+             [
+                 checks.Error(
+                     "The GenericForeignKey object ID references the nonexistent "
+                     "field 'object_id'.",
+-                    obj=field,
++                    obj=TaggedItem.content_object,
+                     id="contenttypes.E001",
+                 )
+             ],
+@@ -106,14 +98,12 @@ class GenericForeignKeyTests(SimpleTestCase):
+             object_id = models.PositiveIntegerField()
+             content_object_ = GenericForeignKey("content_type", "object_id")
+ 
+-        field = Model._meta.get_field("content_object_")
+-
+         self.assertEqual(
+-            field.check(),
++            Model.content_object_.check(),
+             [
+                 checks.Error(
+                     "Field names must not end with an underscore.",
+-                    obj=field,
++                    obj=Model.content_object_,
+                     id="fields.E001",
+                 )
+             ],
+diff --git a/tests/contenttypes_tests/test_fields.py b/tests/contenttypes_tests/test_fields.py
+index 76830c3af3..c2b12b58bc 100644
+--- a/tests/contenttypes_tests/test_fields.py
++++ b/tests/contenttypes_tests/test_fields.py
+@@ -15,16 +15,13 @@ class GenericForeignKeyTests(TestCase):
+         class Model(models.Model):
+             field = GenericForeignKey()
+ 
+-        field = Model._meta.get_field("field")
+-
+-        self.assertEqual(str(field), "contenttypes_tests.Model.field")
++        self.assertEqual(str(Model.field), "contenttypes_tests.Model.field")
+ 
+     def test_get_content_type_no_arguments(self):
+-        field = Answer._meta.get_field("question")
+         with self.assertRaisesMessage(
+             Exception, "Impossible arguments to GFK.get_content_type!"
+         ):
+-            field.get_content_type()
++            Answer.question.get_content_type()
+ 
+     def test_get_object_cache_respects_deleted_objects(self):
+         question = Question.objects.create(text="Who?")
+diff --git a/tests/delete/models.py b/tests/delete/models.py
+index 7f123b3396..4b627712bb 100644
+--- a/tests/delete/models.py
++++ b/tests/delete/models.py
+@@ -32,11 +32,6 @@ class RChild(R):
+     pass
+ 
+ 
+-class RProxy(R):
+-    class Meta:
+-        proxy = True
+-
+-
+ class RChildChild(RChild):
+     pass
+ 
+@@ -184,7 +179,7 @@ class RelToBase(models.Model):
+ 
+ 
+ class Origin(models.Model):
+-    r_proxy = models.ForeignKey("RProxy", models.CASCADE, null=True)
++    pass
+ 
+ 
+ class Referrer(models.Model):
+diff --git a/tests/delete/tests.py b/tests/delete/tests.py
+index 59140b5c62..7b9dcdb079 100644
+--- a/tests/delete/tests.py
++++ b/tests/delete/tests.py
+@@ -34,7 +34,6 @@ from .models import (
+     RChild,
+     RChildChild,
+     Referrer,
+-    RProxy,
+     S,
+     T,
+     User,
+@@ -676,14 +675,6 @@ class DeletionTests(TestCase):
+                 )
+                 signal.disconnect(receiver, sender=Referrer)
+ 
+-    def test_keep_parents_does_not_delete_proxy_related(self):
+-        r_child = RChild.objects.create()
+-        r_proxy = RProxy.objects.get(pk=r_child.pk)
+-        Origin.objects.create(r_proxy=r_proxy)
+-        self.assertEqual(Origin.objects.count(), 1)
+-        r_child.delete(keep_parents=True)
+-        self.assertEqual(Origin.objects.count(), 1)
+-
+ 
+ class FastDeleteTests(TestCase):
+     def test_fast_delete_all(self):
+diff --git a/tests/deprecation/tests.py b/tests/deprecation/tests.py
+index 2df9cc6fa2..3d384b38b7 100644
+--- a/tests/deprecation/tests.py
++++ b/tests/deprecation/tests.py
+@@ -13,7 +13,6 @@ from django.utils.deprecation import (
+ class DjangoFilePrefixesTests(SimpleTestCase):
+     def setUp(self):
+         django_file_prefixes.cache_clear()
+-        self.addCleanup(django_file_prefixes.cache_clear)
+ 
+     def test_no_file(self):
+         orig_file = django.__file__
+diff --git a/tests/generic_views/test_base.py b/tests/generic_views/test_base.py
+index 9d6cef8a46..cc5dcf4e39 100644
+--- a/tests/generic_views/test_base.py
++++ b/tests/generic_views/test_base.py
+@@ -587,31 +587,6 @@ class RedirectViewTest(LoggingAssertionMixin, SimpleTestCase):
+                     handler, f"Gone: {escaped}", logging.WARNING, 410, request
+                 )
+ 
+-    def test_redirect_with_querry_string_in_destination(self):
+-        response = RedirectView.as_view(url="/bar/?pork=spam", query_string=True)(
+-            self.rf.get("/foo")
+-        )
+-        self.assertEqual(response.status_code, 302)
+-        self.assertEqual(response.headers["Location"], "/bar/?pork=spam")
+-
+-    def test_redirect_with_query_string_in_destination_and_request(self):
+-        response = RedirectView.as_view(url="/bar/?pork=spam", query_string=True)(
+-            self.rf.get("/foo/?utm_source=social")
+-        )
+-        self.assertEqual(response.status_code, 302)
+-        self.assertEqual(
+-            response.headers["Location"], "/bar/?pork=spam&utm_source=social"
+-        )
+-
+-    def test_redirect_with_same_query_string_param_will_append_not_replace(self):
+-        response = RedirectView.as_view(url="/bar/?pork=spam", query_string=True)(
+-            self.rf.get("/foo/?utm_source=social&pork=ham")
+-        )
+-        self.assertEqual(response.status_code, 302)
+-        self.assertEqual(
+-            response.headers["Location"], "/bar/?pork=spam&utm_source=social&pork=ham"
+-        )
+-
+ 
+ class GetContextDataTest(SimpleTestCase):
+     def test_get_context_data_super(self):
+diff --git a/tests/gis_tests/geoapp/test_functions.py b/tests/gis_tests/geoapp/test_functions.py
+index b1ab4340aa..70c462a78e 100644
+--- a/tests/gis_tests/geoapp/test_functions.py
++++ b/tests/gis_tests/geoapp/test_functions.py
+@@ -431,7 +431,7 @@ class GISFunctionsTests(FuncTestMixin, TestCase):
+                 self.assertIs(c.inter.empty, True)
+ 
+     @skipUnlessDBFeature("supports_empty_geometries", "has_IsEmpty_function")
+-    def test_isempty_geometry_empty(self):
++    def test_isempty(self):
+         empty = City.objects.create(name="Nowhere", point=Point(srid=4326))
+         City.objects.create(name="Somewhere", point=Point(6.825, 47.1, srid=4326))
+         self.assertSequenceEqual(
+@@ -442,18 +442,6 @@ class GISFunctionsTests(FuncTestMixin, TestCase):
+         )
+         self.assertSequenceEqual(City.objects.filter(point__isempty=True), [empty])
+ 
+-    @skipUnlessDBFeature("has_IsEmpty_function")
+-    def test_isempty_geometry_null(self):
+-        nowhere = State.objects.create(name="Nowhere", poly=None)
+-        qs = State.objects.annotate(isempty=functions.IsEmpty("poly"))
+-        self.assertSequenceEqual(qs.filter(isempty=None), [nowhere])
+-        self.assertSequenceEqual(
+-            qs.filter(isempty=False).order_by("name").values_list("name", flat=True),
+-            ["Colorado", "Kansas"],
+-        )
+-        self.assertSequenceEqual(qs.filter(isempty=True), [])
+-        self.assertSequenceEqual(State.objects.filter(poly__isempty=True), [])
+-
+     @skipUnlessDBFeature("has_IsValid_function")
+     def test_isvalid(self):
+         valid_geom = fromstr("POLYGON((0 0, 0 1, 1 1, 1 0, 0 0))")
+diff --git a/tests/i18n/tests.py b/tests/i18n/tests.py
+index aac56f5df4..b4bdf160d6 100644
+--- a/tests/i18n/tests.py
++++ b/tests/i18n/tests.py
+@@ -1158,27 +1158,6 @@ class FormattingTests(SimpleTestCase):
+                 ),
+             )
+ 
+-    def test_uncommon_locale_formats(self):
+-        testcases = {
+-            # French Canadian locale uses 'h' as time format seperator.
+-            ("fr-ca", time_format, (self.t, "TIME_FORMAT")): "10\xa0h\xa015",
+-            (
+-                "fr-ca",
+-                date_format,
+-                (self.dt, "DATETIME_FORMAT"),
+-            ): "31 décembre 2009, 20\xa0h\xa050",
+-            (
+-                "fr-ca",
+-                date_format,
+-                (self.dt, "SHORT_DATETIME_FORMAT"),
+-            ): "2009-12-31 20\xa0h\xa050",
+-        }
+-        for testcase, expected in testcases.items():
+-            locale, format_function, format_args = testcase
+-            with self.subTest(locale=locale, expected=expected):
+-                with translation.override(locale, deactivate=True):
+-                    self.assertEqual(expected, format_function(*format_args))
+-
+     def test_sub_locales(self):
+         """
+         Check if sublocales fall back to the main locale
+diff --git a/tests/lookup/tests.py b/tests/lookup/tests.py
+index f6f73e9fac..e013666fc4 100644
+--- a/tests/lookup/tests.py
++++ b/tests/lookup/tests.py
+@@ -317,246 +317,12 @@ class LookupTests(TestCase):
+         with self.assertRaisesMessage(TypeError, msg):
+             Article.objects.all()[0:5].in_bulk([self.a1.id, self.a2.id])
+ 
+-    def test_in_bulk_values_empty(self):
+-        arts = Article.objects.values().in_bulk([])
+-        self.assertEqual(arts, {})
+-
+-    def test_in_bulk_values_all(self):
+-        Article.objects.exclude(pk__in=[self.a1.pk, self.a2.pk]).delete()
+-        arts = Article.objects.values().in_bulk()
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: {
+-                    "id": self.a1.pk,
+-                    "author_id": self.au1.pk,
+-                    "headline": "Article 1",
+-                    "pub_date": self.a1.pub_date,
+-                    "slug": "a1",
+-                },
+-                self.a2.pk: {
+-                    "id": self.a2.pk,
+-                    "author_id": self.au1.pk,
+-                    "headline": "Article 2",
+-                    "pub_date": self.a2.pub_date,
+-                    "slug": "a2",
+-                },
+-            },
+-        )
+-
+-    def test_in_bulk_values_pks(self):
+-        arts = Article.objects.values().in_bulk([self.a1.pk])
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: {
+-                    "id": self.a1.pk,
+-                    "author_id": self.au1.pk,
+-                    "headline": "Article 1",
+-                    "pub_date": self.a1.pub_date,
+-                    "slug": "a1",
+-                }
+-            },
+-        )
+-
+-    def test_in_bulk_values_fields(self):
+-        arts = Article.objects.values("headline").in_bulk([self.a1.pk])
+-        self.assertEqual(
+-            arts,
+-            {self.a1.pk: {"headline": "Article 1"}},
+-        )
+-
+-    def test_in_bulk_values_fields_including_pk(self):
+-        arts = Article.objects.values("pk", "headline").in_bulk([self.a1.pk])
+-        self.assertEqual(
+-            arts,
+-            {self.a1.pk: {"pk": self.a1.pk, "headline": "Article 1"}},
+-        )
+-
+-    def test_in_bulk_values_fields_pk(self):
+-        arts = Article.objects.values("pk").in_bulk([self.a1.pk])
+-        self.assertEqual(
+-            arts,
+-            {self.a1.pk: {"pk": self.a1.pk}},
+-        )
+-
+-    def test_in_bulk_values_fields_id(self):
+-        arts = Article.objects.values("id").in_bulk([self.a1.pk])
+-        self.assertEqual(
+-            arts,
+-            {self.a1.pk: {"id": self.a1.pk}},
+-        )
+-
+-    def test_in_bulk_values_alternative_field_name(self):
+-        arts = Article.objects.values("headline").in_bulk(
+-            [self.a1.slug], field_name="slug"
+-        )
+-        self.assertEqual(
+-            arts,
+-            {self.a1.slug: {"headline": "Article 1"}},
+-        )
+-
+-    def test_in_bulk_values_list_empty(self):
+-        arts = Article.objects.values_list().in_bulk([])
+-        self.assertEqual(arts, {})
+-
+-    def test_in_bulk_values_list_all(self):
+-        Article.objects.exclude(pk__in=[self.a1.pk, self.a2.pk]).delete()
+-        arts = Article.objects.values_list().in_bulk()
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: (
+-                    self.a1.pk,
+-                    "Article 1",
+-                    self.a1.pub_date,
+-                    self.au1.pk,
+-                    "a1",
+-                ),
+-                self.a2.pk: (
+-                    self.a2.pk,
+-                    "Article 2",
+-                    self.a2.pub_date,
+-                    self.au1.pk,
+-                    "a2",
+-                ),
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_fields(self):
+-        arts = Article.objects.values_list("headline").in_bulk([self.a1.pk, self.a2.pk])
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: ("Article 1",),
+-                self.a2.pk: ("Article 2",),
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_fields_including_pk(self):
+-        arts = Article.objects.values_list("pk", "headline").in_bulk(
+-            [self.a1.pk, self.a2.pk]
+-        )
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: (self.a1.pk, "Article 1"),
+-                self.a2.pk: (self.a2.pk, "Article 2"),
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_fields_pk(self):
+-        arts = Article.objects.values_list("pk").in_bulk([self.a1.pk, self.a2.pk])
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: (self.a1.pk,),
+-                self.a2.pk: (self.a2.pk,),
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_fields_id(self):
+-        arts = Article.objects.values_list("id").in_bulk([self.a1.pk, self.a2.pk])
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: (self.a1.pk,),
+-                self.a2.pk: (self.a2.pk,),
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_named(self):
+-        arts = Article.objects.values_list(named=True).in_bulk([self.a1.pk, self.a2.pk])
+-        self.assertIsInstance(arts, dict)
+-        self.assertEqual(len(arts), 2)
+-        arts1 = arts[self.a1.pk]
+-        self.assertEqual(
+-            arts1._fields, ("pk", "id", "headline", "pub_date", "author_id", "slug")
+-        )
+-        self.assertEqual(arts1.pk, self.a1.pk)
+-        self.assertEqual(arts1.headline, "Article 1")
+-        self.assertEqual(arts1.pub_date, self.a1.pub_date)
+-        self.assertEqual(arts1.author_id, self.au1.pk)
+-        self.assertEqual(arts1.slug, "a1")
+-
+-    def test_in_bulk_values_list_named_fields(self):
+-        arts = Article.objects.values_list("pk", "headline", named=True).in_bulk(
+-            [self.a1.pk, self.a2.pk]
+-        )
+-        self.assertIsInstance(arts, dict)
+-        self.assertEqual(len(arts), 2)
+-        arts1 = arts[self.a1.pk]
+-        self.assertEqual(arts1._fields, ("pk", "headline"))
+-        self.assertEqual(arts1.pk, self.a1.pk)
+-        self.assertEqual(arts1.headline, "Article 1")
+-
+-    def test_in_bulk_values_list_named_fields_alternative_field(self):
+-        arts = Article.objects.values_list("headline", named=True).in_bulk(
+-            [self.a1.slug, self.a2.slug], field_name="slug"
+-        )
+-        self.assertEqual(len(arts), 2)
+-        arts1 = arts[self.a1.slug]
+-        self.assertEqual(arts1._fields, ("slug", "headline"))
+-        self.assertEqual(arts1.slug, "a1")
+-        self.assertEqual(arts1.headline, "Article 1")
+-
+-    def test_in_bulk_values_list_flat_empty(self):
+-        arts = Article.objects.values_list(flat=True).in_bulk([])
+-        self.assertEqual(arts, {})
+-
+-    def test_in_bulk_values_list_flat_all(self):
+-        Article.objects.exclude(pk__in=[self.a1.pk, self.a2.pk]).delete()
+-        arts = Article.objects.values_list(flat=True).in_bulk()
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: self.a1.pk,
+-                self.a2.pk: self.a2.pk,
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_flat_pks(self):
+-        arts = Article.objects.values_list(flat=True).in_bulk([self.a1.pk, self.a2.pk])
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: self.a1.pk,
+-                self.a2.pk: self.a2.pk,
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_flat_field(self):
+-        arts = Article.objects.values_list("headline", flat=True).in_bulk(
+-            [self.a1.pk, self.a2.pk]
+-        )
+-        self.assertEqual(
+-            arts,
+-            {self.a1.pk: "Article 1", self.a2.pk: "Article 2"},
+-        )
+-
+-    def test_in_bulk_values_list_flat_field_pk(self):
+-        arts = Article.objects.values_list("pk", flat=True).in_bulk(
+-            [self.a1.pk, self.a2.pk]
+-        )
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: self.a1.pk,
+-                self.a2.pk: self.a2.pk,
+-            },
+-        )
+-
+-    def test_in_bulk_values_list_flat_field_id(self):
+-        arts = Article.objects.values_list("id", flat=True).in_bulk(
+-            [self.a1.pk, self.a2.pk]
+-        )
+-        self.assertEqual(
+-            arts,
+-            {
+-                self.a1.pk: self.a1.pk,
+-                self.a2.pk: self.a2.pk,
+-            },
+-        )
++    def test_in_bulk_not_model_iterable(self):
++        msg = "in_bulk() cannot be used with values() or values_list()."
++        with self.assertRaisesMessage(TypeError, msg):
++            Author.objects.values().in_bulk()
++        with self.assertRaisesMessage(TypeError, msg):
++            Author.objects.values_list().in_bulk()
+ 
+     def test_values(self):
+         # values() returns a list of dictionaries instead of object instances,
+diff --git a/tests/model_fields/test_field_flags.py b/tests/model_fields/test_field_flags.py
+index 778a43eb63..33f3334567 100644
+--- a/tests/model_fields/test_field_flags.py
++++ b/tests/model_fields/test_field_flags.py
+@@ -6,7 +6,6 @@ from .models import AllFieldsModel
+ 
+ NON_CONCRETE_FIELDS = (
+     models.ForeignObject,
+-    models.ManyToManyField,
+     GenericForeignKey,
+     GenericRelation,
+ )
+@@ -210,7 +209,7 @@ class FieldFlagsTests(test.SimpleTestCase):
+     def test_model_and_reverse_model_should_equal_on_relations(self):
+         for field in AllFieldsModel._meta.get_fields():
+             is_concrete_forward_field = field.concrete and field.related_model
+-            if is_concrete_forward_field or field.many_to_many:
++            if is_concrete_forward_field:
+                 reverse_field = field.remote_field
+                 self.assertEqual(field.model, reverse_field.related_model)
+                 self.assertEqual(field.related_model, reverse_field.model)
+diff --git a/tests/model_fields/test_jsonfield.py b/tests/model_fields/test_jsonfield.py
+index b16499d198..16ab8887a9 100644
+--- a/tests/model_fields/test_jsonfield.py
++++ b/tests/model_fields/test_jsonfield.py
+@@ -1160,12 +1160,6 @@ class TestQuerying(TestCase):
+                     True,
+                 )
+ 
+-    def test_cast_with_key_text_transform(self):
+-        obj = NullableJSONModel.objects.annotate(
+-            json_data=Cast(Value({"foo": "bar"}, JSONField()), JSONField())
+-        ).get(pk=self.objs[0].pk, json_data__foo__icontains="bar")
+-        self.assertEqual(obj, self.objs[0])
+-
+     @skipUnlessDBFeature("supports_json_field_contains")
+     def test_contains_contained_by_with_key_transform(self):
+         tests = [
+diff --git a/tests/requirements/py3.txt b/tests/requirements/py3.txt
+index 1a16cc0440..7ecc3ad044 100644
+--- a/tests/requirements/py3.txt
++++ b/tests/requirements/py3.txt
+@@ -2,7 +2,7 @@ aiosmtpd >= 1.4.5
+ asgiref >= 3.9.1
+ argon2-cffi >= 23.1.0
+ bcrypt >= 4.1.1
+-black >= 25.9.0
++black >= 25.1.0
+ docutils >= 0.19
+ geoip2 >= 4.8.0
+ jinja2 >= 2.11.0
+diff --git a/tests/update/tests.py b/tests/update/tests.py
+index eb5d80219c..af5939a2ef 100644
+--- a/tests/update/tests.py
++++ b/tests/update/tests.py
+@@ -157,32 +157,43 @@ class AdvancedTests(TestCase):
+         self.assertEqual(bar_qs[0].foo_id, b_foo.target)
+ 
+     def test_update_m2m_field(self):
+-        rel = "<django.db.models.fields.related.ManyToManyField: m2m_foo>"
+-        msg = f"Cannot update model field {rel} (only concrete fields are permitted)."
++        msg = (
++            "Cannot update model field "
++            "<django.db.models.fields.related.ManyToManyField: m2m_foo> "
++            "(only non-relations and foreign keys permitted)."
++        )
+         with self.assertRaisesMessage(FieldError, msg):
+             Bar.objects.update(m2m_foo="whatever")
+ 
+     def test_update_reverse_m2m_descriptor(self):
+-        rel = "<ManyToManyRel: update.bar>"
+-        msg = f"Cannot update model field {rel} (only concrete fields are permitted)."
++        msg = (
++            "Cannot update model field <ManyToManyRel: update.bar> "
++            "(only non-relations and foreign keys permitted)."
++        )
+         with self.assertRaisesMessage(FieldError, msg):
+             Foo.objects.update(m2m_foo="whatever")
+ 
+     def test_update_reverse_fk_descriptor(self):
+-        rel = "<ManyToOneRel: update.bar>"
+-        msg = f"Cannot update model field {rel} (only concrete fields are permitted)."
++        msg = (
++            "Cannot update model field <ManyToOneRel: update.bar> "
++            "(only non-relations and foreign keys permitted)."
++        )
+         with self.assertRaisesMessage(FieldError, msg):
+             Foo.objects.update(bar="whatever")
+ 
+     def test_update_reverse_o2o_descriptor(self):
+-        rel = "<OneToOneRel: update.bar>"
+-        msg = f"Cannot update model field {rel} (only concrete fields are permitted)."
++        msg = (
++            "Cannot update model field <OneToOneRel: update.bar> "
++            "(only non-relations and foreign keys permitted)."
++        )
+         with self.assertRaisesMessage(FieldError, msg):
+             Foo.objects.update(o2o_bar="whatever")
+ 
+     def test_update_reverse_mti_parent_link_descriptor(self):
+-        rel = "<OneToOneRel: update.uniquenumberchild>"
+-        msg = f"Cannot update model field {rel} (only concrete fields are permitted)."
++        msg = (
++            "Cannot update model field <OneToOneRel: update.uniquenumberchild> "
++            "(only non-relations and foreign keys permitted)."
++        )
+         with self.assertRaisesMessage(FieldError, msg):
+             UniqueNumber.objects.update(uniquenumberchild="whatever")
+ 
+diff --git a/tests/utils_tests/test_autoreload.py b/tests/utils_tests/test_autoreload.py
+index c9e6443c6f..83f3e3898f 100644
+--- a/tests/utils_tests/test_autoreload.py
++++ b/tests/utils_tests/test_autoreload.py
+@@ -535,53 +535,6 @@ class RestartWithReloaderTests(SimpleTestCase):
+                 [self.executable, "-Wall", "-m", "django"] + argv[1:],
+             )
+ 
+-    def test_propagates_unbuffered_from_parent(self):
+-        for args in ("-u", "-Iuv"):
+-            with self.subTest(args=args):
+-                with mock.patch.dict(os.environ, {}, clear=True):
+-                    with tempfile.TemporaryDirectory() as d:
+-                        script = Path(d) / "manage.py"
+-                        script.touch()
+-                        mock_call = self.patch_autoreload([str(script), "runserver"])
+-                        with (
+-                            mock.patch("__main__.__spec__", None),
+-                            mock.patch.object(
+-                                autoreload.sys,
+-                                "orig_argv",
+-                                [self.executable, args, str(script), "runserver"],
+-                            ),
+-                        ):
+-                            autoreload.restart_with_reloader()
+-                    env = mock_call.call_args.kwargs["env"]
+-                    self.assertEqual(env.get("PYTHONUNBUFFERED"), "1")
+-
+-    def test_does_not_propagate_unbuffered_from_parent(self):
+-        for args in (
+-            "-Xdev",
+-            "-Xfaulthandler",
+-            "--user",
+-            "-Wall",
+-            "-Wdefault",
+-            "-Wignore::UserWarning",
+-        ):
+-            with self.subTest(args=args):
+-                with mock.patch.dict(os.environ, {}, clear=True):
+-                    with tempfile.TemporaryDirectory() as d:
+-                        script = Path(d) / "manage.py"
+-                        script.touch()
+-                        mock_call = self.patch_autoreload([str(script), "runserver"])
+-                        with (
+-                            mock.patch("__main__.__spec__", None),
+-                            mock.patch.object(
+-                                autoreload.sys,
+-                                "orig_argv",
+-                                [self.executable, args, str(script), "runserver"],
+-                            ),
+-                        ):
+-                            autoreload.restart_with_reloader()
+-                    env = mock_call.call_args.kwargs["env"]
+-                    self.assertIsNone(env.get("PYTHONUNBUFFERED"))
+-
+ 
+ class ReloaderTests(SimpleTestCase):
+     RELOADER_CLS = None
+diff --git a/tests/view_tests/tests/test_debug.py b/tests/view_tests/tests/test_debug.py
+index 8e36ab7eb1..439faff84e 100644
+--- a/tests/view_tests/tests/test_debug.py
++++ b/tests/view_tests/tests/test_debug.py
+@@ -423,6 +423,16 @@ class DebugViewTests(SimpleTestCase):
+             response, "<h1>The install worked successfully! Congratulations!</h1>"
+         )
+ 
++    @override_settings(ROOT_URLCONF="view_tests.default_urls")
++    def test_default_urlconf_technical_404(self):
++        response = self.client.get("/favicon.ico")
++        self.assertContains(
++            response,
++            "<code>\nadmin/\n[namespace='admin']\n</code>",
++            status_code=404,
++            html=True,
++        )
++
+     @override_settings(ROOT_URLCONF="view_tests.regression_21530_urls")
+     def test_regression_21530(self):
+         """

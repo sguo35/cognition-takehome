@@ -1,0 +1,104 @@
+diff --git a/django/db/models/deletion.py b/django/db/models/deletion.py
+index b1939f8b35..8d3fa5c92c 100644
+--- a/django/db/models/deletion.py
++++ b/django/db/models/deletion.py
+@@ -309,7 +309,10 @@ class Collector:
+         protected_objects = defaultdict(list)
+         for related in get_candidate_relations_to_delete(model._meta):
+             # Preserve parent reverse relationships if keep_parents=True.
+-            if keep_parents and related.model in model._meta.all_parents:
++            if (
++                keep_parents
++                and related.model._meta.concrete_model in model._meta.all_parents
++            ):
+                 continue
+             field = related.field
+             on_delete = field.remote_field.on_delete
+diff --git a/docs/ref/models/expressions.txt b/docs/ref/models/expressions.txt
+index 77e8b165da..6148f65363 100644
+--- a/docs/ref/models/expressions.txt
++++ b/docs/ref/models/expressions.txt
+@@ -1220,6 +1220,7 @@ values. It will return the first column or value that isn't ``NULL``.
+ We'll start by defining the template to be used for SQL generation and
+ an ``__init__()`` method to set some attributes::
+ 
++  import copy
+   from django.db.models import Expression
+ 
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index df33e06b07..c47faec9d5 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -397,6 +397,9 @@ Database backend API
+ This section describes changes that may be needed in third-party database
+ backends.
+ 
++* ``BaseDatabaseCreation.create_test_db(serialize)`` is deprecated. Use
++  ``serialize_db_to_string()`` instead.
++
+ * :class:`~django.db.backends.base.schema.BaseDatabaseSchemaEditor` and
+   PostgreSQL backends no longer use ``CASCADE`` when dropping a column.
+ 
+@@ -580,6 +583,9 @@ Miscellaneous
+ * The undocumented ``django.core.mail.forbid_multi_line_headers()`` and
+   ``django.core.mail.message.sanitize_address()`` functions are deprecated.
+ 
++* The ``django.utils.crypto.constant_time_compare()`` function is deprecated
++  because it is merely an alias of :func:`hmac.compare_digest`.
++
+ Features removed in 6.0
+ =======================
+ 
+diff --git a/tests/delete/models.py b/tests/delete/models.py
+index 4b627712bb..7f123b3396 100644
+--- a/tests/delete/models.py
++++ b/tests/delete/models.py
+@@ -32,6 +32,11 @@ class RChild(R):
+     pass
+ 
+ 
++class RProxy(R):
++    class Meta:
++        proxy = True
++
++
+ class RChildChild(RChild):
+     pass
+ 
+@@ -179,7 +184,7 @@ class RelToBase(models.Model):
+ 
+ 
+ class Origin(models.Model):
+-    pass
++    r_proxy = models.ForeignKey("RProxy", models.CASCADE, null=True)
+ 
+ 
+ class Referrer(models.Model):
+diff --git a/tests/delete/tests.py b/tests/delete/tests.py
+index 7b9dcdb079..59140b5c62 100644
+--- a/tests/delete/tests.py
++++ b/tests/delete/tests.py
+@@ -34,6 +34,7 @@ from .models import (
+     RChild,
+     RChildChild,
+     Referrer,
++    RProxy,
+     S,
+     T,
+     User,
+@@ -675,6 +676,14 @@ class DeletionTests(TestCase):
+                 )
+                 signal.disconnect(receiver, sender=Referrer)
+ 
++    def test_keep_parents_does_not_delete_proxy_related(self):
++        r_child = RChild.objects.create()
++        r_proxy = RProxy.objects.get(pk=r_child.pk)
++        Origin.objects.create(r_proxy=r_proxy)
++        self.assertEqual(Origin.objects.count(), 1)
++        r_child.delete(keep_parents=True)
++        self.assertEqual(Origin.objects.count(), 1)
++
+ 
+ class FastDeleteTests(TestCase):
+     def test_fast_delete_all(self):

@@ -1,0 +1,134 @@
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index b380fcbb55..27d5657078 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -316,13 +316,11 @@ class Field(RegisterLookupMixin):
+         if not self.choices:
+             return []
+ 
+-        if not isinstance(self.choices, Iterable) or isinstance(
+-            self.choices, (str, set, frozenset)
+-        ):
++        if not isinstance(self.choices, Iterable) or isinstance(self.choices, str):
+             return [
+                 checks.Error(
+-                    "'choices' must be a mapping (e.g. a dictionary) or an "
+-                    "ordered iterable (e.g. a list or tuple, but not a set).",
++                    "'choices' must be a mapping (e.g. a dictionary) or an iterable "
++                    "(e.g. a list or tuple).",
+                     obj=self,
+                     id="fields.E004",
+                 )
+diff --git a/django/utils/html.py b/django/utils/html.py
+index 059767d394..68260af337 100644
+--- a/django/utils/html.py
++++ b/django/utils/html.py
+@@ -7,6 +7,7 @@ import warnings
+ from collections import deque
+ from collections.abc import Mapping
+ from html.parser import HTMLParser
++from itertools import chain
+ from urllib.parse import parse_qsl, quote, unquote, urlencode, urlsplit, urlunsplit
+ 
+ from django.conf import settings
+@@ -76,8 +77,11 @@ _js_escapes = {
+     ord("\u2029"): "\\u2029",
+ }
+ 
+-# Escape every ASCII character with a value less than 32.
+-_js_escapes.update((ord("%c" % z), "\\u%04X" % z) for z in range(32))
++# Escape every ASCII character with a value less than 32 (C0), 127(C0),
++# or 128-159(C1).
++_js_escapes.update(
++    (ord("%c" % z), "\\u%04X" % z) for z in chain(range(32), range(0x7F, 0xA0))
++)
+ 
+ 
+ @keep_lazy(SafeString)
+diff --git a/docs/ref/checks.txt b/docs/ref/checks.txt
+index 966bca23b2..1a79023b89 100644
+--- a/docs/ref/checks.txt
++++ b/docs/ref/checks.txt
+@@ -167,7 +167,7 @@ Model fields
+ * **fields.E003**: ``pk`` is a reserved word that cannot be used as a field
+   name.
+ * **fields.E004**: ``choices`` must be a mapping (e.g. a dictionary) or an
+-  ordered iterable (e.g. a list or tuple, but not a set).
++  iterable (e.g. a list or tuple).
+ * **fields.E005**: ``choices`` must be a mapping of actual values to human
+   readable names or an iterable containing ``(actual value, human readable
+   name)`` tuples.
+diff --git a/tests/invalid_models_tests/test_ordinary_fields.py b/tests/invalid_models_tests/test_ordinary_fields.py
+index 04c18d7ddd..2c2653a538 100644
+--- a/tests/invalid_models_tests/test_ordinary_fields.py
++++ b/tests/invalid_models_tests/test_ordinary_fields.py
+@@ -199,8 +199,8 @@ class CharFieldTests(TestCase):
+             field.check(),
+             [
+                 Error(
+-                    "'choices' must be a mapping (e.g. a dictionary) or an "
+-                    "ordered iterable (e.g. a list or tuple, but not a set).",
++                    "'choices' must be a mapping (e.g. a dictionary) or an iterable "
++                    "(e.g. a list or tuple).",
+                     obj=field,
+                     id="fields.E004",
+                 ),
+@@ -906,42 +906,8 @@ class IntegerFieldTests(SimpleTestCase):
+             field.check(),
+             [
+                 Error(
+-                    "'choices' must be a mapping (e.g. a dictionary) or an "
+-                    "ordered iterable (e.g. a list or tuple, but not a set).",
+-                    obj=field,
+-                    id="fields.E004",
+-                ),
+-            ],
+-        )
+-
+-    def test_unordered_choices_set(self):
+-        class Model(models.Model):
+-            field = models.IntegerField(choices={1, 2, 3})
+-
+-        field = Model._meta.get_field("field")
+-        self.assertEqual(
+-            field.check(),
+-            [
+-                Error(
+-                    "'choices' must be a mapping (e.g. a dictionary) or an "
+-                    "ordered iterable (e.g. a list or tuple, but not a set).",
+-                    obj=field,
+-                    id="fields.E004",
+-                ),
+-            ],
+-        )
+-
+-    def test_unordered_choices_frozenset(self):
+-        class Model(models.Model):
+-            field = models.IntegerField(choices=frozenset({1, 2, 3}))
+-
+-        field = Model._meta.get_field("field")
+-        self.assertEqual(
+-            field.check(),
+-            [
+-                Error(
+-                    "'choices' must be a mapping (e.g. a dictionary) or an "
+-                    "ordered iterable (e.g. a list or tuple, but not a set).",
++                    "'choices' must be a mapping (e.g. a dictionary) or an iterable "
++                    "(e.g. a list or tuple).",
+                     obj=field,
+                     id="fields.E004",
+                 ),
+diff --git a/tests/utils_tests/test_html.py b/tests/utils_tests/test_html.py
+index b388d3ce52..7412c2624c 100644
+--- a/tests/utils_tests/test_html.py
++++ b/tests/utils_tests/test_html.py
+@@ -244,6 +244,9 @@ class TestUtilsHtml(SimpleTestCase):
+                 "paragraph separator:\\u2029and line separator:\\u2028",
+             ),
+             ("`", "\\u0060"),
++            ("\u007f", "\\u007F"),
++            ("\u0080", "\\u0080"),
++            ("\u009f", "\\u009F"),
+         )
+         for value, output in items:
+             with self.subTest(value=value, output=output):

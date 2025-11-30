@@ -1,0 +1,435 @@
+diff --git a/django/core/handlers/exception.py b/django/core/handlers/exception.py
+index a63291f3b9..1243734705 100644
+--- a/django/core/handlers/exception.py
++++ b/django/core/handlers/exception.py
+@@ -116,16 +116,6 @@ def response_for_exception(request, exc):
+             # exception would be raised.
+             request._mark_post_parse_error()
+ 
+-        # The request logger receives events for any problematic request
+-        # The security logger receives events for all SuspiciousOperations
+-        security_logger = logging.getLogger(
+-            "django.security.%s" % exc.__class__.__name__
+-        )
+-        security_logger.error(
+-            str(exc),
+-            exc_info=exc,
+-            extra={"status_code": 400, "request": request},
+-        )
+         if settings.DEBUG:
+             response = debug.technical_500_response(
+                 request, *sys.exc_info(), status_code=400
+@@ -134,6 +124,17 @@ def response_for_exception(request, exc):
+             response = get_exception_response(
+                 request, get_resolver(get_urlconf()), 400, exc
+             )
++        # The logger is set to django.security, which specifically captures
++        # SuspiciousOperation events, unlike the default django.request logger.
++        security_logger = logging.getLogger(f"django.security.{exc.__class__.__name__}")
++        log_response(
++            str(exc),
++            exception=exc,
++            request=request,
++            response=response,
++            level="error",
++            logger=security_logger,
++        )
+ 
+     else:
+         signals.got_request_exception.send(sender=None, request=request)
+diff --git a/django/views/generic/base.py b/django/views/generic/base.py
+index 8f8f9397e8..8412288be1 100644
+--- a/django/views/generic/base.py
++++ b/django/views/generic/base.py
+@@ -14,6 +14,7 @@ from django.template.response import TemplateResponse
+ from django.urls import reverse
+ from django.utils.decorators import classonlymethod
+ from django.utils.functional import classproperty
++from django.utils.log import log_response
+ 
+ logger = logging.getLogger("django.request")
+ 
+@@ -143,13 +144,14 @@ class View:
+         return handler(request, *args, **kwargs)
+ 
+     def http_method_not_allowed(self, request, *args, **kwargs):
+-        logger.warning(
++        response = HttpResponseNotAllowed(self._allowed_methods())
++        log_response(
+             "Method Not Allowed (%s): %s",
+             request.method,
+             request.path,
+-            extra={"status_code": 405, "request": request},
++            response=response,
++            request=request,
+         )
+-        response = HttpResponseNotAllowed(self._allowed_methods())
+ 
+         if self.view_is_async:
+ 
+@@ -261,10 +263,9 @@ class RedirectView(View):
+             else:
+                 return HttpResponseRedirect(url)
+         else:
+-            logger.warning(
+-                "Gone: %s", request.path, extra={"status_code": 410, "request": request}
+-            )
+-            return HttpResponseGone()
++            response = HttpResponseGone()
++            log_response("Gone: %s", request.path, response=response, request=request)
++            return response
+ 
+     def head(self, request, *args, **kwargs):
+         return self.get(request, *args, **kwargs)
+diff --git a/docs/releases/4.2.23.txt b/docs/releases/4.2.23.txt
+new file mode 100644
+index 0000000000..e4232f9bea
+--- /dev/null
++++ b/docs/releases/4.2.23.txt
+@@ -0,0 +1,14 @@
++===========================
++Django 4.2.23 release notes
++===========================
++
++*June 10, 2025*
++
++Django 4.2.23 fixes a potential log injection issue in 4.2.22.
++
++Bugfixes
++========
++
++* Fixed a log injection possibility by migrating remaining response logging
++  to ``django.utils.log.log_response()``, which safely escapes arguments such
++  as the request path to prevent unsafe log output (:cve:`2025-48432`).
+diff --git a/docs/releases/5.1.11.txt b/docs/releases/5.1.11.txt
+new file mode 100644
+index 0000000000..de44dc0e67
+--- /dev/null
++++ b/docs/releases/5.1.11.txt
+@@ -0,0 +1,14 @@
++===========================
++Django 5.1.11 release notes
++===========================
++
++*June 10, 2025*
++
++Django 5.1.11 fixes a potential log injection issue in 5.1.10.
++
++Bugfixes
++========
++
++* Fixed a log injection possibility by migrating remaining response logging
++  to ``django.utils.log.log_response()``, which safely escapes arguments such
++  as the request path to prevent unsafe log output (:cve:`2025-48432`).
+diff --git a/docs/releases/5.2.3.txt b/docs/releases/5.2.3.txt
+index d8455d1fe9..0a0de9fa87 100644
+--- a/docs/releases/5.2.3.txt
++++ b/docs/releases/5.2.3.txt
+@@ -2,11 +2,13 @@
+ Django 5.2.3 release notes
+ ==========================
+ 
+-*Expected July 2, 2025*
++*June 10, 2025*
+ 
+ Django 5.2.3 fixes several bugs in 5.2.2.
+ 
+ Bugfixes
+ ========
+ 
+-* ...
++* Fixed a log injection possibility by migrating remaining response logging
++  to ``django.utils.log.log_response()``, which safely escapes arguments such
++  as the request path to prevent unsafe log output (:cve:`2025-48432`).
+diff --git a/docs/releases/index.txt b/docs/releases/index.txt
+index 8e6c94161f..6cbf2306bb 100644
+--- a/docs/releases/index.txt
++++ b/docs/releases/index.txt
+@@ -42,6 +42,7 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
++   5.1.11
+    5.1.10
+    5.1.9
+    5.1.8
+@@ -81,6 +82,7 @@ versions of the documentation contain the release notes for any later releases.
+ .. toctree::
+    :maxdepth: 1
+ 
++   4.2.23
+    4.2.22
+    4.2.21
+    4.2.20
+diff --git a/tests/generic_views/test_base.py b/tests/generic_views/test_base.py
+index 5f3941196b..acd938935a 100644
+--- a/tests/generic_views/test_base.py
++++ b/tests/generic_views/test_base.py
+@@ -1,5 +1,8 @@
++import logging
+ import time
+ 
++from logging_tests.tests import LoggingAssertionMixin
++
+ from django.core.exceptions import ImproperlyConfigured
+ from django.http import HttpResponse
+ from django.test import RequestFactory, SimpleTestCase, override_settings
+@@ -63,7 +66,7 @@ class InstanceView(View):
+         return self
+ 
+ 
+-class ViewTest(SimpleTestCase):
++class ViewTest(LoggingAssertionMixin, SimpleTestCase):
+     rf = RequestFactory()
+ 
+     def _assert_simple(self, response):
+@@ -297,6 +300,25 @@ class ViewTest(SimpleTestCase):
+         response = view.dispatch(self.rf.head("/"))
+         self.assertEqual(response.status_code, 405)
+ 
++    def test_method_not_allowed_response_logged(self):
++        for path, escaped in [
++            ("/foo/", "/foo/"),
++            (r"/%1B[1;31mNOW IN RED!!!1B[0m/", r"/\x1b[1;31mNOW IN RED!!!1B[0m/"),
++        ]:
++            with self.subTest(path=path):
++                request = self.rf.get(path, REQUEST_METHOD="BOGUS")
++                with self.assertLogs("django.request", "WARNING") as handler:
++                    response = SimpleView.as_view()(request)
++
++                self.assertLogRecord(
++                    handler,
++                    f"Method Not Allowed (BOGUS): {escaped}",
++                    logging.WARNING,
++                    405,
++                    request,
++                )
++                self.assertEqual(response.status_code, 405)
++
+ 
+ @override_settings(ROOT_URLCONF="generic_views.urls")
+ class TemplateViewTest(SimpleTestCase):
+@@ -425,7 +447,7 @@ class TemplateViewTest(SimpleTestCase):
+ 
+ 
+ @override_settings(ROOT_URLCONF="generic_views.urls")
+-class RedirectViewTest(SimpleTestCase):
++class RedirectViewTest(LoggingAssertionMixin, SimpleTestCase):
+     rf = RequestFactory()
+ 
+     def test_no_url(self):
+@@ -549,6 +571,20 @@ class RedirectViewTest(SimpleTestCase):
+         response = view.dispatch(self.rf.head("/foo/"))
+         self.assertEqual(response.status_code, 410)
+ 
++    def test_gone_response_logged(self):
++        for path, escaped in [
++            ("/foo/", "/foo/"),
++            (r"/%1B[1;31mNOW IN RED!!!1B[0m/", r"/\x1b[1;31mNOW IN RED!!!1B[0m/"),
++        ]:
++            with self.subTest(path=path):
++                request = self.rf.get(path)
++                with self.assertLogs("django.request", "WARNING") as handler:
++                    RedirectView().dispatch(request)
++
++                self.assertLogRecord(
++                    handler, f"Gone: {escaped}", logging.WARNING, 410, request
++                )
++
+ 
+ class GetContextDataTest(SimpleTestCase):
+     def test_get_context_data_super(self):
+diff --git a/tests/logging_tests/tests.py b/tests/logging_tests/tests.py
+index 3e6e09b03d..a4de7424f8 100644
+--- a/tests/logging_tests/tests.py
++++ b/tests/logging_tests/tests.py
+@@ -98,23 +98,28 @@ class LoggingAssertionMixin:
+     def assertLogRecord(
+         self,
+         logger_cm,
+-        level,
+         msg,
++        levelno,
+         status_code,
++        request=None,
+         exc_class=None,
+     ):
+         self.assertEqual(
+             records_len := len(logger_cm.records),
+             1,
+-            f"Wrong number of calls for {logger_cm=} in {level=} (expected 1, got "
++            f"Wrong number of calls for {logger_cm=} in {levelno=} (expected 1, got "
+             f"{records_len}).",
+         )
+         record = logger_cm.records[0]
+         self.assertEqual(record.getMessage(), msg)
++        self.assertEqual(record.levelno, levelno)
+         self.assertEqual(record.status_code, status_code)
++        if request is not None:
++            self.assertEqual(record.request, request)
+         if exc_class:
+             self.assertIsNotNone(record.exc_info)
+             self.assertEqual(record.exc_info[0], exc_class)
++        return record
+ 
+     def assertLogsRequest(
+         self, url, level, msg, status_code, logger="django.request", exc_class=None
+@@ -124,7 +129,9 @@ class LoggingAssertionMixin:
+                 self.client.get(url)
+             except views.UncaughtException:
+                 pass
+-            self.assertLogRecord(cm, level, msg, status_code, exc_class)
++            self.assertLogRecord(
++                cm, msg, getattr(logging, level), status_code, exc_class=exc_class
++            )
+ 
+ 
+ @override_settings(DEBUG=True, ROOT_URLCONF="logging_tests.urls")
+@@ -156,21 +163,17 @@ class HandlerLoggingTests(
+         )
+ 
+     async def test_async_page_not_found_warning(self):
+-        logger = "django.request"
+-        level = "WARNING"
+-        with self.assertLogs(logger, level) as cm:
++        with self.assertLogs("django.request", "WARNING") as cm:
+             await self.async_client.get("/does_not_exist/")
+ 
+-        self.assertLogRecord(cm, level, "Not Found: /does_not_exist/", 404)
++        self.assertLogRecord(cm, "Not Found: /does_not_exist/", logging.WARNING, 404)
+ 
+     async def test_async_control_chars_escaped(self):
+-        logger = "django.request"
+-        level = "WARNING"
+-        with self.assertLogs(logger, level) as cm:
++        with self.assertLogs("django.request", "WARNING") as cm:
+             await self.async_client.get(r"/%1B[1;31mNOW IN RED!!!1B[0m/")
+ 
+         self.assertLogRecord(
+-            cm, level, r"Not Found: /\x1b[1;31mNOW IN RED!!!1B[0m/", 404
++            cm, r"Not Found: /\x1b[1;31mNOW IN RED!!!1B[0m/", logging.WARNING, 404
+         )
+ 
+     def test_page_not_found_raised(self):
+@@ -615,6 +618,15 @@ class SecurityLoggerTest(LoggingAssertionMixin, SimpleTestCase):
+         self.assertEqual(len(mail.outbox), 1)
+         self.assertIn("SuspiciousOperation at /suspicious/", mail.outbox[0].body)
+ 
++    def test_response_logged(self):
++        with self.assertLogs("django.security.SuspiciousOperation", "ERROR") as handler:
++            response = self.client.get("/suspicious/")
++
++        self.assertLogRecord(
++            handler, "dubious", logging.ERROR, 400, request=response.wsgi_request
++        )
++        self.assertEqual(response.status_code, 400)
++
+ 
+ class SettingsCustomLoggingTest(AdminScriptTestCase):
+     """
+@@ -707,24 +719,10 @@ class LogFormattersTests(SimpleTestCase):
+             )
+ 
+ 
+-class LogResponseRealLoggerTests(TestCase):
++class LogResponseRealLoggerTests(LoggingAssertionMixin, TestCase):
+ 
+     request = RequestFactory().get("/test-path/")
+ 
+-    def assertResponseLogged(self, logger_cm, msg, levelno, status_code, request):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, status_code)
+-        self.assertEqual(record.request, request)
+-        return record
+-
+     def test_missing_response_raises_attribute_error(self):
+         with self.assertRaises(AttributeError):
+             log_response("No response provided", response=None, request=self.request)
+@@ -733,7 +731,7 @@ class LogResponseRealLoggerTests(TestCase):
+         response = HttpResponse(status=403)
+         with self.assertLogs("django.request", level="INFO") as cm:
+             log_response(msg := "Missing request", response=response, request=None)
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 403, request=None)
++        self.assertLogRecord(cm, msg, logging.WARNING, 403, request=None)
+ 
+     def test_logs_5xx_as_error(self):
+         response = HttpResponse(status=508)
+@@ -741,7 +739,7 @@ class LogResponseRealLoggerTests(TestCase):
+             log_response(
+                 msg := "Server error occurred", response=response, request=self.request
+             )
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 508, self.request)
++        self.assertLogRecord(cm, msg, logging.ERROR, 508, self.request)
+ 
+     def test_logs_4xx_as_warning(self):
+         response = HttpResponse(status=418)
+@@ -749,13 +747,13 @@ class LogResponseRealLoggerTests(TestCase):
+             log_response(
+                 msg := "This is a teapot!", response=response, request=self.request
+             )
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 418, self.request)
++        self.assertLogRecord(cm, msg, logging.WARNING, 418, self.request)
+ 
+     def test_logs_2xx_as_info(self):
+         response = HttpResponse(status=201)
+         with self.assertLogs("django.request", level="INFO") as cm:
+             log_response(msg := "OK response", response=response, request=self.request)
+-        self.assertResponseLogged(cm, msg, logging.INFO, 201, self.request)
++        self.assertLogRecord(cm, msg, logging.INFO, 201, self.request)
+ 
+     def test_custom_log_level(self):
+         response = HttpResponse(status=403)
+@@ -766,14 +764,14 @@ class LogResponseRealLoggerTests(TestCase):
+                 request=self.request,
+                 level="debug",
+             )
+-        self.assertResponseLogged(cm, msg, logging.DEBUG, 403, self.request)
++        self.assertLogRecord(cm, msg, logging.DEBUG, 403, self.request)
+ 
+     def test_logs_only_once_per_response(self):
+         response = HttpResponse(status=500)
+         with self.assertLogs("django.request", level="ERROR") as cm:
+             log_response("First log", response=response, request=self.request)
+             log_response("Second log", response=response, request=self.request)
+-        self.assertResponseLogged(cm, "First log", logging.ERROR, 500, self.request)
++        self.assertLogRecord(cm, "First log", logging.ERROR, 500, self.request)
+ 
+     def test_exc_info_output(self):
+         response = HttpResponse(status=500)
+@@ -787,9 +785,7 @@ class LogResponseRealLoggerTests(TestCase):
+                     request=self.request,
+                     exception=exc,
+                 )
+-        self.assertResponseLogged(
+-            cm, "With exception", logging.ERROR, 500, self.request
+-        )
++        self.assertLogRecord(cm, "With exception", logging.ERROR, 500, self.request)
+         self.assertIn("ValueError", "\n".join(cm.output))  # Stack trace included
+ 
+     def test_format_args_are_applied(self):
+@@ -803,7 +799,7 @@ class LogResponseRealLoggerTests(TestCase):
+                 request=self.request,
+             )
+         msg = "Something went wrong: DB error (42)"
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 500, self.request)
++        self.assertLogRecord(cm, msg, logging.ERROR, 500, self.request)
+ 
+     def test_logs_with_custom_logger(self):
+         handler = logging.StreamHandler(log_stream := StringIO())
+@@ -877,7 +873,7 @@ class LogResponseRealLoggerTests(TestCase):
+                 response = HttpResponse(status=318)
+                 log_response(msg, case, response=response, level="error")
+ 
+-                record = self.assertResponseLogged(
++                record = self.assertLogRecord(
+                     cm,
+                     msg % expected,
+                     levelno=logging.ERROR,

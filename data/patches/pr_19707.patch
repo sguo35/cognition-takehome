@@ -1,0 +1,164 @@
+diff --git a/django/contrib/postgres/fields/array.py b/django/contrib/postgres/fields/array.py
+index ac663830f8..078428416c 100644
+--- a/django/contrib/postgres/fields/array.py
++++ b/django/contrib/postgres/fields/array.py
+@@ -2,6 +2,10 @@ import json
+ 
+ from django.contrib.postgres import lookups
+ from django.contrib.postgres.forms import SimpleArrayField
++from django.contrib.postgres.utils import (
++    CheckPostgresInstalledMixin,
++    prefix_validation_error,
++)
+ from django.contrib.postgres.validators import ArrayMaxLengthValidator
+ from django.core import checks, exceptions
+ from django.db.models import Field, Func, IntegerField, Transform, Value
+@@ -9,7 +13,6 @@ from django.db.models.fields.mixins import CheckFieldDefaultMixin
+ from django.db.models.lookups import Exact, In
+ from django.utils.translation import gettext_lazy as _
+ 
+-from ..utils import CheckPostgresInstalledMixin, prefix_validation_error
+ from .utils import AttributeSetter
+ 
+ __all__ = ["ArrayField"]
+diff --git a/django/contrib/postgres/fields/hstore.py b/django/contrib/postgres/fields/hstore.py
+index e28b9f7dbe..48a2e2603d 100644
+--- a/django/contrib/postgres/fields/hstore.py
++++ b/django/contrib/postgres/fields/hstore.py
+@@ -2,13 +2,12 @@ import json
+ 
+ from django.contrib.postgres import forms, lookups
+ from django.contrib.postgres.fields.array import ArrayField
++from django.contrib.postgres.utils import CheckPostgresInstalledMixin
+ from django.core import exceptions
+ from django.db.models import Field, TextField, Transform
+ from django.db.models.fields.mixins import CheckFieldDefaultMixin
+ from django.utils.translation import gettext_lazy as _
+ 
+-from ..utils import CheckPostgresInstalledMixin
+-
+ __all__ = ["HStoreField"]
+ 
+ 
+diff --git a/django/contrib/postgres/fields/ranges.py b/django/contrib/postgres/fields/ranges.py
+index 8c3295244b..33c6611f86 100644
+--- a/django/contrib/postgres/fields/ranges.py
++++ b/django/contrib/postgres/fields/ranges.py
+@@ -2,6 +2,7 @@ import datetime
+ import json
+ 
+ from django.contrib.postgres import forms, lookups
++from django.contrib.postgres.utils import CheckPostgresInstalledMixin
+ from django.db import models
+ from django.db.backends.postgresql.psycopg_any import (
+     DateRange,
+@@ -12,7 +13,6 @@ from django.db.backends.postgresql.psycopg_any import (
+ from django.db.models.functions import Cast
+ from django.db.models.lookups import PostgresOperatorLookup
+ 
+-from ..utils import CheckPostgresInstalledMixin
+ from .utils import AttributeSetter
+ 
+ __all__ = [
+diff --git a/django/contrib/postgres/forms/array.py b/django/contrib/postgres/forms/array.py
+index fd5cd219f8..ae0c0c462b 100644
+--- a/django/contrib/postgres/forms/array.py
++++ b/django/contrib/postgres/forms/array.py
+@@ -2,6 +2,7 @@ import copy
+ from itertools import chain
+ 
+ from django import forms
++from django.contrib.postgres.utils import prefix_validation_error
+ from django.contrib.postgres.validators import (
+     ArrayMaxLengthValidator,
+     ArrayMinLengthValidator,
+@@ -9,8 +10,6 @@ from django.contrib.postgres.validators import (
+ from django.core.exceptions import ValidationError
+ from django.utils.translation import gettext_lazy as _
+ 
+-from ..utils import prefix_validation_error
+-
+ 
+ class SimpleArrayField(forms.CharField):
+     default_error_messages = {
+diff --git a/django/core/checks/compatibility/django_4_0.py b/django/core/checks/compatibility/django_4_0.py
+index 79ee5fa6b3..dd741b528c 100644
+--- a/django/core/checks/compatibility/django_4_0.py
++++ b/django/core/checks/compatibility/django_4_0.py
+@@ -1,6 +1,5 @@
+ from django.conf import settings
+-
+-from .. import Error, Tags, register
++from django.core.checks import Error, Tags, register
+ 
+ 
+ @register(Tags.compatibility)
+diff --git a/django/core/checks/security/base.py b/django/core/checks/security/base.py
+index 7d9631df1e..51f6df7a3b 100644
+--- a/django/core/checks/security/base.py
++++ b/django/core/checks/security/base.py
+@@ -1,8 +1,7 @@
+ from django.conf import settings
++from django.core.checks import Error, Tags, Warning, register
+ from django.core.exceptions import ImproperlyConfigured
+ 
+-from .. import Error, Tags, Warning, register
+-
+ CROSS_ORIGIN_OPENER_POLICY_VALUES = {
+     "same-origin",
+     "same-origin-allow-popups",
+diff --git a/django/core/checks/security/csrf.py b/django/core/checks/security/csrf.py
+index d00f2259c6..dee29384ee 100644
+--- a/django/core/checks/security/csrf.py
++++ b/django/core/checks/security/csrf.py
+@@ -1,8 +1,7 @@
+ import inspect
+ 
+ from django.conf import settings
+-
+-from .. import Error, Tags, Warning, register
++from django.core.checks import Error, Tags, Warning, register
+ 
+ W003 = Warning(
+     "You don't appear to be using Django's built-in "
+diff --git a/django/core/checks/security/sessions.py b/django/core/checks/security/sessions.py
+index f317d09f73..e529c2bc95 100644
+--- a/django/core/checks/security/sessions.py
++++ b/django/core/checks/security/sessions.py
+@@ -1,6 +1,5 @@
+ from django.conf import settings
+-
+-from .. import Tags, Warning, register
++from django.core.checks import Tags, Warning, register
+ 
+ 
+ def add_session_cookie_message(message):
+diff --git a/django/core/management/commands/startproject.py b/django/core/management/commands/startproject.py
+index ca17fa54cd..2b4f953e36 100644
+--- a/django/core/management/commands/startproject.py
++++ b/django/core/management/commands/startproject.py
+@@ -1,7 +1,6 @@
+ from django.core.checks.security.base import SECRET_KEY_INSECURE_PREFIX
+ from django.core.management.templates import TemplateCommand
+-
+-from ..utils import get_random_secret_key
++from django.core.management.utils import get_random_secret_key
+ 
+ 
+ class Command(TemplateCommand):
+diff --git a/docs/internals/contributing/writing-code/coding-style.txt b/docs/internals/contributing/writing-code/coding-style.txt
+index e016543ac6..72429492cd 100644
+--- a/docs/internals/contributing/writing-code/coding-style.txt
++++ b/docs/internals/contributing/writing-code/coding-style.txt
+@@ -150,8 +150,9 @@ Imports
+   other Django components, local Django component, try/excepts. Sort lines in
+   each group alphabetically by the full module name. Place all
+   ``import module`` statements before ``from module import objects`` in each
+-  section. Use absolute imports for other Django components and relative
+-  imports for local components.
++  section. Use absolute imports for other Django components and a one-dot
++  relative import (``from .foo import Bar``) for local components. Avoid
++  multi-dot relative imports.
+ 
+ * On each line, alphabetize the items with the upper case items grouped before
+   the lowercase items.

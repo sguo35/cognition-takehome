@@ -1,0 +1,1006 @@
+diff --git a/django/contrib/humanize/templatetags/humanize.py b/django/contrib/humanize/templatetags/humanize.py
+index f471f59389..7e2e3b5fed 100644
+--- a/django/contrib/humanize/templatetags/humanize.py
++++ b/django/contrib/humanize/templatetags/humanize.py
+@@ -1,6 +1,6 @@
+ import re
+ from datetime import UTC, date, datetime
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
+ 
+ from django import template
+ from django.template import defaultfilters
+@@ -66,14 +66,15 @@ def ordinal(value):
+ @register.filter(is_safe=True)
+ def intcomma(value, use_l10n=True):
+     """
+-    Convert an integer to a string containing commas every three digits.
+-    For example, 3000 becomes '3,000' and 45000 becomes '45,000'.
++    Convert an integer or float (or a string representation of either) to a
++    string containing commas every three digits. Format localization is
++    respected. For example, 3000 becomes '3,000' and 45000 becomes '45,000'.
+     """
+     if use_l10n:
+         try:
+             if not isinstance(value, (float, Decimal)):
+-                value = int(value)
+-        except (TypeError, ValueError):
++                value = Decimal(value)
++        except (TypeError, ValueError, InvalidOperation):
+             return intcomma(value, False)
+         else:
+             return number_format(value, use_l10n=True, force_grouping=True)
+diff --git a/django/db/migrations/serializer.py b/django/db/migrations/serializer.py
+index cfc2657261..094ebb413a 100644
+--- a/django/db/migrations/serializer.py
++++ b/django/db/migrations/serializer.py
+@@ -93,29 +93,19 @@ class DecimalSerializer(BaseSerializer):
+         return repr(self.value), {"from decimal import Decimal"}
+ 
+ 
+-class DeconstructibleSerializer(BaseSerializer):
++class DeconstructableSerializer(BaseSerializer):
+     @staticmethod
+     def serialize_deconstructed(path, args, kwargs):
+-        name, imports = DeconstructibleSerializer._serialize_path(path)
++        name, imports = DeconstructableSerializer._serialize_path(path)
+         strings = []
+         for arg in args:
+             arg_string, arg_imports = serializer_factory(arg).serialize()
+             strings.append(arg_string)
+             imports.update(arg_imports)
+-        non_ident_kwargs = {}
+         for kw, arg in sorted(kwargs.items()):
+-            if kw.isidentifier():
+-                arg_string, arg_imports = serializer_factory(arg).serialize()
+-                imports.update(arg_imports)
+-                strings.append("%s=%s" % (kw, arg_string))
+-            else:
+-                non_ident_kwargs[kw] = arg
+-        if non_ident_kwargs:
+-            # Serialize non-identifier keyword arguments as a dict.
+-            kw_string, kw_imports = serializer_factory(non_ident_kwargs).serialize()
+-            strings.append(f"**{kw_string}")
+-            imports.update(kw_imports)
+-
++            arg_string, arg_imports = serializer_factory(arg).serialize()
++            imports.update(arg_imports)
++            strings.append("%s=%s" % (kw, arg_string))
+         return "%s(%s)" % (name, ", ".join(strings)), imports
+ 
+     @staticmethod
+@@ -207,11 +197,23 @@ class FunctionTypeSerializer(BaseSerializer):
+ 
+ class FunctoolsPartialSerializer(BaseSerializer):
+     def serialize(self):
+-        partial_name = self.value.__class__.__name__
+-        return DeconstructibleSerializer.serialize_deconstructed(
+-            f"functools.{partial_name}",
+-            (self.value.func, *self.value.args),
+-            self.value.keywords,
++        # Serialize functools.partial() arguments
++        func_string, func_imports = serializer_factory(self.value.func).serialize()
++        args_string, args_imports = serializer_factory(self.value.args).serialize()
++        keywords_string, keywords_imports = serializer_factory(
++            self.value.keywords
++        ).serialize()
++        # Add any imports needed by arguments
++        imports = {"import functools", *func_imports, *args_imports, *keywords_imports}
++        return (
++            "functools.%s(%s, *%s, **%s)"
++            % (
++                self.value.__class__.__name__,
++                func_string,
++                args_string,
++                keywords_string,
++            ),
++            imports,
+         )
+ 
+ 
+@@ -229,13 +231,13 @@ class IterableSerializer(BaseSerializer):
+         return value % (", ".join(strings)), imports
+ 
+ 
+-class ModelFieldSerializer(DeconstructibleSerializer):
++class ModelFieldSerializer(DeconstructableSerializer):
+     def serialize(self):
+         attr_name, path, args, kwargs = self.value.deconstruct()
+         return self.serialize_deconstructed(path, args, kwargs)
+ 
+ 
+-class ModelManagerSerializer(DeconstructibleSerializer):
++class ModelManagerSerializer(DeconstructableSerializer):
+     def serialize(self):
+         as_manager, manager_path, qs_path, args, kwargs = self.value.deconstruct()
+         if as_manager:
+@@ -395,7 +397,7 @@ def serializer_factory(value):
+         return TypeSerializer(value)
+     # Anything that knows how to deconstruct itself.
+     if hasattr(value, "deconstruct"):
+-        return DeconstructibleSerializer(value)
++        return DeconstructableSerializer(value)
+     for type_, serializer_cls in Serializer._registry.items():
+         if isinstance(value, type_):
+             return serializer_cls(value)
+diff --git a/django/db/migrations/state.py b/django/db/migrations/state.py
+index fb0b3093c1..92716aa5d6 100644
+--- a/django/db/migrations/state.py
++++ b/django/db/migrations/state.py
+@@ -1,5 +1,4 @@
+ import copy
+-import typing
+ from collections import defaultdict
+ from contextlib import contextmanager
+ from functools import partial
+@@ -970,7 +969,6 @@ class ModelState:
+             bases = tuple(
+                 (apps.get_model(base) if isinstance(base, str) else base)
+                 for base in self.bases
+-                if base != typing.Generic
+             )
+         except LookupError:
+             raise InvalidBasesError(
+diff --git a/django/urls/resolvers.py b/django/urls/resolvers.py
+index 13043835dd..3d3bbfd38a 100644
+--- a/django/urls/resolvers.py
++++ b/django/urls/resolvers.py
+@@ -322,25 +322,17 @@ class RoutePattern(CheckURLMixin):
+         self.name = name
+ 
+     def match(self, path):
+-        # Only use regex overhead if there are converters.
+-        if self.converters:
+-            if match := self.regex.search(path):
+-                # RoutePattern doesn't allow non-named groups so args are ignored.
+-                kwargs = match.groupdict()
+-                for key, value in kwargs.items():
+-                    converter = self.converters[key]
+-                    try:
+-                        kwargs[key] = converter.to_python(value)
+-                    except ValueError:
+-                        return None
+-                return path[match.end() :], (), kwargs
+-        # If this is an endpoint, the path should be exactly the same as the route.
+-        elif self._is_endpoint:
+-            if self._route == path:
+-                return "", (), {}
+-        # If this isn't an endpoint, the path should start with the route.
+-        elif path.startswith(self._route):
+-            return path.removeprefix(self._route), (), {}
++        match = self.regex.search(path)
++        if match:
++            # RoutePattern doesn't allow non-named groups so args are ignored.
++            kwargs = match.groupdict()
++            for key, value in kwargs.items():
++                converter = self.converters[key]
++                try:
++                    kwargs[key] = converter.to_python(value)
++                except ValueError:
++                    return None
++            return path[match.end() :], (), kwargs
+         return None
+ 
+     def check(self):
+diff --git a/docs/internals/contributing/bugs-and-features.txt b/docs/internals/contributing/bugs-and-features.txt
+index 53ff3596cc..ad667e3c58 100644
+--- a/docs/internals/contributing/bugs-and-features.txt
++++ b/docs/internals/contributing/bugs-and-features.txt
+@@ -10,16 +10,11 @@ Reporting bugs and requesting features
+     not public. For further details, please see :doc:`our security
+     policies </internals/security>`.
+ 
+-.. _reporting-bugs:
+-
+-Reporting bugs
+-==============
+-
+-Before reporting a bug on the `ticket tracker
+-<https://code.djangoproject.com/>`_ consider these points:
++Otherwise, before reporting a bug or requesting a new feature on the
++`ticket tracker <https://code.djangoproject.com/>`_, consider these points:
+ 
+-* Check that someone hasn't already filed the bug report by `searching`_ or
+-  running `custom queries`_ in the ticket tracker.
++* Check that someone hasn't already filed the bug or feature request by
++  `searching`_ or running `custom queries`_ in the ticket tracker.
+ 
+ * Don't use the ticket system to ask support questions. Use the `Django Forum`_
+   or the `Django Discord server`_ for that.
+@@ -31,6 +26,11 @@ Before reporting a bug on the `ticket tracker
+   likely to get lost. If a particular ticket is controversial, please move the
+   discussion to the `Django Forum`_.
+ 
++.. _reporting-bugs:
++
++Reporting bugs
++==============
++
+ Well-written bug reports are *incredibly* helpful. However, there's a certain
+ amount of overhead involved in working with any bug tracking system so your
+ help in keeping our ticket tracker as useful as possible is appreciated. In
+@@ -57,11 +57,11 @@ particular:
+ To understand the lifecycle of your ticket once you have created it, refer to
+ :doc:`triaging-tickets`.
+ 
+-Reporting user interface bugs
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
++Reporting user interface bugs and features
++==========================================
+ 
+-If your bug impacts anything visual in nature, there are a few additional
+-guidelines to follow:
++If your bug or feature request touches on anything visual in nature, there
++are a few additional guidelines to follow:
+ 
+ * Include screenshots in your ticket which are the visual equivalent of a
+   minimal test case. Show off the issue, not the crazy customizations
+@@ -82,28 +82,22 @@ guidelines to follow:
+ * Make sure to set the UI/UX flag on the ticket so interested parties can
+   find your ticket.
+ 
+-.. _requesting-features:
+-
+ Requesting features
+ ===================
+ 
+ We're always trying to make Django better, and your feature requests are a key
+ part of that. Here are some tips on how to make a request most effectively:
+ 
+-* Evaluate whether the feature idea requires changes in Django's core. If your
++* Make sure the feature actually requires changes in Django's core. If your
+   idea can be developed as an independent application or module — for
+   instance, you want to support another database engine — we'll probably
+   suggest that you develop it independently. Then, if your project gathers
+   sufficient community support, we may consider it for inclusion in Django.
+ 
+-* Propose the feature in the `new feature ideas`_ GitHub project (not in the
+-  ticket tracker) by creating a new item in the **Idea** column. This is where
+-  the community and the :ref:`Steering Council <steering-council>` evaluate new
+-  ideas for the Django ecosystem. This step is especially important for large
+-  or complex proposals. We prefer to discuss any significant changes to
+-  Django's core before any development begins. In some cases, a feature may be
+-  better suited as a third-party package, where it can evolve independently of
+-  Django's release cycle.
++* First request the feature on the `Django Forum`_, not in the ticket tracker.
++  It'll get read more closely and reach a larger audience. This is even more
++  important for large-scale feature requests. We like to discuss any big
++  changes to Django's core before actually working on them.
+ 
+ * Describe clearly and concisely what the missing feature is and how you'd
+   like to see it implemented. Include example code (non-functional is OK)
+@@ -113,6 +107,9 @@ part of that. Here are some tips on how to make a request most effectively:
+   others understand where it fits in, and if there are already other ways of
+   achieving the same thing.
+ 
++If there's a consensus agreement on the feature, then it's appropriate to
++create a ticket. Include a link to the discussion in the ticket description.
++
+ See also: :ref:`documenting-new-features`.
+ 
+ Requesting performance optimizations
+@@ -129,28 +126,8 @@ benchmarks.
+ How we make decisions
+ =====================
+ 
+-Whenever possible, we aim for rough consensus. Emoji reactions are used on
+-issues within the `new feature ideas`_ GitHub project to track community
+-feedback. The following meanings are assigned to each reaction:
+-
+-* 👍: I support this feature and would use it
+-* 👎: I oppose this feature or believe it would cause issues for me or Django
+-* 😕: I have no strong opinion on this feature
+-* 🎉: This feature seems like a straightforward and beneficial addition
+-
+-The :ref:`Steering Council <steering-council>` will regularly review the ideas
+-in the project, moving those with community support through the following
+-stages:
+-
+-* Idea
+-* Approved - Idea refinement - Team creation
+-* In progress
+-* Working solution - Review - Feedback
+-* Needs maintainer (Django only)
+-* Done
+-
+-Occasionally, discussions on feature ideas or the direction of Django may take
+-place on the Django Forum. These discussions may include informal votes, which
++Whenever possible, we strive for a rough consensus. To that end, we'll often
++have informal votes on the Django Forum about a feature. In these votes we
+ follow the voting style invented by Apache and used on Python itself, where
+ votes are given as +1, +0, -0, or -1.
+ Roughly translated, these votes mean:
+@@ -167,8 +144,27 @@ Roughly translated, these votes mean:
+ Although these votes are informal, they'll be taken very seriously. After a
+ suitable voting period, if an obvious consensus arises we'll follow the votes.
+ 
++However, consensus is not always possible. If consensus cannot be reached, or
++if the discussion toward a consensus fizzles out without a concrete decision,
++the decision may be deferred to the :ref:`steering council <steering-council>`.
++
++Internally, the steering council will use the same voting mechanism. A
++proposition will be considered carried if:
++
++* There are at least three "+1" votes from members of the steering council.
++
++* There is no "-1" vote from any member of the steering council.
++
++Votes should be submitted within a week.
++
++Since this process allows any steering council member to veto a proposal, a
++"-1" vote should be accompanied by an explanation of what it would take to
++convert that "-1" into at least a "+0".
++
++Votes on technical matters should be announced and held in public on the
++`Django Forum`_.
++
+ .. _searching: https://code.djangoproject.com/search
+ .. _custom queries: https://code.djangoproject.com/query
+ .. _Django Forum: https://forum.djangoproject.com/
+ .. _Django Discord server: https://chat.djangoproject.com
+-.. _new feature ideas: https://github.com/orgs/django/projects/24/
+diff --git a/docs/internals/contributing/index.txt b/docs/internals/contributing/index.txt
+index 0749bc9a6e..de53ece43e 100644
+--- a/docs/internals/contributing/index.txt
++++ b/docs/internals/contributing/index.txt
+@@ -107,13 +107,8 @@ Explore additional avenues of contributing to Django beyond coding. Django's
+ `ticket tracker`_ is the central hub for managing issues, improvements, and
+ contributions to Django. It's a valuable resource where you can report bugs you
+ encounter or assist in triaging existing tickets to ensure a smooth development
+-workflow.
+-
+-Django also has a :ref:`process for suggesting ideas <requesting-features>`
+-where you can join the community in discussing ideas for new features.
+-
+-Explore the ways you can make a difference below, and join us in making Django
+-better for everyone.
++workflow. Explore the ways you can make a difference below, and join us in
++making Django better for everyone.
+ 
+ .. toctree::
+    :maxdepth: 2
+diff --git a/docs/internals/contributing/triaging-tickets.txt b/docs/internals/contributing/triaging-tickets.txt
+index c0d87dcb7c..ba5ab690c0 100644
+--- a/docs/internals/contributing/triaging-tickets.txt
++++ b/docs/internals/contributing/triaging-tickets.txt
+@@ -3,10 +3,11 @@ Triaging tickets
+ ================
+ 
+ Django uses Trac_ for managing the work on the code base. Trac is a
+-community-tended garden of the bugs people have found and the features Django
+-has decided to add. As in any garden, sometimes there are weeds to be pulled
+-and sometimes there are flowers and vegetables that need picking. We need your
+-help to sort out one from the other, and in the end, we all benefit together.
++community-tended garden of the bugs people have found and the features people
++would like to see added. As in any garden, sometimes there are weeds to be
++pulled and sometimes there are flowers and vegetables that need picking. We need
++your help to sort out one from the other, and in the end, we all benefit
++together.
+ 
+ Like all gardens, we can aspire to perfection, but in reality there's no such
+ thing. Even in the most pristine garden there are still snails and insects.
+@@ -32,10 +33,10 @@ without **you**!
+ Triage workflow
+ ===============
+ 
+-Unfortunately, not all reports in the ticket tracker provide all the
+-:doc:`required details<bugs-and-features>`. A number of tickets have proposed
+-solutions, but those don't necessarily meet all the requirements :ref:`adhering
+-to the guidelines for contributing <patch-style>`.
++Unfortunately, not all bug reports and feature requests in the ticket tracker
++provide all the :doc:`required details<bugs-and-features>`. A number of
++tickets have proposed solutions, but those don't necessarily meet all the
++requirements :ref:`adhering to the guidelines for contributing <patch-style>`.
+ 
+ One way to help out is to *triage* tickets that have been created by other
+ users.
+@@ -101,8 +102,8 @@ Unreviewed
+ ----------
+ 
+ The ticket has not been reviewed by anyone who felt qualified to make a
+-judgment about whether the ticket contained a valid issue or ought to be closed
+-for any of the various reasons.
++judgment about whether the ticket contained a valid issue, a viable feature,
++or ought to be closed for any of the various reasons.
+ 
+ Accepted
+ --------
+@@ -117,12 +118,11 @@ Beyond that there are several considerations:
+   means you could safely start writing a fix for it. This is generally more
+   true for the case of accepted bugs than accepted features. A ticket for a bug
+   that has been accepted means that the issue has been verified by at least one
+-  triager as a legitimate bug - and should probably be fixed if possible.
+-
+-  For new features, accepted tickets should only exist after the idea has gone
+-  through the appropriate :ref:`process for suggesting new features
+-  <requesting-features>` and received community and :ref:`Steering Council
+-  <steering-council>` approval, or been accepted in a DEP.
++  triager as a legitimate bug - and should probably be fixed if possible. An
++  accepted new feature may only mean that one triager thought the feature would
++  be good to have, but this alone does not represent a consensus view or imply
++  with any certainty that a patch will be accepted for that feature. Seek more
++  feedback before writing an extensive contribution if you are in doubt.
+ 
+ * **Accepted + Has Patch**
+ 
+@@ -154,10 +154,12 @@ Someday/Maybe
+ -------------
+ 
+ This stage isn't shown on the diagram. It's used sparingly to keep track of
+-long-term changes.
++high-level ideas or long-term feature requests.
+ 
+ These tickets are uncommon and overall less useful since they don't describe
+-concrete actionable issues.
++concrete actionable issues. They are enhancement requests that we might
++consider adding someday to the framework if an excellent patch is submitted.
++They are not a high priority.
+ 
+ Other triage attributes
+ =======================
+diff --git a/docs/internals/contributing/writing-code/submitting-patches.txt b/docs/internals/contributing/writing-code/submitting-patches.txt
+index fe354a0ba1..424cc8b944 100644
+--- a/docs/internals/contributing/writing-code/submitting-patches.txt
++++ b/docs/internals/contributing/writing-code/submitting-patches.txt
+@@ -36,8 +36,7 @@ and time availability), claim it by following these steps:
+   reset it using the `password reset page`_.
+ 
+ * If a ticket for this issue doesn't exist yet, create one in our
+-  `ticket tracker`_. Remember that proposals for new features should follow
+-  the :ref:`process for suggesting new features <requesting-features>`.
++  `ticket tracker`_.
+ 
+ * If a ticket for this issue already exists, make sure nobody else has
+   claimed it. To do this, look at the "Owned by" section of the ticket.
+@@ -155,20 +154,11 @@ or introduces breaking changes.
+ 
+ The following are different approaches for gaining feedback from the community.
+ 
+-The new feature ideas tracker
+------------------------------
+-
+-If you have an idea for a new feature, please create a new proposal (or join an
+-existing discussion) following the :ref:`process for suggesting new features
+-<requesting-features>`. You should explain the need for the change, go into
+-details of the approach and discuss alternatives.
+-
+ The Django Forum
+ ----------------
+ 
+-You can propose a change (that is not a new feature idea) on the
+-`Django Forum`_. You should explain the need for the change, go into details of
+-the approach and discuss alternatives.
++You can propose a change on the `Django Forum`_. You should explain the need
++for the change, go into details of the approach and discuss alternatives.
+ 
+ Please include a link to such discussions in your contributions.
+ 
+@@ -184,8 +174,8 @@ third-party package first. You can iterate on the public API much faster, while
+ also validating the need for the feature.
+ 
+ Once this package becomes stable and there are clear benefits of incorporating
+-aspects into Django core, the next step is to propose its inclusion by
+-following the :ref:`process for suggesting new features <requesting-features>`.
++aspects into Django core, starting a discussion on the `Django Forum`_ would be
++the next step.
+ 
+ Django Enhancement Proposal (DEP)
+ ---------------------------------
+@@ -197,10 +187,9 @@ specifications of features, along with rationales. DEPs are also the primary
+ mechanism for proposing and collecting community input on major new features.
+ 
+ Before considering writing a DEP, it is recommended to first open a discussion
+-following the :ref:`process for suggesting new features <requesting-features>`.
+-This allows the community to provide feedback and helps refine the proposal.
+-Once the DEP is ready the :ref:`Steering Council <steering-council>` votes on
+-whether to accept it.
++on the `Django Forum`_. This allows the community to provide feedback and helps
++refine the proposal. Once the DEP is ready the :ref:`Steering Council
++<steering-council>` votes on whether to accept it.
+ 
+ Some examples of DEPs that have been approved and fully implemented:
+ 
+diff --git a/docs/intro/contributing.txt b/docs/intro/contributing.txt
+index 65789bdc78..6b3249b823 100644
+--- a/docs/intro/contributing.txt
++++ b/docs/intro/contributing.txt
+@@ -7,8 +7,7 @@ Introduction
+ 
+ Interested in giving back to the community a little? Maybe you've found a bug
+ in Django that you'd like to see fixed, or maybe there's a small feature you
+-want added (but remember that proposals for new features should follow the
+-:ref:`process for suggesting new features <requesting-features>`).
++want added.
+ 
+ Contributing back to Django itself is the best way to see your own concerns
+ addressed. This may seem daunting at first, but it's a well-traveled path with
+@@ -265,11 +264,11 @@ __ https://djangoci.com
+     <running-unit-tests-settings>`. When making UI changes, you will need to
+     :ref:`run the Selenium tests <running-selenium-tests>`.
+ 
+-Working on an approved new feature
+-==================================
++Working on a feature
++====================
+ 
+-For this tutorial, we'll work on a "fake accepted ticket" as a case study. Here
+-are the imaginary details:
++For this tutorial, we'll work on a "fake ticket" as a case study. Here are the
++imaginary details:
+ 
+ .. admonition:: Ticket #99999 -- Allow making toast
+ 
+diff --git a/docs/ref/request-response.txt b/docs/ref/request-response.txt
+index 9846a3a4b5..632e222998 100644
+--- a/docs/ref/request-response.txt
++++ b/docs/ref/request-response.txt
+@@ -351,14 +351,14 @@ Methods
+ 
+     Returns the ``path``, plus an appended query string, if applicable.
+ 
+-    Example: ``"/minfo/music/bands/the_beatles/?print=true"``
++    Example: ``"/music/bands/the_beatles/?print=true"``
+ 
+ .. method:: HttpRequest.get_full_path_info()
+ 
+     Like :meth:`get_full_path`, but uses :attr:`path_info` instead of
+     :attr:`path`.
+ 
+-    Example: ``"/music/bands/the_beatles/?print=true"``
++    Example: ``"/minfo/music/bands/the_beatles/?print=true"``
+ 
+ .. method:: HttpRequest.build_absolute_uri(location=None)
+ 
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 611530bb0a..341da6fd68 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -181,9 +181,6 @@ Migrations
+ 
+ * Migrations now support serialization of :class:`zoneinfo.ZoneInfo` instances.
+ 
+-* Serialization of deconstructible objects now supports keyword arguments with
+-  names that are not valid Python identifiers.
+-
+ Models
+ ~~~~~~
+ 
+diff --git a/docs/spelling_wordlist b/docs/spelling_wordlist
+index 6028f103e4..e9441c62d9 100644
+--- a/docs/spelling_wordlist
++++ b/docs/spelling_wordlist
+@@ -113,7 +113,6 @@ databrowse
+ datafile
+ datetimes
+ declaratively
+-deconstructible
+ deduplicates
+ deduplication
+ deepcopy
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index aad05220ed..ebdb637df4 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -1594,7 +1594,6 @@ class ManageRunserver(SimpleTestCase):
+         call_command(self.cmd, addrport="7000")
+         self.assertServerSettings("127.0.0.1", "7000")
+ 
+-    @mock.patch.dict(os.environ, {"DJANGO_RUNSERVER_HIDE_WARNING": "anything-but-true"})
+     def test_zero_ip_addr(self):
+         self.cmd.addr = "0"
+         self.cmd._raw_ipv6 = False
+@@ -1613,7 +1612,6 @@ class ManageRunserver(SimpleTestCase):
+             self.output.getvalue(),
+         )
+ 
+-    @mock.patch.dict(os.environ, {"DJANGO_RUNSERVER_HIDE_WARNING": "anything-but-true"})
+     def test_on_bind(self):
+         self.cmd.addr = "127.0.0.1"
+         self.cmd._raw_ipv6 = False
+diff --git a/tests/humanize_tests/tests.py b/tests/humanize_tests/tests.py
+index 19393b590e..7a44c6d89b 100644
+--- a/tests/humanize_tests/tests.py
++++ b/tests/humanize_tests/tests.py
+@@ -196,8 +196,8 @@ class HumanizeTests(SimpleTestCase):
+             None,
+             "1,234,567",
+             "-1,234,567",
+-            "１,２３４,５６７.１２",
+-            "-１,２３４,５６７.１２",
++            "1,234,567.12",
++            "-1,234,567.12",
+             "the quick brown fox jumped over the lazy dog",
+         )
+         with translation.override("en"):
+@@ -238,7 +238,7 @@ class HumanizeTests(SimpleTestCase):
+             "-１２３４５６７.１２",
+             "the quick brown fox jumped over the lazy dog",
+         )
+-        result_list = (
++        result_list_en = (
+             "100",
+             "-100",
+             "1,000",
+@@ -268,13 +268,49 @@ class HumanizeTests(SimpleTestCase):
+             None,
+             "1,234,567",
+             "-1,234,567",
+-            "１,２３４,５６７.１２",
+-            "-１,２３４,５６７.１２",
++            "1,234,567.12",
++            "-1,234,567.12",
++            "the quick brown fox jumped over the lazy dog",
++        )
++        result_list_de = (
++            "100",
++            "-100",
++            "1.000",
++            "-1.000",
++            "10.123",
++            "-10.123",
++            "10.311",
++            "-10.311",
++            "1.000.000",
++            "-1.000.000",
++            "1.234.567,25",
++            "-1.234.567,25",
++            "100",
++            "-100",
++            "1.000",
++            "-1.000",
++            "10.123",
++            "-10.123",
++            "10.311",
++            "-10.311",
++            "1.000.000",
++            "-1.000.000",
++            "1.234.567,1234567",
++            "-1.234.567,1234567",
++            "1.234.567,1234567",
++            "-1.234.567,1234567",
++            None,
++            "1.234.567",
++            "-1.234.567",
++            "1.234.567,12",
++            "-1.234.567,12",
+             "the quick brown fox jumped over the lazy dog",
+         )
+         with self.settings(USE_THOUSAND_SEPARATOR=False):
+             with translation.override("en"):
+-                self.humanize_tester(test_list, result_list, "intcomma")
++                self.humanize_tester(test_list, result_list_en, "intcomma")
++            with translation.override("de"):
++                self.humanize_tester(test_list, result_list_de, "intcomma")
+ 
+     def test_intcomma_without_number_grouping(self):
+         # Regression for #17414
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/__init__.py b/tests/migrations/migrations_test_apps/with_generic_model/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py
+deleted file mode 100644
+index efb998918a..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0001_initial.py
++++ /dev/null
+@@ -1,40 +0,0 @@
+-import typing
+-
+-from django.db import migrations, models
+-
+-
+-class Migration(migrations.Migration):
+-    initial = True
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="GenericModel",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(typing.Generic, models.Model),
+-        ),
+-        migrations.CreateModel(
+-            name="GenericModelPEP695",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(models.Model, typing.Generic),
+-        ),
+-    ]
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py
+deleted file mode 100644
+index 7d40eec5bf..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/migrations/0002_customgenericmodel.py
++++ /dev/null
+@@ -1,31 +0,0 @@
+-from django.db import migrations, models
+-
+-from ..models import Child
+-
+-
+-class Migration(migrations.Migration):
+-
+-    dependencies = [
+-        ("with_generic_model", "0001_initial"),
+-    ]
+-
+-    operations = [
+-        migrations.CreateModel(
+-            name="CustomGenericModel",
+-            fields=[
+-                (
+-                    "id",
+-                    models.AutoField(
+-                        auto_created=True,
+-                        primary_key=True,
+-                        serialize=False,
+-                        verbose_name="ID",
+-                    ),
+-                ),
+-            ],
+-            bases=(
+-                Child,
+-                models.Model,
+-            ),
+-        ),
+-    ]
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/migrations/__init__.py b/tests/migrations/migrations_test_apps/with_generic_model/migrations/__init__.py
+deleted file mode 100644
+index e69de29bb2..0000000000
+diff --git a/tests/migrations/migrations_test_apps/with_generic_model/models.py b/tests/migrations/migrations_test_apps/with_generic_model/models.py
+deleted file mode 100644
+index 2cedbe2f5b..0000000000
+--- a/tests/migrations/migrations_test_apps/with_generic_model/models.py
++++ /dev/null
+@@ -1,36 +0,0 @@
+-import typing
+-
+-from django.db import models
+-
+-T = typing.TypeVar("T")
+-
+-
+-class GenericModel(typing.Generic[T], models.Model):
+-    """A model inheriting from typing.Generic."""
+-
+-
+-class GenericModelPEP695[T](models.Model):
+-    """A model inheriting from typing.Generic via the PEP 695 syntax."""
+-
+-
+-# Example from Python docs:
+-# https://typing.python.org/en/latest/spec/generics.html#arbitrary-generic-types-as-base-classes
+-T1 = typing.TypeVar("T1")
+-T2 = typing.TypeVar("T2")
+-T3 = typing.TypeVar("T3")
+-
+-
+-class Parent1(typing.Generic[T1, T2]):
+-    pass
+-
+-
+-class Parent2(typing.Generic[T1, T2]):
+-    pass
+-
+-
+-class Child(Parent1[T1, T3], Parent2[T2, T3]):
+-    pass
+-
+-
+-class CustomGenericModel(Child[T1, T3, T2], models.Model):
+-    """A model inheriting from a custom subclass of typing.Generic."""
+diff --git a/tests/migrations/test_commands.py b/tests/migrations/test_commands.py
+index f1373eca1e..00f97c5f3a 100644
+--- a/tests/migrations/test_commands.py
++++ b/tests/migrations/test_commands.py
+@@ -1551,14 +1551,6 @@ class MigrateTests(MigrationTestBase):
+             recorder.record_unapplied("migrations2", "0002_second")
+             recorder.record_unapplied("migrations2", "0001_squashed_0002")
+ 
+-    @override_settings(
+-        INSTALLED_APPS=[
+-            "migrations.migrations_test_apps.with_generic_model",
+-        ]
+-    )
+-    def test_migrate_model_inherit_generic(self):
+-        call_command("migrate", verbosity=0)
+-
+ 
+ class MakeMigrationsTests(MigrationTestBase):
+     """
+diff --git a/tests/migrations/test_writer.py b/tests/migrations/test_writer.py
+index 29f472b85b..6afee23da2 100644
+--- a/tests/migrations/test_writer.py
++++ b/tests/migrations/test_writer.py
+@@ -41,13 +41,6 @@ class DeconstructibleInstances:
+         return ("DeconstructibleInstances", [], {})
+ 
+ 
+-@deconstructible
+-class DeconstructibleArbitrary:
+-    def __init__(self, *args, **kwargs):
+-        self.args = args
+-        self.kwargs = kwargs
+-
+-
+ class Money(decimal.Decimal):
+     def deconstruct(self):
+         return (
+@@ -300,18 +293,6 @@ class WriterTests(SimpleTestCase):
+         self.assertEqual(value.null, new_value.null)
+         self.assertEqual(value.unique, new_value.unique)
+ 
+-    def assertSerializedFunctoolsPartialEqual(
+-        self, value, expected_string, expected_imports
+-    ):
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertEqual(string, expected_string)
+-        self.assertEqual(imports, expected_imports)
+-        result = self.serialize_round_trip(value)
+-        self.assertEqual(result.func, value.func)
+-        self.assertEqual(result.args, value.args)
+-        self.assertEqual(result.keywords, value.keywords)
+-        return result
+-
+     def test_serialize_numbers(self):
+         self.assertSerializedEqual(1)
+         self.assertSerializedEqual(1.2)
+@@ -907,59 +888,19 @@ class WriterTests(SimpleTestCase):
+         self.assertSerializedEqual(datetime.timedelta(minutes=42))
+ 
+     def test_serialize_functools_partial(self):
+-        value = functools.partial(datetime.timedelta)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_posarg(self):
+-        value = functools.partial(datetime.timedelta, 1)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, 1)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_kwarg(self):
+-        value = functools.partial(datetime.timedelta, seconds=2)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, seconds=2)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_mixed(self):
+         value = functools.partial(datetime.timedelta, 1, seconds=2)
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, 1, seconds=2)",
+-            {"import datetime", "import functools"},
+-        )
+-
+-    def test_serialize_functools_partial_non_identifier_keyword(self):
+-        value = functools.partial(datetime.timedelta, **{"kebab-case": 1})
+-        string, imports = MigrationWriter.serialize(value)
+-        self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partial(datetime.timedelta, **{'kebab-case': 1})",
+-            {"import datetime", "import functools"},
+-        )
++        result = self.serialize_round_trip(value)
++        self.assertEqual(result.func, value.func)
++        self.assertEqual(result.args, value.args)
++        self.assertEqual(result.keywords, value.keywords)
+ 
+     def test_serialize_functools_partialmethod(self):
+         value = functools.partialmethod(datetime.timedelta, 1, seconds=2)
+-        string, imports = MigrationWriter.serialize(value)
+-        result = self.assertSerializedFunctoolsPartialEqual(
+-            value,
+-            "functools.partialmethod(datetime.timedelta, 1, seconds=2)",
+-            {"import datetime", "import functools"},
+-        )
++        result = self.serialize_round_trip(value)
+         self.assertIsInstance(result, functools.partialmethod)
++        self.assertEqual(result.func, value.func)
++        self.assertEqual(result.args, value.args)
++        self.assertEqual(result.keywords, value.keywords)
+ 
+     def test_serialize_type_none(self):
+         self.assertSerializedEqual(NoneType)
+@@ -1202,24 +1143,6 @@ class WriterTests(SimpleTestCase):
+             "models.CharField(default=migrations.test_writer.DeconstructibleInstances)",
+         )
+ 
+-    def test_serialize_non_identifier_keyword_args(self):
+-        instance = DeconstructibleArbitrary(
+-            **{"kebab-case": 1, "my_list": [1, 2, 3], "123foo": {"456bar": set()}},
+-            regular="kebab-case",
+-            **{"simple": 1, "complex": 3.1416},
+-        )
+-        string, imports = MigrationWriter.serialize(instance)
+-        self.assertEqual(
+-            string,
+-            "migrations.test_writer.DeconstructibleArbitrary(complex=3.1416, "
+-            "my_list=[1, 2, 3], regular='kebab-case', simple=1, "
+-            "**{'123foo': {'456bar': set()}, 'kebab-case': 1})",
+-        )
+-        self.assertEqual(imports, {"import migrations.test_writer"})
+-        result = self.serialize_round_trip(instance)
+-        self.assertEqual(result.args, instance.args)
+-        self.assertEqual(result.kwargs, instance.kwargs)
+-
+     def test_register_serializer(self):
+         class ComplexSerializer(BaseSerializer):
+             def serialize(self):
+diff --git a/tests/requests_tests/tests.py b/tests/requests_tests/tests.py
+index e4540de6ee..eb158bc862 100644
+--- a/tests/requests_tests/tests.py
++++ b/tests/requests_tests/tests.py
+@@ -53,20 +53,20 @@ class RequestsTests(SimpleTestCase):
+ 
+     def test_httprequest_full_path(self):
+         request = HttpRequest()
+-        request.path_info = "/;some/?awful/=path/foo:bar/"
+-        request.path = "/prefix" + request.path_info
++        request.path = "/;some/?awful/=path/foo:bar/"
++        request.path_info = "/prefix" + request.path
+         request.META["QUERY_STRING"] = ";some=query&+query=string"
+         expected = "/%3Bsome/%3Fawful/%3Dpath/foo:bar/?;some=query&+query=string"
+-        self.assertEqual(request.get_full_path_info(), expected)
+-        self.assertEqual(request.get_full_path(), "/prefix" + expected)
++        self.assertEqual(request.get_full_path(), expected)
++        self.assertEqual(request.get_full_path_info(), "/prefix" + expected)
+ 
+     def test_httprequest_full_path_with_query_string_and_fragment(self):
+         request = HttpRequest()
+-        request.path_info = "/foo#bar"
+-        request.path = "/prefix" + request.path_info
++        request.path = "/foo#bar"
++        request.path_info = "/prefix" + request.path
+         request.META["QUERY_STRING"] = "baz#quux"
+-        self.assertEqual(request.get_full_path_info(), "/foo%23bar?baz#quux")
+-        self.assertEqual(request.get_full_path(), "/prefix/foo%23bar?baz#quux")
++        self.assertEqual(request.get_full_path(), "/foo%23bar?baz#quux")
++        self.assertEqual(request.get_full_path_info(), "/prefix/foo%23bar?baz#quux")
+ 
+     def test_httprequest_repr(self):
+         request = HttpRequest()
+diff --git a/tests/urlpatterns/test_resolvers.py b/tests/urlpatterns/test_resolvers.py
+index 99b2f9154c..cb831bbe1c 100644
+--- a/tests/urlpatterns/test_resolvers.py
++++ b/tests/urlpatterns/test_resolvers.py
+@@ -13,12 +13,6 @@ class RoutePatternTests(SimpleTestCase):
+     def test_str(self):
+         self.assertEqual(str(RoutePattern(_("translated/"))), "translated/")
+ 
+-    def test_has_converters(self):
+-        self.assertEqual(len(RoutePattern("translated/").converters), 0)
+-        self.assertEqual(len(RoutePattern(_("translated/")).converters), 0)
+-        self.assertEqual(len(RoutePattern("translated/<int:foo>").converters), 1)
+-        self.assertEqual(len(RoutePattern(_("translated/<int:foo>")).converters), 1)
+-
+ 
+ class ResolverCacheTests(SimpleTestCase):
+     @override_settings(ROOT_URLCONF="urlpatterns.path_urls")

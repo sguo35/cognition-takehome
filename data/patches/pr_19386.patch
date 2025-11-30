@@ -1,0 +1,1288 @@
+diff --git a/AUTHORS b/AUTHORS
+index 5acbe27233..7e287e75ed 100644
+--- a/AUTHORS
++++ b/AUTHORS
+@@ -707,7 +707,6 @@ answer newbie questions, and generally made Django that much better:
+     Matt Dennenbaum
+     Matthew Flanagan <https://wadofstuff.blogspot.com/>
+     Matthew Schinckel <matt@schinckel.net>
+-    Matthew Shirley <matt@mattshirley.net>
+     Matthew Somerville <matthew-django@dracos.co.uk>
+     Matthew Tretter <m@tthewwithanm.com>
+     Matthew Wilkes <matt@matthewwilkes.name>
+@@ -1066,7 +1065,6 @@ answer newbie questions, and generally made Django that much better:
+     Unai Zalakain <unai@gisa-elkartea.org>
+     Valentina Mukhamedzhanova <umirra@gmail.com>
+     valtron
+-    Varun Kasyap Pentamaraju <varunkasyap@hotmail.com>
+     Vasiliy Stavenko <stavenko@gmail.com>
+     Vasil Vangelovski
+     Vibhu Agarwal <vibhu-agarwal.github.io>
+diff --git a/django/contrib/gis/db/backends/mysql/operations.py b/django/contrib/gis/db/backends/mysql/operations.py
+index b82bd16abb..f838a79da6 100644
+--- a/django/contrib/gis/db/backends/mysql/operations.py
++++ b/django/contrib/gis/db/backends/mysql/operations.py
+@@ -76,6 +76,8 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         if is_mariadb:
+             if self.connection.mysql_version < (12, 0, 1):
+                 disallowed_aggregates.insert(0, models.Collect)
++        elif self.connection.mysql_version < (8, 0, 24):
++            disallowed_aggregates.insert(0, models.Collect)
+         return tuple(disallowed_aggregates)
+ 
+     function_names = {
+diff --git a/django/contrib/gis/db/backends/mysql/schema.py b/django/contrib/gis/db/backends/mysql/schema.py
+index 78e97bb1ca..e485c671e5 100644
+--- a/django/contrib/gis/db/backends/mysql/schema.py
++++ b/django/contrib/gis/db/backends/mysql/schema.py
+@@ -10,6 +10,16 @@ logger = logging.getLogger("django.contrib.gis")
+ class MySQLGISSchemaEditor(DatabaseSchemaEditor):
+     sql_add_spatial_index = "CREATE SPATIAL INDEX %(index)s ON %(table)s(%(column)s)"
+ 
++    def skip_default(self, field):
++        # Geometry fields are stored as BLOB/TEXT, for which MySQL < 8.0.13
++        # doesn't support defaults.
++        if (
++            isinstance(field, GeometryField)
++            and not self._supports_limited_data_type_defaults
++        ):
++            return True
++        return super().skip_default(field)
++
+     def quote_value(self, value):
+         if isinstance(value, self.connection.ops.Adapter):
+             return super().quote_value(str(value))
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+index d4b98971fa..e83dc106f7 100644
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -144,8 +144,11 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+             _data_types["UUIDField"] = "uuid"
+         return _data_types
+ 
+-    # For these data types MySQL and MariaDB don't support full width database
+-    # indexes.
++    # For these data types:
++    # - MySQL < 8.0.13 doesn't accept default values and implicitly treats them
++    #   as nullable
++    # - all versions of MySQL and MariaDB don't support full width database
++    #   indexes
+     _limited_data_types = (
+         "tinyblob",
+         "blob",
+diff --git a/django/db/backends/mysql/features.py b/django/db/backends/mysql/features.py
+index 3315db6ae9..4be20b92ac 100644
+--- a/django/db/backends/mysql/features.py
++++ b/django/db/backends/mysql/features.py
+@@ -66,7 +66,7 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         if self.connection.mysql_is_mariadb:
+             return (10, 6)
+         else:
+-            return (8, 4)
++            return (8, 0, 11)
+ 
+     @cached_property
+     def test_collations(self):
+@@ -104,6 +104,24 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+                 "update.tests.AdvancedTests.test_update_ordered_by_m2m_annotation_desc",
+             },
+         }
++        if not self.supports_explain_analyze:
++            skips.update(
++                {
++                    "MariaDB and MySQL >= 8.0.18 specific.": {
++                        "queries.test_explain.ExplainTests.test_mysql_analyze",
++                    },
++                }
++            )
++        if self.connection.mysql_version < (8, 0, 31):
++            skips.update(
++                {
++                    "Nesting of UNIONs at the right-hand side is not supported on "
++                    "MySQL < 8.0.31": {
++                        "queries.test_qs_combinators.QuerySetSetOperationTests."
++                        "test_union_nested"
++                    },
++                }
++            )
+         if not self.connection.mysql_is_mariadb:
+             skips.update(
+                 {
+@@ -168,16 +186,44 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     def is_sql_auto_is_null_enabled(self):
+         return self.connection.mysql_server_data["sql_auto_is_null"]
+ 
++    @cached_property
++    def supports_column_check_constraints(self):
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 16)
++
++    supports_table_check_constraints = property(
++        operator.attrgetter("supports_column_check_constraints")
++    )
++
++    @cached_property
++    def can_introspect_check_constraints(self):
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 16)
++
+     @cached_property
+     def has_select_for_update_of(self):
+         return not self.connection.mysql_is_mariadb
+ 
++    @cached_property
++    def supports_explain_analyze(self):
++        return self.connection.mysql_is_mariadb or self.connection.mysql_version >= (
++            8,
++            0,
++            18,
++        )
++
+     @cached_property
+     def supported_explain_formats(self):
+         # Alias MySQL's TRADITIONAL to TEXT for consistency with other
+         # backends.
+         formats = {"JSON", "TEXT", "TRADITIONAL"}
+-        if not self.connection.mysql_is_mariadb:
++        if not self.connection.mysql_is_mariadb and self.connection.mysql_version >= (
++            8,
++            0,
++            16,
++        ):
+             formats.add("TREE")
+         return formats
+ 
+@@ -216,8 +262,24 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+         return (
+             not self.connection.mysql_is_mariadb
+             and self._mysql_storage_engine != "MyISAM"
++            and self.connection.mysql_version >= (8, 0, 13)
+         )
+ 
++    @cached_property
++    def supports_select_intersection(self):
++        is_mariadb = self.connection.mysql_is_mariadb
++        return is_mariadb or self.connection.mysql_version >= (8, 0, 31)
++
++    supports_select_difference = property(
++        operator.attrgetter("supports_select_intersection")
++    )
++
++    @cached_property
++    def supports_expression_defaults(self):
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 13)
++
+     @cached_property
+     def has_native_uuid_field(self):
+         is_mariadb = self.connection.mysql_is_mariadb
+diff --git a/django/db/backends/mysql/operations.py b/django/db/backends/mysql/operations.py
+index 74ba72f316..7dfcd57958 100644
+--- a/django/db/backends/mysql/operations.py
++++ b/django/db/backends/mysql/operations.py
+@@ -349,7 +349,7 @@ class DatabaseOperations(BaseDatabaseOperations):
+             format = "TREE"
+         analyze = options.pop("analyze", False)
+         prefix = super().explain_query_prefix(format, **options)
+-        if analyze:
++        if analyze and self.connection.features.supports_explain_analyze:
+             # MariaDB uses ANALYZE instead of EXPLAIN ANALYZE.
+             prefix = (
+                 "ANALYZE" if self.connection.mysql_is_mariadb else prefix + " ANALYZE"
+@@ -407,11 +407,15 @@ class DatabaseOperations(BaseDatabaseOperations):
+     def on_conflict_suffix_sql(self, fields, on_conflict, update_fields, unique_fields):
+         if on_conflict == OnConflict.UPDATE:
+             conflict_suffix_sql = "ON DUPLICATE KEY UPDATE %(fields)s"
+-            # The use of VALUES() is not supported in MySQL. Instead, use
+-            # aliases for the new row and its columns.
++            # The use of VALUES() is deprecated in MySQL 8.0.20+. Instead, use
++            # aliases for the new row and its columns available in MySQL
++            # 8.0.19+.
+             if not self.connection.mysql_is_mariadb:
+-                conflict_suffix_sql = f"AS new {conflict_suffix_sql}"
+-                field_sql = "%(field)s = new.%(field)s"
++                if self.connection.mysql_version >= (8, 0, 19):
++                    conflict_suffix_sql = f"AS new {conflict_suffix_sql}"
++                    field_sql = "%(field)s = new.%(field)s"
++                else:
++                    field_sql = "%(field)s = VALUES(%(field)s)"
+             # Use VALUE() on MariaDB.
+             else:
+                 field_sql = "%(field)s = VALUE(%(field)s)"
+diff --git a/django/db/backends/mysql/schema.py b/django/db/backends/mysql/schema.py
+index 9eba216256..ab388754ed 100644
+--- a/django/db/backends/mysql/schema.py
++++ b/django/db/backends/mysql/schema.py
+@@ -65,10 +65,13 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+         default_is_empty = self.effective_default(field) in ("", b"")
+         if default_is_empty and self._is_text_or_blob(field):
+             return True
++        if not self._supports_limited_data_type_defaults:
++            return self._is_limited_data_type(field)
+         return False
+ 
+     def skip_default_on_alter(self, field):
+-        if self.skip_default(field):
++        default_is_empty = self.effective_default(field) in ("", b"")
++        if default_is_empty and self._is_text_or_blob(field):
+             return True
+         if self._is_limited_data_type(field) and not self.connection.mysql_is_mariadb:
+             # MySQL doesn't support defaults for BLOB and TEXT in the
+@@ -76,8 +79,19 @@ class DatabaseSchemaEditor(BaseDatabaseSchemaEditor):
+             return True
+         return False
+ 
++    @property
++    def _supports_limited_data_type_defaults(self):
++        # MariaDB and MySQL >= 8.0.13 support defaults for BLOB and TEXT.
++        if self.connection.mysql_is_mariadb:
++            return True
++        return self.connection.mysql_version >= (8, 0, 13)
++
+     def _column_default_sql(self, field):
+-        if not self.connection.mysql_is_mariadb and self._is_limited_data_type(field):
++        if (
++            not self.connection.mysql_is_mariadb
++            and self._supports_limited_data_type_defaults
++            and self._is_limited_data_type(field)
++        ):
+             # MySQL supports defaults for BLOB and TEXT columns only if the
+             # default value is written as an expression i.e. in parentheses.
+             return "(%s)"
+diff --git a/django/db/models/query.py b/django/db/models/query.py
+index 70177667a6..a2af672546 100644
+--- a/django/db/models/query.py
++++ b/django/db/models/query.py
+@@ -1338,8 +1338,6 @@ class QuerySet(AltersData):
+         self._not_support_combined_queries("update")
+         if self.query.is_sliced:
+             raise TypeError("Cannot update a query once a slice has been taken.")
+-        if self.query.distinct_fields:
+-            raise TypeError("Cannot call update() after .distinct(*fields).")
+         self._for_write = True
+         query = self.query.chain(sql.UpdateQuery)
+         query.add_update_values(kwargs)
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 8f9349e7eb..84950d4ec0 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -2346,13 +2346,7 @@ class Query(BaseExpression):
+         query (not even the model's default).
+         """
+         if not force and (
+-            self.is_sliced
+-            or self.distinct_fields
+-            or self.select_for_update
+-            or (
+-                isinstance(self.group_by, tuple)
+-                and not {*self.order_by, *self.extra_order_by}.issubset(self.group_by)
+-            )
++            self.is_sliced or self.distinct_fields or self.select_for_update
+         ):
+             return
+         self.order_by = ()
+diff --git a/docs/faq/install.txt b/docs/faq/install.txt
+index 6f49bbe22b..23fb6dcd90 100644
+--- a/docs/faq/install.txt
++++ b/docs/faq/install.txt
+@@ -25,10 +25,10 @@ needed.
+ For a development environment -- if you just want to experiment with Django --
+ you don't need to have a separate web server installed or database server.
+ 
+-Django comes with its own :djadmin:`lightweight development server<runserver>`.
+-For a production environment, Django follows the WSGI spec, :pep:`3333`, which
+-means it can run on a variety of web servers. See :doc:`Deploying Django
+-</howto/deployment/index>` for more information.
++Django comes with its own lightweight development server
++(:djadmin:`runserver`). For a production environment, Django follows the WSGI
++spec, :pep:`3333`, which means it can run on a variety of web servers. See
++:doc:`/howto/deployment/index` for more information.
+ 
+ Django runs `SQLite`_ by default, which is included in Python installations.
+ For a production environment, we recommend PostgreSQL_; but we also officially
+diff --git a/docs/howto/error-reporting.txt b/docs/howto/error-reporting.txt
+index 81a3e7e575..faff166577 100644
+--- a/docs/howto/error-reporting.txt
++++ b/docs/howto/error-reporting.txt
+@@ -195,7 +195,7 @@ filtered out of error reports in a production environment (that is, where
+ .. function:: sensitive_post_parameters(*parameters)
+ 
+     If one of your views receives an :class:`~django.http.HttpRequest` object
+-    with :attr:`POST parameters<django.http.HttpRequest.POST>` susceptible to
++    with :attr:`~django.http.HttpRequest.POST` parameters susceptible to
+     contain sensitive information, you may prevent the values of those
+     parameters from being included in the error reports using the
+     ``sensitive_post_parameters`` decorator::
+diff --git a/docs/howto/logging.txt b/docs/howto/logging.txt
+index 7826eb38d9..fa9b7a61b2 100644
+--- a/docs/howto/logging.txt
++++ b/docs/howto/logging.txt
+@@ -186,9 +186,9 @@ root of the project.
+ Configure a formatter
+ ~~~~~~~~~~~~~~~~~~~~~
+ 
+-By default, the final log output contains the message part of each :class:`log
+-record <logging.LogRecord>`. Use a formatter if you want to include additional
+-data. First name and define your formatters - this example defines
++By default, the final log output contains the message part of each
++:class:`~logging.LogRecord` object. Use a formatter if you want to include
++additional data. First name and define your formatters - this example defines
+ formatters named ``verbose`` and ``simple``:
+ 
+ .. code-block:: python
+diff --git a/docs/intro/tutorial07.txt b/docs/intro/tutorial07.txt
+index b7638e365c..ab77f2b540 100644
+--- a/docs/intro/tutorial07.txt
++++ b/docs/intro/tutorial07.txt
+@@ -284,13 +284,16 @@ the scenes, limiting the number of search fields to a reasonable number will
+ make it easier for your database to do the search.
+ 
+ Now's also a good time to note that change lists give you free pagination. The
+-default is to display 100 items per page. :attr:`Change list pagination
+-<django.contrib.admin.ModelAdmin.list_per_page>`, :attr:`search boxes
+-<django.contrib.admin.ModelAdmin.search_fields>`, :attr:`filters
+-<django.contrib.admin.ModelAdmin.list_filter>`, :attr:`date-hierarchies
+-<django.contrib.admin.ModelAdmin.date_hierarchy>`, and
+-:attr:`column-header-ordering <django.contrib.admin.ModelAdmin.list_display>`
+-all work together like you think they should.
++default is to display 100 items per page.
++
++.. seealso::
++
++   The following :class:`~django.contrib.admin.ModelAdmin` options allow
++   further customization of change lists:
++   :attr:`~django.contrib.admin.ModelAdmin.list_per_page`,
++   :attr:`~django.contrib.admin.ModelAdmin.search_fields`,
++   :attr:`~django.contrib.admin.ModelAdmin.date_hierarchy`, and
++   :attr:`~django.contrib.admin.ModelAdmin.list_display`.
+ 
+ Customize the admin look and feel
+ =================================
+diff --git a/docs/ref/contrib/auth.txt b/docs/ref/contrib/auth.txt
+index 4438182cb0..ff16de6423 100644
+--- a/docs/ref/contrib/auth.txt
++++ b/docs/ref/contrib/auth.txt
+@@ -646,10 +646,8 @@ The following backends are available in :mod:`django.contrib.auth.backends`:
+     .. method:: user_can_authenticate()
+ 
+         Returns whether the user is allowed to authenticate. To match the
+-        behavior of :class:`~django.contrib.auth.forms.AuthenticationForm`
+-        which :meth:`prohibits inactive users from logging in
+-        <django.contrib.auth.forms.AuthenticationForm.confirm_login_allowed>`,
+-        this method returns ``False`` for users with :attr:`is_active=False
++        behavior of :meth:`.AuthenticationForm.confirm_login_allowed`, this
++        method returns ``False`` for users with :attr:`is_active=False
+         <django.contrib.auth.models.User.is_active>`. Custom user models that
+         don't have an :attr:`~django.contrib.auth.models.CustomUser.is_active`
+         field are allowed.
+diff --git a/docs/ref/contrib/contenttypes.txt b/docs/ref/contrib/contenttypes.txt
+index 72bee36a08..9a6b14ef4c 100644
+--- a/docs/ref/contrib/contenttypes.txt
++++ b/docs/ref/contrib/contenttypes.txt
+@@ -110,8 +110,7 @@ model it represents, or to retrieve objects from that model:
+ 
+     Takes a set of valid :ref:`lookup arguments <field-lookups-intro>` for the
+     model the :class:`~django.contrib.contenttypes.models.ContentType`
+-    represents, and does
+-    :meth:`a get() lookup <django.db.models.query.QuerySet.get>`
++    represents, and does a :meth:`~django.db.models.query.QuerySet.get` lookup
+     on that model, returning the corresponding object. The ``using`` argument
+     can be used to specify a different database than the default one.
+ 
+@@ -160,11 +159,10 @@ two extremely important use cases:
+    to get access to those model classes.
+ 
+ Several of Django's bundled applications make use of the latter technique.
+-For example,
+-:class:`the permissions system <django.contrib.auth.models.Permission>` in
+-Django's authentication framework uses a
+-:class:`~django.contrib.auth.models.Permission` model with a foreign
+-key to :class:`~django.contrib.contenttypes.models.ContentType`; this lets
++For example, :ref:`the permissions system <topic-authorization>` in Django's
++authentication framework uses a :class:`~django.contrib.auth.models.Permission`
++model with a foreign key to
++:class:`~django.contrib.contenttypes.models.ContentType`; this lets
+ :class:`~django.contrib.auth.models.Permission` represent concepts like
+ "can add blog entry" or "can delete news story".
+ 
+diff --git a/docs/ref/contrib/gis/install/index.txt b/docs/ref/contrib/gis/install/index.txt
+index 54c0491c65..f127478151 100644
+--- a/docs/ref/contrib/gis/install/index.txt
++++ b/docs/ref/contrib/gis/install/index.txt
+@@ -58,7 +58,7 @@ supported versions, and any notes for each of the supported database backends:
+ Database            Library Requirements            Supported Versions  Notes
+ ==================  ==============================  ==================  =========================================
+ PostgreSQL          GEOS, GDAL, PROJ, PostGIS       15+                 Requires PostGIS.
+-MySQL               GEOS, GDAL                      8.4+                :ref:`Limited functionality <mysql-spatial-limitations>`.
++MySQL               GEOS, GDAL                      8.0.11+             :ref:`Limited functionality <mysql-spatial-limitations>`.
+ Oracle              GEOS, GDAL                      19+                 XE not supported.
+ SQLite              GEOS, GDAL, PROJ, SpatiaLite    3.37.0+             Requires SpatiaLite 4.3+
+ ==================  ==============================  ==================  =========================================
+diff --git a/docs/ref/contrib/postgres/search.txt b/docs/ref/contrib/postgres/search.txt
+index 0d14bc8c05..15f4909e0f 100644
+--- a/docs/ref/contrib/postgres/search.txt
++++ b/docs/ref/contrib/postgres/search.txt
+@@ -338,9 +338,9 @@ than comparing the size of an integer, for example.
+ 
+ In the event that all the fields you're querying on are contained within one
+ particular model, you can create a functional
+-:class:`GIN <django.contrib.postgres.indexes.GinIndex>` or
+-:class:`GiST <django.contrib.postgres.indexes.GistIndex>` index which matches
+-the search vector you wish to use. For example::
++:class:`~django.contrib.postgres.indexes.GinIndex` or
++:class:`~django.contrib.postgres.indexes.GistIndex` which matches the search
++vector you wish to use. For example::
+ 
+     GinIndex(
+         SearchVector("body_text", "headline", config="english"),
+diff --git a/docs/ref/databases.txt b/docs/ref/databases.txt
+index 9ea54297aa..cd415e1c00 100644
+--- a/docs/ref/databases.txt
++++ b/docs/ref/databases.txt
+@@ -434,7 +434,7 @@ MySQL notes
+ Version support
+ ---------------
+ 
+-Django supports MySQL 8.4 and higher.
++Django supports MySQL 8.0.11 and higher.
+ 
+ Django's ``inspectdb`` feature uses the ``information_schema`` database, which
+ contains detailed data on all database schemas.
+diff --git a/docs/ref/django-admin.txt b/docs/ref/django-admin.txt
+index 24367e5871..030d2f28dd 100644
+--- a/docs/ref/django-admin.txt
++++ b/docs/ref/django-admin.txt
+@@ -1337,8 +1337,8 @@ Specifies which directories in the app template should be excluded, in addition
+ to ``.git`` and ``__pycache__``. If this option is not provided, directories
+ named ``__pycache__`` or starting with ``.`` will be excluded.
+ 
+-The :class:`template context <django.template.Context>` used for all matching
+-files is:
++The template context (see :class:`~django.template.Context`) used for all
++matching files is:
+ 
+ - Any option passed to the ``startapp`` command (among the command's supported
+   options)
+@@ -1435,7 +1435,7 @@ Specifies which directories in the project template should be excluded, in
+ addition to ``.git`` and ``__pycache__``. If this option is not provided,
+ directories named ``__pycache__`` or starting with ``.`` will be excluded.
+ 
+-The :class:`template context <django.template.Context>` used is:
++The template context (see :class:`~django.template.Context`) used is:
+ 
+ - Any option passed to the ``startproject`` command (among the command's
+   supported options)
+diff --git a/docs/ref/models/expressions.txt b/docs/ref/models/expressions.txt
+index b542fe7d71..fa5b4b9540 100644
+--- a/docs/ref/models/expressions.txt
++++ b/docs/ref/models/expressions.txt
+@@ -111,6 +111,8 @@ Built-in Expressions
+     ``django.db.models.aggregates``, but for convenience they're available and
+     usually imported from :mod:`django.db.models`.
+ 
++.. _f-expressions:
++
+ ``F()`` expressions
+ -------------------
+ 
+@@ -493,7 +495,7 @@ should be invoked for each distinct value of ``expressions`` (or set of
+ values, for multiple ``expressions``). The argument is only supported on
+ aggregates that have :attr:`~Aggregate.allow_distinct` set to ``True``.
+ 
+-The ``filter`` argument takes a :class:`Q object <django.db.models.Q>` that's
++The ``filter`` argument takes a :ref:`Q object <q-objects>` that's
+ used to filter the rows that are aggregated. See :ref:`conditional-aggregation`
+ and :ref:`filtering-on-annotations` for example usage.
+ 
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 0b62143cc0..4e515d428e 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -561,8 +561,8 @@ The primary key field is read-only. If you change the value of the primary
+ key on an existing object and then save it, a new object will be created
+ alongside the old one.
+ 
+-The primary key field is set to ``None`` when
+-:meth:`deleting <django.db.models.Model.delete>` an object.
++The primary key field is set to ``None`` when calling a model instance’s
++:meth:`~django.db.models.Model.delete` method.
+ 
+ ``unique``
+ ----------
+@@ -2436,9 +2436,9 @@ Field API reference
+     Python types to database (:meth:`get_prep_value`) and vice-versa
+     (:meth:`from_db_value`).
+ 
+-    A field is thus a fundamental piece in different Django APIs, notably,
+-    :class:`models <django.db.models.Model>` and :class:`querysets
+-    <django.db.models.query.QuerySet>`.
++    A field is thus a fundamental piece in different Django APIs, notably the
++    :class:`~django.db.models.Model` and the
++    :class:`~django.db.models.query.QuerySet` APIs.
+ 
+     In models, a field is instantiated as a class attribute and represents a
+     particular table column, see :doc:`/topics/db/models`. It has attributes
+@@ -2598,7 +2598,7 @@ Field API reference
+ 
+         See :ref:`converting-model-field-to-serialization` for usage.
+ 
+-    When using :class:`model forms <django.forms.ModelForm>`, the ``Field``
++    When using :doc:`model forms </topics/forms/modelforms>`, the ``Field``
+     needs to know which form field it should be represented by:
+ 
+     .. method:: formfield(form_class=None, choices_form_class=None, **kwargs)
+diff --git a/docs/ref/models/indexes.txt b/docs/ref/models/indexes.txt
+index 6f8dd39fb7..4f5625922e 100644
+--- a/docs/ref/models/indexes.txt
++++ b/docs/ref/models/indexes.txt
+@@ -63,9 +63,10 @@ and the ``weight`` rounded to the nearest integer.
+     error. This means that functions such as
+     :class:`Concat() <django.db.models.functions.Concat>` aren't accepted.
+ 
+-.. admonition:: MariaDB
++.. admonition:: MySQL and MariaDB
+ 
+-    Functional indexes are unsupported and ignored with MariaDB.
++    Functional indexes are ignored with MySQL < 8.0.13 and MariaDB as neither
++    supports them.
+ 
+ ``fields``
+ ----------
+@@ -211,10 +212,10 @@ filtering.
+ 
+ See the PostgreSQL documentation for more details about `covering indexes`_.
+ 
+-.. admonition:: Restrictions on PostgreSQL
++.. admonition:: PostgreSQL-specific indexes
+ 
+-    PostgreSQL supports covering B-Tree, :class:`GiST indexes
+-    <django.contrib.postgres.indexes.GistIndex>`, and :class:`SP-GiST indexes
+-    <django.contrib.postgres.indexes.SpGistIndex>`.
++    In addition to B-Tree indexes (via :class:`Index`), PostgreSQL also
++    supports :class:`~django.contrib.postgres.indexes.GistIndex` and
++    :class:`~django.contrib.postgres.indexes.SpGistIndex` indexes.
+ 
+ .. _covering indexes: https://www.postgresql.org/docs/current/indexes-index-only-scans.html
+diff --git a/docs/ref/models/instances.txt b/docs/ref/models/instances.txt
+index a8be767aaf..323de16b1f 100644
+--- a/docs/ref/models/instances.txt
++++ b/docs/ref/models/instances.txt
+@@ -632,10 +632,9 @@ the value of 11 will be written back to the database.
+ The process can be made robust, :ref:`avoiding a race condition
+ <avoiding-race-conditions-using-f>`, as well as slightly faster by expressing
+ the update relative to the original field value, rather than as an explicit
+-assignment of a new value. Django provides :class:`F expressions
+-<django.db.models.F>` for performing this kind of relative update. Using
+-:class:`F expressions <django.db.models.F>`, the previous example is expressed
+-as:
++assignment of a new value. Django provides :ref:`f-expressions` for performing
++this kind of relative update. Using :ref:`f-expressions`, the previous example
++is expressed as:
+ 
+ .. code-block:: pycon
+ 
+@@ -644,9 +643,8 @@ as:
+     >>> product.number_sold = F("number_sold") + 1
+     >>> product.save()
+ 
+-For more details, see the documentation on :class:`F expressions
+-<django.db.models.F>` and their :ref:`use in update queries
+-<topics-db-queries-update>`.
++For more details, see the documentation on :ref:`f-expressions` and their
++:ref:`use in update queries <topics-db-queries-update>`.
+ 
+ .. _ref-models-update-fields:
+ 
+diff --git a/docs/ref/models/meta.txt b/docs/ref/models/meta.txt
+index 8aa553f073..4595362a4d 100644
+--- a/docs/ref/models/meta.txt
++++ b/docs/ref/models/meta.txt
+@@ -38,8 +38,8 @@ Retrieving a single field instance of a model by name
+     user, the :attr:`~.ForeignKey.related_name` set by the user, or the name
+     automatically generated by Django.
+ 
+-    :attr:`Hidden fields <django.db.models.Field.hidden>` cannot be retrieved
+-    by name.
++    Hidden fields, fields with :attr:`hidden=True
++    <django.db.models.Field.hidden>`, cannot be retrieved by name.
+ 
+     If a field with the given name is not found a
+     :class:`~django.core.exceptions.FieldDoesNotExist` exception will be
+@@ -80,7 +80,7 @@ Retrieving all field instances of a model
+ 
+     ``include_hidden``
+         ``False`` by default. If set to ``True``, ``get_fields()`` will include
+-        :attr:`hidden fields <django.db.models.Field.hidden>`.
++        fields with :attr:`hidden=True <django.db.models.Field.hidden>`.
+ 
+     .. code-block:: pycon
+ 
+@@ -127,9 +127,8 @@ Retrieving fields composing the primary key of a model
+ 
+     Returns a list of the fields composing the primary key of a model.
+ 
+-    When a :class:`composite primary key
+-    <django.db.models.CompositePrimaryKey>` is defined on a model it will
+-    contain all the :class:`fields <django.db.models.Field>` referenced by it.
++    When a :class:`~django.db.models.CompositePrimaryKey` is defined on a model
++    it will contain all the fields referenced by it.
+ 
+     .. code-block:: python
+ 
+@@ -149,8 +148,10 @@ Retrieving fields composing the primary key of a model
+             <django.db.models.fields.IntegerField: id>
+         ]
+ 
+-    Otherwise it will contain the single field declared as the
+-    :attr:`primary key <django.db.models.Field.primary_key>` of the model.
++    Otherwise it will contain the single field declared as the primary key of
++    the model, either explicitly with :attr:`primary_key=True
++    <django.db.models.Field.primary_key>` or implicitly as the :ref:`automatic
++    primary key <automatic-primary-key-fields>`.
+ 
+     .. code-block:: pycon
+ 
+diff --git a/docs/ref/models/querysets.txt b/docs/ref/models/querysets.txt
+index 3e7024211e..d5d681c65f 100644
+--- a/docs/ref/models/querysets.txt
++++ b/docs/ref/models/querysets.txt
+@@ -209,7 +209,7 @@ The lookup parameters (``**kwargs``) should be in the format described in
+ underlying SQL statement.
+ 
+ If you need to execute more complex queries (for example, queries with ``OR``
+-statements), you can use :class:`Q objects <django.db.models.Q>` (``*args``).
++statements), you can use :ref:`q-objects` (``*args``).
+ 
+ ``exclude()``
+ ~~~~~~~~~~~~~
+@@ -259,8 +259,8 @@ statements), you can use :class:`Q objects <django.db.models.Q>` (``*args``).
+ .. method:: annotate(*args, **kwargs)
+ 
+ Annotates each object in the ``QuerySet`` with the provided list of :doc:`query
+-expressions </ref/models/expressions>` or :class:`~django.db.models.Q` objects.
+-Each object can be annotated with:
++expressions </ref/models/expressions>` or :ref:`q-objects`. Each object can be
++annotated with:
+ 
+ * a simple value,  via ``Value()``;
+ * a reference to a field on the model (or any related models), via ``F()``;
+@@ -1276,9 +1276,9 @@ database.
+     :meth:`~django.db.models.fields.related.RelatedManager.create`,
+     :meth:`~django.db.models.fields.related.RelatedManager.remove`,
+     :meth:`~django.db.models.fields.related.RelatedManager.clear` or
+-    :meth:`~django.db.models.fields.related.RelatedManager.set`, on
+-    :class:`related managers<django.db.models.fields.related.RelatedManager>`,
+-    any prefetched cache for the relation will be cleared.
++    :meth:`~django.db.models.fields.related.RelatedManager.set`, on a
++    :class:`~django.db.models.fields.related.RelatedManager`, any prefetched
++    cache for the relation will be cleared.
+ 
+ You can also use the normal join syntax to do related fields of related
+ fields. Suppose we have an additional model to the example above::
+@@ -1433,8 +1433,8 @@ where prefetching with a custom ``QuerySet`` is useful:
+ 
+ * You want to prefetch only a subset of the related objects.
+ 
+-* You want to use performance optimization techniques like
+-  :meth:`deferred fields <defer()>`:
++* You want to use performance optimization techniques like deferring fields,
++  for example, via :meth:`defer` or :meth:`only`:
+ 
+   .. code-block:: pycon
+ 
+@@ -1797,11 +1797,10 @@ will always be fetched into the resulting queryset.
+     normalize your models and put the non-loaded data into a separate model
+     (and database table). If the columns *must* stay in the one table for some
+     reason, create a model with ``Meta.managed = False`` (see the
+-    :attr:`managed attribute <django.db.models.Options.managed>` documentation)
+-    containing just the fields you normally need to load and use that where you
+-    might otherwise call ``defer()``. This makes your code more explicit to the
+-    reader, is slightly faster and consumes a little less memory in the Python
+-    process.
++    :attr:`~django.db.models.Options.managed` documentation) containing just
++    the fields you normally need to load and use that where you might otherwise
++    call ``defer()``. This makes your code more explicit to the reader, is
++    slightly faster and consumes a little less memory in the Python process.
+ 
+     For example, both of these models use the same underlying database table::
+ 
+@@ -2266,9 +2265,9 @@ found, ``get_or_create()`` returns a tuple of that object and ``False``.
+     inserted.
+ 
+ You can specify more complex conditions for the retrieved object by chaining
+-``get_or_create()`` with ``filter()`` and using :class:`Q objects
+-<django.db.models.Q>`. For example, to retrieve Robert or Bob Marley if either
+-exists, and create the latter otherwise::
++``get_or_create()`` with ``filter()`` and using :ref:`q-objects`. For example,
++to retrieve Robert or Bob Marley if either exists, and create the latter
++otherwise::
+ 
+     from django.db.models import Q
+ 
+@@ -3161,8 +3160,8 @@ Pass these flags as keyword arguments. For example, when using PostgreSQL:
+ 
+ On some databases, flags may cause the query to be executed which could have
+ adverse effects on your database. For example, the ``ANALYZE`` flag supported
+-by MariaDB, MySQL, and PostgreSQL could result in changes to data if there are
+-triggers or if a function is called, even for a ``SELECT`` query.
++by MariaDB, MySQL 8.0.18+, and PostgreSQL could result in changes to data if
++there are triggers or if a function is called, even for a ``SELECT`` query.
+ 
+ .. _field-lookups:
+ 
+@@ -3963,8 +3962,8 @@ An optional argument that represents the :doc:`model field
+ ``filter``
+ ~~~~~~~~~~
+ 
+-An optional :class:`Q object <django.db.models.Q>` that's used to filter the
+-rows that are aggregated.
++An optional :ref:`Q object <q-objects>` that's used to filter the rows that
++are aggregated.
+ 
+ See :ref:`conditional-aggregation` and :ref:`filtering-on-annotations` for
+ example usage.
+@@ -4178,6 +4177,8 @@ Query-related tools
+ This section provides reference material for query-related tools not documented
+ elsewhere.
+ 
++.. _q-objects:
++
+ ``Q()`` objects
+ ---------------
+ 
+@@ -4282,7 +4283,7 @@ overridden by using a custom queryset in a related lookup.
+ 
+     .. attribute:: FilteredRelation.condition
+ 
+-        A :class:`~django.db.models.Q` object to control the filtering.
++        A :ref:`Q object <q-objects>` to control the filtering.
+ 
+ ``FilteredRelation`` is used with :meth:`~.QuerySet.annotate` to create an
+ ``ON`` clause when a ``JOIN`` is performed. It doesn't act on the default
+diff --git a/docs/ref/settings.txt b/docs/ref/settings.txt
+index b0750d3a42..8ac7a194f6 100644
+--- a/docs/ref/settings.txt
++++ b/docs/ref/settings.txt
+@@ -463,9 +463,9 @@ A list of trusted origins for unsafe requests (e.g. ``POST``).
+ For requests that include the ``Origin`` header, Django's CSRF protection
+ requires that header match the origin present in the ``Host`` header.
+ 
+-For a :meth:`secure <django.http.HttpRequest.is_secure>` unsafe
+-request that doesn't include the ``Origin`` header, the request must have a
+-``Referer`` header that matches the origin present in the ``Host`` header.
++For a secure (determined by :meth:`~django.http.HttpRequest.is_secure`) unsafe
++request that doesn't include the ``Origin`` header, the request must include a
++``Referer`` header that matches the origin in the ``Host`` header.
+ 
+ These checks prevent, for example, a ``POST`` request from
+ ``subdomain.example.com`` from succeeding against ``api.example.com``. If you
+@@ -1778,9 +1778,10 @@ Default: ``[]`` (Empty list)
+ List of compiled regular expression objects describing URLs that should be
+ ignored when reporting HTTP 404 errors via email (see
+ :doc:`/howto/error-reporting`). Regular expressions are matched against
+-:meth:`request's full paths <django.http.HttpRequest.get_full_path>` (including
+-query string, if any). Use this if your site does not provide a commonly
+-requested file such as ``favicon.ico`` or ``robots.txt``.
++request's full paths, as returned by
++:meth:`~django.http.HttpRequest.get_full_path` (including any query strings).
++Use this if your site does not provide a commonly requested file such as
++``favicon.ico`` or ``robots.txt``.
+ 
+ This is only used if
+ :class:`~django.middleware.common.BrokenLinkEmailsMiddleware` is enabled (see
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 670026077a..1430cb4f17 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -319,12 +319,6 @@ Dropped support for PostgreSQL 14
+ Upstream support for PostgreSQL 14 ends in November 2026. Django 6.1 supports
+ PostgreSQL 15 and higher.
+ 
+-Dropped support for MySQL < 8.4
+--------------------------------
+-
+-Upstream support for MySQL 8.0 ends in April 2026, and MySQL 8.1-8.3 are
+-short-term innovation releases. Django 6.1 supports MySQL 8.4 and higher.
+-
+ Miscellaneous
+ -------------
+ 
+diff --git a/docs/topics/auth/default.txt b/docs/topics/auth/default.txt
+index c4adb1d1fc..f9d216e1df 100644
+--- a/docs/topics/auth/default.txt
++++ b/docs/topics/auth/default.txt
+@@ -37,8 +37,8 @@ The primary attributes of the default user are:
+ * :attr:`~django.contrib.auth.models.User.first_name`
+ * :attr:`~django.contrib.auth.models.User.last_name`
+ 
+-See the :class:`full API documentation <django.contrib.auth.models.User>` for
+-full reference, the documentation that follows is more task oriented.
++See the :class:`~django.contrib.auth.models.User` API documentation for a
++complete reference. The documentation that follows is more task-oriented.
+ 
+ .. _topics-auth-creating-users:
+ 
+@@ -368,7 +368,7 @@ Authentication in web requests
+ ==============================
+ 
+ Django uses :doc:`sessions </topics/http/sessions>` and middleware to hook the
+-authentication system into :class:`request objects <django.http.HttpRequest>`.
++authentication system into :class:`~django.http.HttpRequest` objects.
+ 
+ These provide a :attr:`request.user <django.http.HttpRequest.user>`  attribute
+ and a :meth:`request.auser <django.http.HttpRequest.auser>` async method
+@@ -1619,9 +1619,9 @@ provides several built-in forms located in :mod:`django.contrib.auth.forms`:
+ .. class:: AdminPasswordChangeForm
+ 
+     A form used in the admin interface to change a user's password, including
+-    the ability to set an :meth:`unusable password
+-    <django.contrib.auth.models.User.set_unusable_password>`, which blocks the
+-    user from logging in with password-based authentication.
++    the ability to set an unusable password (via
++    :meth:`~django.contrib.auth.models.User.set_unusable_password`), which
++    blocks the user from logging in with password-based authentication.
+ 
+     Takes the ``user`` as the first positional argument.
+ 
+diff --git a/docs/topics/class-based-views/mixins.txt b/docs/topics/class-based-views/mixins.txt
+index 619636d8b9..bf577972a9 100644
+--- a/docs/topics/class-based-views/mixins.txt
++++ b/docs/topics/class-based-views/mixins.txt
+@@ -156,12 +156,13 @@ it.
+ 
+ To make a :class:`~django.template.response.TemplateResponse`,
+ :class:`ListView` then uses
+-:class:`~django.views.generic.list.MultipleObjectTemplateResponseMixin`; as
+-with :class:`~django.views.generic.detail.SingleObjectTemplateResponseMixin`
+-above, this overrides ``get_template_names()`` to provide :meth:`a range of
+-options <django.views.generic.list.MultipleObjectTemplateResponseMixin>`, with
+-the most commonly-used being ``<app_label>/<model_name>_list.html``, with the
+-``_list`` part again being taken from the
++:class:`~django.views.generic.list.MultipleObjectTemplateResponseMixin`.
++As with :class:`~django.views.generic.detail.SingleObjectTemplateResponseMixin`
++above, this overrides
++:meth:`~django.views.generic.list.MultipleObjectTemplateResponseMixin.get_template_names`
++to provide a range of options, with the most commonly-used being
++``<app_label>/<model_name>_list.html``, with the ``_list`` part again
++being taken from the
+ :attr:`~django.views.generic.list.MultipleObjectTemplateResponseMixin.template_name_suffix`
+ attribute. (The date based generic views use suffixes such as ``_archive``,
+ ``_archive_year`` and so on to use different templates for the various
+diff --git a/docs/topics/composite-primary-key.txt b/docs/topics/composite-primary-key.txt
+index 736bed5255..c299e4528a 100644
+--- a/docs/topics/composite-primary-key.txt
++++ b/docs/topics/composite-primary-key.txt
+@@ -199,8 +199,7 @@ Building composite primary key ready applications
+ 
+ Prior to the introduction of composite primary keys, the single field composing
+ the primary key of a model could be retrieved by introspecting the
+-:attr:`primary key <django.db.models.Field.primary_key>` attribute of its
+-fields:
++:attr:`~django.db.models.Field.primary_key` attribute of its fields:
+ 
+ .. code-block:: pycon
+ 
+@@ -214,10 +213,10 @@ fields:
+     <django.db.models.fields.AutoField: id>
+ 
+ Now that a primary key can be composed of multiple fields the
+-:attr:`primary key <django.db.models.Field.primary_key>` attribute can no
+-longer be relied upon to identify members of the primary key as it will be set
+-to ``False`` to maintain the invariant that at most one field per model will
+-have this attribute set to ``True``:
++:attr:`~django.db.models.Field.primary_key` attribute can no longer be relied
++upon to identify members of the primary key as it will be set to ``False`` to
++maintain the invariant that at most one field per model will have this
++attribute set to ``True``:
+ 
+ .. code-block:: pycon
+ 
+diff --git a/docs/topics/db/models.txt b/docs/topics/db/models.txt
+index 89870adb32..8c53aa7058 100644
+--- a/docs/topics/db/models.txt
++++ b/docs/topics/db/models.txt
+@@ -968,8 +968,8 @@ See :ref:`ref-models-update-fields` for more details.
+ 
+     Note that the :meth:`~Model.delete` method for an object is not
+     necessarily called when :ref:`deleting objects in bulk using a
+-    QuerySet <topics-db-queries-delete>` or as a result of a :attr:`cascading
+-    delete <django.db.models.ForeignKey.on_delete>`. To ensure customized
++    QuerySet <topics-db-queries-delete>` or as a result of a cascading delete
++    (see :attr:`~django.db.models.ForeignKey.on_delete`). To ensure customized
+     delete logic gets executed, you can use
+     :data:`~django.db.models.signals.pre_delete` and/or
+     :data:`~django.db.models.signals.post_delete` signals.
+diff --git a/docs/topics/db/optimization.txt b/docs/topics/db/optimization.txt
+index e03c9c6354..9c4ba314ae 100644
+--- a/docs/topics/db/optimization.txt
++++ b/docs/topics/db/optimization.txt
+@@ -133,8 +133,8 @@ For instance:
+ * At the most basic level, use :ref:`filter and exclude <queryset-api>` to do
+   filtering in the database.
+ 
+-* Use :class:`F expressions <django.db.models.F>` to filter
+-  based on other fields within the same model.
++* Use :ref:`f-expressions` to filter based on other fields within the same
++  model.
+ 
+ * Use :doc:`annotate to do aggregation in the database
+   </topics/db/aggregation>`.
+@@ -396,9 +396,8 @@ number of SQL queries. For example::
+     Entry.objects.create(headline="This is a test")
+     Entry.objects.create(headline="This is only a test")
+ 
+-Note that there are a number of :meth:`caveats to this method
+-<django.db.models.query.QuerySet.bulk_create>`, so make sure it's appropriate
+-for your use case.
++Note that :meth:`~django.db.models.query.QuerySet.bulk_create` has several
++caveats, so ensure it's appropriate for your use case.
+ 
+ Update in bulk
+ --------------
+@@ -427,9 +426,8 @@ The following example::
+     entries[1].headline = "This is no longer a test"
+     entries[1].save()
+ 
+-Note that there are a number of :meth:`caveats to this method
+-<django.db.models.query.QuerySet.bulk_update>`, so make sure it's appropriate
+-for your use case.
++Note that :meth:`~django.db.models.query.QuerySet.bulk_update` has several
++caveats, so ensure it's appropriate for your use case.
+ 
+ Insert in bulk
+ --------------
+@@ -491,12 +489,12 @@ objects to reduce the number of SQL queries. For example::
+ 
+ ...where ``Band`` and ``Artist`` are models with a many-to-many relationship.
+ 
+-When removing different pairs of objects from :class:`ManyToManyFields
+-<django.db.models.ManyToManyField>`, use
+-:meth:`~django.db.models.query.QuerySet.delete` on a
+-:class:`~django.db.models.Q` expression with multiple
+-:attr:`~django.db.models.ManyToManyField.through`  model instances to reduce
+-the number of SQL queries. For example::
++When removing multiple many-to-many relationships involving several instances
++of the related models, use the :meth:`~django.db.models.query.QuerySet.delete`
++method on a filtered queryset of the field's
++:attr:`~django.db.models.ManyToManyField.through` model. By combining multiple
++conditions with :ref:`q-objects`, you can delete several relationships in a
++single query. For example::
+ 
+     from django.db.models import Q
+ 
+diff --git a/docs/topics/db/queries.txt b/docs/topics/db/queries.txt
+index ed1d3ea9ed..f6b8717f58 100644
+--- a/docs/topics/db/queries.txt
++++ b/docs/topics/db/queries.txt
+@@ -541,9 +541,10 @@ is ``'Beatles Blog'``:
+ 
+ This spanning can be as deep as you'd like.
+ 
+-It works backwards, too. While it :attr:`can be customized
+-<.ForeignKey.related_query_name>`, by default you refer to a "reverse"
+-relationship in a lookup using the lowercase name of the model.
++It works backwards, too. While it can be customized by setting
++:class:`~django.db.models.ForeignKey.related_query_name`, by default you
++refer to a "reverse" relationship in a lookup using the lowercase name of the
++model.
+ 
+ This example retrieves all ``Blog`` objects which have at least one ``Entry``
+ whose ``headline`` contains ``'Lennon'``:
+@@ -692,10 +693,10 @@ In the examples given so far, we have constructed filters that compare
+ the value of a model field with a constant. But what if you want to compare
+ the value of a model field with another field on the same model?
+ 
+-Django provides :class:`F expressions <django.db.models.F>` to allow such
+-comparisons. Instances of ``F()`` act as a reference to a model field within a
+-query. These references can then be used in query filters to compare the values
+-of two different fields on the same model instance.
++Django provides :ref:`f-expressions` to allow such comparisons. Instances of
++``F()`` act as a reference to a model field within a query. These references
++can then be used in query filters to compare the values of two different fields
++on the same model instance.
+ 
+ For example, to find a list of all blog entries that have had more comments
+ than pingbacks, we construct an ``F()`` object to reference the pingback count,
+@@ -1370,12 +1371,11 @@ Complex lookups with ``Q`` objects
+ 
+ Keyword argument queries -- in :meth:`~django.db.models.query.QuerySet.filter`,
+ etc. -- are "AND"ed together. If you need to execute more complex queries (for
+-example, queries with ``OR`` statements), you can use
+-:class:`Q objects <django.db.models.Q>`.
++example, queries with ``OR`` statements), you can use :ref:`q-objects`.
+ 
+-A :class:`Q object <django.db.models.Q>` (``django.db.models.Q``) is an object
+-used to encapsulate a collection of keyword arguments. These keyword arguments
+-are specified as in "Field lookups" above.
++A :ref:`Q object <q-objects>` (``django.db.models.Q``) is an object used to
++encapsulate a collection of keyword arguments. These keyword arguments are
++specified as in "Field lookups" above.
+ 
+ For example, this ``Q`` object encapsulates a single ``LIKE`` query::
+ 
+@@ -1659,10 +1659,10 @@ them and call :meth:`~django.db.models.Model.save`::
+     for item in my_queryset:
+         item.save()
+ 
+-Calls to update can also use :class:`F expressions <django.db.models.F>` to
+-update one field based on the value of another field in the model. This is
+-especially useful for incrementing counters based upon their current value. For
+-example, to increment the pingback count for every entry in the blog:
++Calls to update can also use :ref:`f-expressions` to update one field based on
++the value of another field in the model. This is especially useful for
++incrementing counters based upon their current value. For example, to increment
++the pingback count for every entry in the blog:
+ 
+ .. code-block:: pycon
+ 
+diff --git a/docs/topics/forms/formsets.txt b/docs/topics/forms/formsets.txt
+index b3ea14dc27..28597464a3 100644
+--- a/docs/topics/forms/formsets.txt
++++ b/docs/topics/forms/formsets.txt
+@@ -50,8 +50,9 @@ following example will create a formset class to display two blank forms:
+ 
+ Formsets can be iterated and indexed, accessing forms in the order they were
+ created. You can reorder the forms by overriding the default
+-:meth:`iteration <object.__iter__>` and
+-:meth:`indexing <object.__getitem__>` behavior if needed.
++:meth:`~object.__iter__` and :meth:`~object.__getitem__` methods if needed.
++(For more information on implementing these methods, see the
++:term:`Python documentation on sequences <sequence>`.)
+ 
+ .. _formsets-initial-data:
+ 
+diff --git a/docs/topics/forms/modelforms.txt b/docs/topics/forms/modelforms.txt
+index a673a179f6..c46412654c 100644
+--- a/docs/topics/forms/modelforms.txt
++++ b/docs/topics/forms/modelforms.txt
+@@ -299,14 +299,14 @@ for more information on the model's ``clean()`` hook.
+ Considerations regarding model's ``error_messages``
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-Error messages defined at the
+-:attr:`form field <django.forms.Field.error_messages>` level or at the
++Error messages defined at the form field level (
++:attr:`django.forms.Field.error_messages`) or at the
+ :ref:`form Meta <modelforms-overriding-default-fields>` level always take
+-precedence over the error messages defined at the
+-:attr:`model field <django.db.models.Field.error_messages>` level.
++precedence over the error messages defined at the model field level
++(:attr:`django.db.models.Field.error_messages`).
+ 
+-Error messages  defined on :attr:`model fields
+-<django.db.models.Field.error_messages>` are only used when the
++Error messages defined on model fields
++(:attr:`django.db.models.Field.error_messages`) are only used when the
+ ``ValidationError`` is raised during the :ref:`model validation
+ <validating-objects>` step and no corresponding error messages are defined at
+ the form level.
+diff --git a/docs/topics/http/shortcuts.txt b/docs/topics/http/shortcuts.txt
+index dfab9a5f5b..300cf2041c 100644
+--- a/docs/topics/http/shortcuts.txt
++++ b/docs/topics/http/shortcuts.txt
+@@ -206,7 +206,7 @@ Arguments
+     the object.
+ 
+ ``*args``
+-    :class:`Q objects <django.db.models.Q>`.
++    :ref:`q-objects`.
+ 
+ ``**kwargs``
+     Lookup parameters, which should be in the format accepted by ``get()`` and
+@@ -286,7 +286,7 @@ Arguments
+     list.
+ 
+ ``*args``
+-    :class:`Q objects <django.db.models.Q>`.
++    :ref:`q-objects`.
+ 
+ ``**kwargs``
+     Lookup parameters, which should be in the format accepted by ``get()`` and
+diff --git a/docs/topics/i18n/translation.txt b/docs/topics/i18n/translation.txt
+index 560aa476a1..fe46c1bad3 100644
+--- a/docs/topics/i18n/translation.txt
++++ b/docs/topics/i18n/translation.txt
+@@ -715,7 +715,7 @@ An example:
+ .. code-block:: html+django
+ 
+     {% blocktranslate count counter=list|length %}
+-    There is {{ counter }} {{ name }} object.
++    There is only one {{ name }} object.
+     {% plural %}
+     There are {{ counter }} {{ name }} objects.
+     {% endblocktranslate %}
+@@ -1043,7 +1043,7 @@ The ``JavaScriptCatalog`` view
+ 
+     .. attribute:: packages
+ 
+-        A list of :attr:`application names <django.apps.AppConfig.name>` among
++        A list of application names (:attr:`.AppConfig.name`) among the
+         installed applications. Those apps should contain a ``locale``
+         directory. All those catalogs plus all catalogs found in
+         :setting:`LOCALE_PATHS` (which are always included) are merged into one
+diff --git a/docs/topics/testing/tools.txt b/docs/topics/testing/tools.txt
+index b2b89556bd..eda1849334 100644
+--- a/docs/topics/testing/tools.txt
++++ b/docs/topics/testing/tools.txt
+@@ -801,26 +801,21 @@ A subclass of :class:`unittest.TestCase` that adds this functionality:
+ 
+ * Some useful assertions like:
+ 
+-  * Checking that a callable :meth:`raises a certain exception
+-    <SimpleTestCase.assertRaisesMessage>`.
+-  * Checking that a callable :meth:`triggers a certain warning
+-    <SimpleTestCase.assertWarnsMessage>`.
+-  * Testing form field :meth:`rendering and error treatment
+-    <SimpleTestCase.assertFieldOutput>`.
+-  * Testing :meth:`HTML responses for the presence/lack of a given fragment
+-    <SimpleTestCase.assertContains>`.
+-  * Verifying that a template :meth:`has/hasn't been used to generate a given
+-    response content <SimpleTestCase.assertTemplateUsed>`.
+-  * Verifying that two :meth:`URLs <SimpleTestCase.assertURLEqual>` are equal.
+-  * Verifying an HTTP :meth:`redirect <SimpleTestCase.assertRedirects>` is
+-    performed by the app.
+-  * Robustly testing two :meth:`HTML fragments
+-    <SimpleTestCase.assertHTMLEqual>` for equality/inequality or
+-    :meth:`containment <SimpleTestCase.assertInHTML>`.
+-  * Robustly testing two :meth:`XML fragments <SimpleTestCase.assertXMLEqual>`
+-    for equality/inequality.
+-  * Robustly testing two :meth:`JSON fragments
+-    <SimpleTestCase.assertJSONEqual>` for equality.
++  =========================================== ======================================
++  Assertion                                   What it checks
++  =========================================== ======================================
++  :meth:`~SimpleTestCase.assertRaisesMessage` That a callable raises a certain exception
++  :meth:`~SimpleTestCase.assertWarnsMessage`  That a callable triggers a certain warning
++  :meth:`~SimpleTestCase.assertFieldOutput`   Form field rendering and error output
++  :meth:`~SimpleTestCase.assertContains`      Presence or absence of HTML fragments
++  :meth:`~SimpleTestCase.assertTemplateUsed`  Template usage in a response
++  :meth:`~SimpleTestCase.assertURLEqual`      That two URLs are equal
++  :meth:`~SimpleTestCase.assertRedirects`     That an HTTP redirect occurred
++  :meth:`~SimpleTestCase.assertHTMLEqual`     HTML fragment equality
++  :meth:`~SimpleTestCase.assertInHTML`        HTML fragment containment
++  :meth:`~SimpleTestCase.assertXMLEqual`      XML fragment equality or inequality
++  :meth:`~SimpleTestCase.assertJSONEqual`     JSON fragment equality
++  =========================================== ======================================
+ 
+ * The ability to run tests with :ref:`modified settings <overriding-settings>`.
+ * Using the :attr:`~SimpleTestCase.client` :class:`~django.test.Client`.
+@@ -1688,7 +1683,7 @@ your test suite.
+ 
+ .. method:: SimpleTestCase.assertContains(response, text, count=None, status_code=200, msg_prefix='', html=False)
+ 
+-    Asserts that a :class:`response <django.http.HttpResponse>` produced the
++    Asserts that an :class:`~django.http.HttpResponse` produced the
+     given :attr:`~django.http.HttpResponse.status_code` and that ``text``
+     appears in its :attr:`~django.http.HttpResponse.content`. If ``count``
+     is provided, ``text`` must occur exactly ``count`` times in the response.
+@@ -1701,7 +1696,7 @@ your test suite.
+ 
+ .. method:: SimpleTestCase.assertNotContains(response, text, status_code=200, msg_prefix='', html=False)
+ 
+-    Asserts that a :class:`response <django.http.HttpResponse>` produced the
++    Asserts that an :class:`~django.http.HttpResponse` produced the
+     given :attr:`~django.http.HttpResponse.status_code` and that ``text`` does
+     *not* appear in its :attr:`~django.http.HttpResponse.content`.
+ 
+@@ -1716,8 +1711,8 @@ your test suite.
+     Asserts that the template with the given name was used in rendering the
+     response.
+ 
+-    ``response`` must be a response instance returned by the
+-    :class:`test client <django.test.Response>`.
++    ``response`` must be a :class:`~django.test.Response` instance returned by
++    the test client.
+ 
+     ``template_name`` should be a string such as ``'admin/index.html'``.
+ 
+@@ -1749,9 +1744,10 @@ your test suite.
+ 
+ .. method:: SimpleTestCase.assertRedirects(response, expected_url, status_code=302, target_status_code=200, msg_prefix='', fetch_redirect_response=True)
+ 
+-    Asserts that the :class:`response <django.http.HttpResponse>` returned a
+-    :attr:`~django.http.HttpResponse.status_code` redirect status, redirected
+-    to ``expected_url`` (including any ``GET`` data), and that the final page
++    Asserts that the :class:`~django.http.HttpResponse` returned a response
++    with a redirect status (based on its
++    :attr:`~django.http.HttpResponse.status_code`), redirected to
++    ``expected_url`` (including any ``GET`` data), and that the final response
+     was received with ``target_status_code``.
+ 
+     If your request used the ``follow`` argument, the ``expected_url`` and
+diff --git a/tests/aggregation_regress/tests.py b/tests/aggregation_regress/tests.py
+index 5f17169dc6..3e1a6a71f9 100644
+--- a/tests/aggregation_regress/tests.py
++++ b/tests/aggregation_regress/tests.py
+@@ -171,25 +171,6 @@ class AggregationTests(TestCase):
+         for attr, value in kwargs.items():
+             self.assertEqual(getattr(obj, attr), value)
+ 
+-    def test_count_preserve_group_by(self):
+-        # new release of the same book
+-        Book.objects.create(
+-            isbn="113235613",
+-            name=self.b4.name,
+-            pages=self.b4.pages,
+-            rating=4.0,
+-            price=Decimal("39.69"),
+-            contact=self.a5,
+-            publisher=self.p3,
+-            pubdate=datetime.date(2018, 11, 3),
+-        )
+-        qs = Book.objects.values("contact__name", "publisher__name").annotate(
+-            publications=Count("id")
+-        )
+-        self.assertEqual(qs.count(), Book.objects.count() - 1)
+-        self.assertEqual(qs.order_by("id").count(), Book.objects.count())
+-        self.assertEqual(qs.extra(order_by=["id"]).count(), Book.objects.count())
+-
+     def test_annotation_with_value(self):
+         values = (
+             Book.objects.filter(
+diff --git a/tests/backends/mysql/tests.py b/tests/backends/mysql/tests.py
+index 15228d254f..e718f9fae4 100644
+--- a/tests/backends/mysql/tests.py
++++ b/tests/backends/mysql/tests.py
+@@ -109,8 +109,8 @@ class Tests(TestCase):
+             mocked_get_database_version.return_value = (10, 5)
+             msg = "MariaDB 10.6 or later is required (found 10.5)."
+         else:
+-            mocked_get_database_version.return_value = (8, 0, 31)
+-            msg = "MySQL 8.4 or later is required (found 8.0.31)."
++            mocked_get_database_version.return_value = (8, 0, 4)
++            msg = "MySQL 8.0.11 or later is required (found 8.0.4)."
+ 
+         with self.assertRaisesMessage(NotSupportedError, msg):
+             connection.check_database_version_supported()
+diff --git a/tests/distinct_on_fields/tests.py b/tests/distinct_on_fields/tests.py
+index f03e05ac73..93b3f27aec 100644
+--- a/tests/distinct_on_fields/tests.py
++++ b/tests/distinct_on_fields/tests.py
+@@ -178,9 +178,3 @@ class DistinctOnTests(TestCase):
+             .order_by("nAmEAlIaS")
+         )
+         self.assertSequenceEqual(qs, [self.p1_o1, self.p2_o1, self.p3_o1])
+-
+-    def test_disallowed_update_distinct_on(self):
+-        qs = Staff.objects.distinct("organisation").order_by("organisation")
+-        msg = "Cannot call update() after .distinct(*fields)."
+-        with self.assertRaisesMessage(TypeError, msg):
+-            qs.update(name="p4")
+diff --git a/tests/queries/test_explain.py b/tests/queries/test_explain.py
+index 59bd0e8d08..95ca913cfc 100644
+--- a/tests/queries/test_explain.py
++++ b/tests/queries/test_explain.py
+@@ -159,7 +159,9 @@ class ExplainTests(TestCase):
+         self.assertEqual(len(captured_queries), 1)
+         self.assertIn("FORMAT=TRADITIONAL", captured_queries[0]["sql"])
+ 
+-    @unittest.skipUnless(connection.vendor == "mysql", "MySQL specific")
++    @unittest.skipUnless(
++        connection.vendor == "mysql", "MariaDB and MySQL >= 8.0.18 specific."
++    )
+     def test_mysql_analyze(self):
+         qs = Tag.objects.filter(name="test")
+         with CaptureQueriesContext(connection) as captured_queries:

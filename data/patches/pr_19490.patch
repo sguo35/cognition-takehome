@@ -1,0 +1,840 @@
+diff --git a/django/contrib/auth/middleware.py b/django/contrib/auth/middleware.py
+index 6be3552cad..880563bc5b 100644
+--- a/django/contrib/auth/middleware.py
++++ b/django/contrib/auth/middleware.py
+@@ -1,8 +1,7 @@
+-import warnings
+ from functools import partial
+ from urllib.parse import urlsplit
+ 
+-from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
++from asgiref.sync import iscoroutinefunction, markcoroutinefunction
+ 
+ from django.conf import settings
+ from django.contrib import auth
+@@ -11,7 +10,7 @@ from django.contrib.auth.backends import RemoteUserBackend
+ from django.contrib.auth.views import redirect_to_login
+ from django.core.exceptions import ImproperlyConfigured
+ from django.shortcuts import resolve_url
+-from django.utils.deprecation import MiddlewareMixin, RemovedInDjango61Warning
++from django.utils.deprecation import MiddlewareMixin
+ from django.utils.functional import SimpleLazyObject
+ 
+ 
+@@ -129,10 +128,6 @@ class RemoteUserMiddleware:
+     def __call__(self, request):
+         if self.is_async:
+             return self.__acall__(request)
+-        self.process_request(request)
+-        return self.get_response(request)
+-
+-    def process_request(self, request):
+         # AuthenticationMiddleware is required so that request.user exists.
+         if not hasattr(request, "user"):
+             raise ImproperlyConfigured(
+@@ -150,13 +145,13 @@ class RemoteUserMiddleware:
+             # AnonymousUser by the AuthenticationMiddleware).
+             if self.force_logout_if_no_header and request.user.is_authenticated:
+                 self._remove_invalid_user(request)
+-            return
++            return self.get_response(request)
+         # If the user is already authenticated and that user is the user we are
+         # getting passed in the headers, then the correct user is already
+         # persisted in the session and we don't need to continue.
+         if request.user.is_authenticated:
+             if request.user.get_username() == self.clean_username(username, request):
+-                return
++                return self.get_response(request)
+             else:
+                 # An authenticated user is associated with the request, but
+                 # it does not match the authorized user in the header.
+@@ -170,26 +165,9 @@ class RemoteUserMiddleware:
+             # by logging the user in.
+             request.user = user
+             auth.login(request, user)
++        return self.get_response(request)
+ 
+     async def __acall__(self, request):
+-        # RemovedInDjango61Warning.
+-        if (
+-            self.__class__.process_request is not RemoteUserMiddleware.process_request
+-            and self.__class__.aprocess_request is RemoteUserMiddleware.aprocess_request
+-        ):
+-            warnings.warn(
+-                "Support for subclasses of RemoteUserMiddleware that override "
+-                "process_request() without overriding aprocess_request() is "
+-                "deprecated.",
+-                category=RemovedInDjango61Warning,
+-                stacklevel=2,
+-            )
+-            await sync_to_async(self.process_request, thread_sensitive=True)(request)
+-            return await self.get_response(request)
+-        await self.aprocess_request(request)
+-        return await self.get_response(request)
+-
+-    async def aprocess_request(self, request):
+         # AuthenticationMiddleware is required so that request.user exists.
+         if not hasattr(request, "user"):
+             raise ImproperlyConfigured(
+@@ -209,14 +187,14 @@ class RemoteUserMiddleware:
+                 user = await request.auser()
+                 if user.is_authenticated:
+                     await self._aremove_invalid_user(request)
+-            return
++            return await self.get_response(request)
+         user = await request.auser()
+         # If the user is already authenticated and that user is the user we are
+         # getting passed in the headers, then the correct user is already
+         # persisted in the session and we don't need to continue.
+         if user.is_authenticated:
+             if user.get_username() == self.clean_username(username, request):
+-                return
++                return await self.get_response(request)
+             else:
+                 # An authenticated user is associated with the request, but
+                 # it does not match the authorized user in the header.
+@@ -231,6 +209,8 @@ class RemoteUserMiddleware:
+             request.user = user
+             await auth.alogin(request, user)
+ 
++        return await self.get_response(request)
++
+     def clean_username(self, username, request):
+         """
+         Allow the backend to clean the username, if the backend defines a
+diff --git a/django/db/models/aggregates.py b/django/db/models/aggregates.py
+index 444d72addb..2a7ed23bc3 100644
+--- a/django/db/models/aggregates.py
++++ b/django/db/models/aggregates.py
+@@ -95,7 +95,7 @@ class Aggregate(Func):
+             raise TypeError(f"{self.__class__.__name__} does not allow default.")
+ 
+         self.distinct = distinct
+-        self.filter = None if filter is None else AggregateFilter(filter)
++        self.filter = filter and AggregateFilter(filter)
+         self.default = default
+         self.order_by = AggregateOrderBy.from_param(
+             f"{self.__class__.__name__}.order_by", order_by
+@@ -120,6 +120,16 @@ class Aggregate(Func):
+     ):
+         # Aggregates are not allowed in UPDATE queries, so ignore for_save
+         c = super().resolve_expression(query, allow_joins, reuse, summarize)
++        c.filter = (
++            c.filter.resolve_expression(query, allow_joins, reuse, summarize)
++            if c.filter
++            else None
++        )
++        c.order_by = (
++            c.order_by.resolve_expression(query, allow_joins, reuse, summarize)
++            if c.order_by
++            else None
++        )
+         if summarize:
+             # Summarized aggregates cannot refer to summarized aggregates.
+             for ref in c.get_refs():
+diff --git a/docs/internals/deprecation.txt b/docs/internals/deprecation.txt
+index e6db513dae..2e0dbb02e5 100644
+--- a/docs/internals/deprecation.txt
++++ b/docs/internals/deprecation.txt
+@@ -55,10 +55,6 @@ details on these changes.
+   ``django.contrib.postgres.aggregates.JSONBAgg``, and
+   ``django.contrib.postgres.aggregates.StringAgg`` will be removed.
+ 
+-* Support for subclasses of ``RemoteUserMiddleware`` that override
+-  ``process_request()`` without overriding ``aprocess_request()`` will be
+-  removed.
+-
+ .. _deprecation-removed-in-6.0:
+ 
+ 6.0
+diff --git a/docs/intro/reusable-apps.txt b/docs/intro/reusable-apps.txt
+index 100ba44c31..2afc3f2ddd 100644
+--- a/docs/intro/reusable-apps.txt
++++ b/docs/intro/reusable-apps.txt
+@@ -209,7 +209,7 @@ this. For a small app like polls, this process isn't too difficult.
+        :caption: ``django-polls/pyproject.toml``
+ 
+        [build-system]
+-       requires = ["setuptools>=61.0"]
++       requires = ["setuptools>=69.3"]
+        build-backend = "setuptools.build_meta"
+ 
+        [project]
+@@ -285,7 +285,7 @@ this. For a small app like polls, this process isn't too difficult.
+ #. Check that the :pypi:`build` package is installed (``python -m pip install
+    build``) and try building your package by running ``python -m build`` inside
+    ``django-polls``. This creates a directory called ``dist`` and builds your
+-   new package into source and binary formats, ``django-polls-0.1.tar.gz`` and
++   new package into source and binary formats, ``django_polls-0.1.tar.gz`` and
+    ``django_polls-0.1-py3-none-any.whl``.
+ 
+ For more information on packaging, see Python's `Tutorial on Packaging and
+@@ -315,7 +315,7 @@ working. We'll now fix this by installing our new ``django-polls`` package.
+ 
+    .. code-block:: shell
+ 
+-      python -m pip install --user django-polls/dist/django-polls-0.1.tar.gz
++      python -m pip install --user django-polls/dist/django_polls-0.1.tar.gz
+ 
+ #. Update ``mysite/settings.py`` to point to the new module name::
+ 
+diff --git a/docs/ref/forms/renderers.txt b/docs/ref/forms/renderers.txt
+index 81bdc29cb4..de9a195949 100644
+--- a/docs/ref/forms/renderers.txt
++++ b/docs/ref/forms/renderers.txt
+@@ -40,7 +40,7 @@ discussion.
+ Use one of the :ref:`built-in template form renderers
+ <built-in-template-form-renderers>` or implement your own. Custom renderers
+ must implement a ``render(template_name, context, request=None)`` method. It
+-should return a rendered template (as a string) or raise
++should return a rendered templates (as a string) or raise
+ :exc:`~django.template.TemplateDoesNotExist`.
+ 
+ .. class:: BaseRenderer
+diff --git a/docs/releases/5.2.2.txt b/docs/releases/5.2.2.txt
+index a506430b33..f6787bff08 100644
+--- a/docs/releases/5.2.2.txt
++++ b/docs/releases/5.2.2.txt
+@@ -18,14 +18,3 @@ Bugfixes
+ 
+ * Fixed a regression in Django 5.2 that caused a crash when no arguments were
+   passed into ``QuerySet.union()`` (:ticket:`36388`).
+-
+-* Fixed a regression in Django 5.2 where subclasses of ``RemoteUserMiddleware``
+-  that had overridden ``process_request()`` were no longer supported
+-  (:ticket:`36390`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when using ``OuterRef``
+-  in the ``filter`` argument of an ``Aggregate`` expression (:ticket:`36404`).
+-
+-* Fixed a regression in Django 5.2 that caused a crash when using ``OuterRef``
+-  in PostgreSQL aggregate functions ``ArrayAgg``, ``StringAgg``, and
+-  ``JSONBAgg`` (:ticket:`36405`).
+diff --git a/docs/releases/5.2.txt b/docs/releases/5.2.txt
+index feaeb9436a..32a0b35951 100644
+--- a/docs/releases/5.2.txt
++++ b/docs/releases/5.2.txt
+@@ -488,7 +488,3 @@ Miscellaneous
+   ``django.contrib.postgres.aggregates.JSONBAgg``, and
+   ``django.contrib.postgres.aggregates.StringAgg`` is deprecated in favor
+   of the ``order_by`` argument.
+-
+-* Support for subclasses of ``RemoteUserMiddleware`` that override
+-  ``process_request()`` without overriding ``aprocess_request()`` is
+-  deprecated.
+diff --git a/tests/aggregation/test_filter_argument.py b/tests/aggregation/test_filter_argument.py
+index 1a17703a86..75835edb0b 100644
+--- a/tests/aggregation/test_filter_argument.py
++++ b/tests/aggregation/test_filter_argument.py
+@@ -84,10 +84,6 @@ class FilteredAggregateTests(TestCase):
+                     Author.objects.aggregate(age=agg)["age"], expected_result
+                 )
+ 
+-    def test_empty_filtered_aggregates(self):
+-        agg = Count("pk", filter=Q())
+-        self.assertEqual(Author.objects.aggregate(count=agg)["count"], 3)
+-
+     def test_double_filtered_aggregates(self):
+         agg = Sum("age", filter=Q(Q(name="test2") & ~Q(name="test")))
+         self.assertEqual(Author.objects.aggregate(age=agg)["age"], 60)
+@@ -186,23 +182,6 @@ class FilteredAggregateTests(TestCase):
+         )
+         self.assertEqual(aggregate, {"max_rating": 4.5})
+ 
+-    def test_filtered_aggregrate_ref_in_subquery_annotation(self):
+-        aggs = (
+-            Author.objects.annotate(
+-                count=Subquery(
+-                    Book.objects.annotate(
+-                        weird_count=Count(
+-                            "pk",
+-                            filter=Q(pages=OuterRef("age")),
+-                        )
+-                    ).values("weird_count")[:1]
+-                ),
+-            )
+-            .order_by("pk")
+-            .aggregate(sum=Sum("count"))
+-        )
+-        self.assertEqual(aggs["sum"], 0)
+-
+     def test_filtered_aggregate_on_exists(self):
+         aggregate = Book.objects.values("publisher").aggregate(
+             max_rating=Max(
+diff --git a/tests/aggregation/tests.py b/tests/aggregation/tests.py
+index 1cf3a8f66e..db61716e2e 100644
+--- a/tests/aggregation/tests.py
++++ b/tests/aggregation/tests.py
+@@ -576,7 +576,7 @@ class AggregateTestCase(TestCase):
+         books = Book.objects.aggregate(
+             ratings=StringAgg(Cast(F("rating"), CharField()), Value(","), distinct=True)
+         )
+-        self.assertCountEqual(books["ratings"].split(","), ["3", "4", "4.5", "5"])
++        self.assertEqual(books["ratings"], "3,4,4.5,5")
+ 
+     @skipIfDBFeature("supports_aggregate_distinct_multiple_argument")
+     def test_raises_error_on_multiple_argument_distinct(self):
+@@ -2413,35 +2413,6 @@ class AggregateTestCase(TestCase):
+         }
+         self.assertEqual(values, expected_values)
+ 
+-    @skipUnlessDBFeature("supports_aggregate_order_by_clause")
+-    def test_string_agg_filter_outerref(self):
+-        values = (
+-            Publisher.objects.annotate(
+-                stringagg=Subquery(
+-                    Book.objects.annotate(
+-                        stringagg=StringAgg(
+-                            "name",
+-                            delimiter=Value(";"),
+-                            order_by=OuterRef("num_awards"),
+-                        )
+-                    ).values("stringagg")[:1]
+-                )
+-            )
+-            .values("stringagg")
+-            .order_by("id")
+-        )
+-
+-        self.assertQuerySetEqual(
+-            values,
+-            [
+-                {
+-                    "stringagg": "The Definitive Guide to Django: "
+-                    "Web Development Done Right"
+-                }
+-            ]
+-            * 5,
+-        )
+-
+     @skipUnlessDBFeature("supports_json_field", "supports_aggregate_order_by_clause")
+     def test_string_agg_jsonfield_order_by(self):
+         Employee.objects.bulk_create(
+diff --git a/tests/auth_tests/test_remote_user.py b/tests/auth_tests/test_remote_user.py
+index 4b5902b586..67748d6c23 100644
+--- a/tests/auth_tests/test_remote_user.py
++++ b/tests/auth_tests/test_remote_user.py
+@@ -13,7 +13,6 @@ from django.test import (
+     modify_settings,
+     override_settings,
+ )
+-from django.utils.deprecation import RemovedInDjango61Warning
+ 
+ 
+ @override_settings(ROOT_URLCONF="auth_tests.urls")
+@@ -488,51 +487,3 @@ class PersistentRemoteUserTest(RemoteUserTest):
+         response = await self.async_client.get("/remote_user/")
+         self.assertFalse(response.context["user"].is_anonymous)
+         self.assertEqual(response.context["user"].username, "knownuser")
+-
+-
+-# RemovedInDjango61Warning.
+-class CustomProcessRequestMiddlewareSyncOnly(RemoteUserMiddleware):
+-    def process_request(self, request):
+-        raise NotImplementedError("process_request has not been implemented.")
+-
+-
+-# RemovedInDjango61Warning.
+-class CustomProcessRequestMiddleware(RemoteUserMiddleware):
+-    def process_request(self, request):
+-        raise NotImplementedError("process_request has not been implemented.")
+-
+-    async def aprocess_request(self, request):
+-        raise NotImplementedError("aprocess_request has not been implemented.")
+-
+-
+-# RemovedInDjango61Warning.
+-@override_settings(ROOT_URLCONF="auth_tests.urls")
+-class CustomProcessRequestMiddlewareTest(TestCase):
+-    @modify_settings(
+-        MIDDLEWARE={
+-            "append": "auth_tests.test_remote_user."
+-            "CustomProcessRequestMiddlewareSyncOnly"
+-        }
+-    )
+-    async def test_async_warns_sync_only_middleware(self):
+-        deprecation_msg = (
+-            "Support for subclasses of RemoteUserMiddleware that override "
+-            "process_request() without overriding aprocess_request() is "
+-            "deprecated."
+-        )
+-        error_msg = "process_request has not been implemented."
+-        with (
+-            self.assertWarnsMessage(RemovedInDjango61Warning, deprecation_msg),
+-            self.assertRaisesMessage(NotImplementedError, error_msg),
+-        ):
+-            await self.async_client.get("/remote_user/")
+-
+-    @modify_settings(
+-        MIDDLEWARE={
+-            "append": "auth_tests.test_remote_user.CustomProcessRequestMiddleware"
+-        }
+-    )
+-    async def test_async_no_warning_sync_and_async_middleware(self):
+-        error_msg = "aprocess_request has not been implemented."
+-        with self.assertRaisesMessage(NotImplementedError, error_msg):
+-            await self.async_client.get("/remote_user/")
+diff --git a/tests/csrf_tests/tests.py b/tests/csrf_tests/tests.py
+index 899e0f6ddd..956cff11d9 100644
+--- a/tests/csrf_tests/tests.py
++++ b/tests/csrf_tests/tests.py
+@@ -1,4 +1,3 @@
+-import logging
+ import re
+ 
+ from django.conf import settings
+@@ -56,21 +55,6 @@ class CsrfFunctionTestMixin:
+         actual = _unmask_cipher_token(masked_secret)
+         self.assertEqual(actual, secret)
+ 
+-    def assertForbiddenReason(
+-        self, response, logger_cm, reason, levelno=logging.WARNING
+-    ):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), "Forbidden (%s): " % reason)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, 403)
+-        self.assertEqual(response.status_code, 403)
+-
+ 
+ class CsrfFunctionTests(CsrfFunctionTestMixin, SimpleTestCase):
+     def test_unmask_cipher_token(self):
+@@ -361,7 +345,8 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, expected)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % expected)
+ 
+     def test_no_csrf_cookie(self):
+         """
+@@ -386,8 +371,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(403, resp.status_code)
+         self.assertEqual(resp["Content-Type"], "text/html; charset=utf-8")
+-        self.assertForbiddenReason(resp, cm, expected)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % expected)
+ 
+     def test_csrf_cookie_bad_or_missing_token(self):
+         """
+@@ -492,12 +478,18 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw = CsrfViewMiddleware(post_form_view)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_NO_CSRF_COOKIE)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(
++            cm.records[0].getMessage(), "Forbidden (%s): " % REASON_NO_CSRF_COOKIE
++        )
+ 
+         req = self._get_request(method="DELETE")
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_NO_CSRF_COOKIE)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(
++            cm.records[0].getMessage(), "Forbidden (%s): " % REASON_NO_CSRF_COOKIE
++        )
+ 
+     def test_put_and_delete_allowed(self):
+         """
+@@ -881,7 +873,11 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_CSRF_TOKEN_MISSING)
++        self.assertEqual(resp.status_code, 403)
++        self.assertEqual(
++            cm.records[0].getMessage(),
++            "Forbidden (%s): " % REASON_CSRF_TOKEN_MISSING,
++        )
+ 
+     def test_reading_post_data_raises_os_error(self):
+         """
+@@ -906,8 +902,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_bad_origin_null_origin(self):
+@@ -920,8 +917,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_bad_origin_bad_protocol(self):
+@@ -935,8 +933,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(
+         ALLOWED_HOSTS=["www.example.com"],
+@@ -961,8 +960,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+         self.assertEqual(mw.allowed_origins_exact, {"http://no-match.com"})
+         self.assertEqual(
+             mw.allowed_origin_subdomains,
+@@ -986,8 +986,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_good_origin_insecure(self):
+diff --git a/tests/file_storage/tests.py b/tests/file_storage/tests.py
+index fde07a955c..ff09f603d8 100644
+--- a/tests/file_storage/tests.py
++++ b/tests/file_storage/tests.py
+@@ -186,19 +186,17 @@ class FileStorageTests(SimpleTestCase):
+         f = ContentFile("custom contents")
+         f_name = self.storage.save("test.file", f)
+         self.addCleanup(self.storage.delete, f_name)
+-
+-        path = self.storage.path(f_name)
+         atime = self.storage.get_accessed_time(f_name)
+ 
+-        self.assertAlmostEqual(
++        self.assertEqual(
+             atime,
+-            datetime.datetime.fromtimestamp(os.path.getatime(path)),
+-            delta=datetime.timedelta(seconds=1),
++            datetime.datetime.fromtimestamp(
++                os.path.getatime(self.storage.path(f_name))
++            ),
+         )
+-        self.assertAlmostEqual(
+-            atime,
+-            timezone.now(),
+-            delta=datetime.timedelta(seconds=1),
++        self.assertLess(
++            timezone.now() - self.storage.get_accessed_time(f_name),
++            datetime.timedelta(seconds=2),
+         )
+ 
+     @requires_tz_support
+@@ -214,19 +212,17 @@ class FileStorageTests(SimpleTestCase):
+         f = ContentFile("custom contents")
+         f_name = self.storage.save("test.file", f)
+         self.addCleanup(self.storage.delete, f_name)
+-
+-        path = self.storage.path(f_name)
+         ctime = self.storage.get_created_time(f_name)
+ 
+-        self.assertAlmostEqual(
++        self.assertEqual(
+             ctime,
+-            datetime.datetime.fromtimestamp(os.path.getctime(path)),
+-            delta=datetime.timedelta(seconds=1),
++            datetime.datetime.fromtimestamp(
++                os.path.getctime(self.storage.path(f_name))
++            ),
+         )
+-        self.assertAlmostEqual(
+-            ctime,
+-            timezone.now(),
+-            delta=datetime.timedelta(seconds=1),
++        self.assertLess(
++            timezone.now() - self.storage.get_created_time(f_name),
++            datetime.timedelta(seconds=2),
+         )
+ 
+     @requires_tz_support
+@@ -242,19 +238,17 @@ class FileStorageTests(SimpleTestCase):
+         f = ContentFile("custom contents")
+         f_name = self.storage.save("test.file", f)
+         self.addCleanup(self.storage.delete, f_name)
+-
+-        path = self.storage.path(f_name)
+         mtime = self.storage.get_modified_time(f_name)
+ 
+-        self.assertAlmostEqual(
++        self.assertEqual(
+             mtime,
+-            datetime.datetime.fromtimestamp(os.path.getmtime(path)),
+-            delta=datetime.timedelta(seconds=1),
++            datetime.datetime.fromtimestamp(
++                os.path.getmtime(self.storage.path(f_name))
++            ),
+         )
+-        self.assertAlmostEqual(
+-            mtime,
+-            timezone.now(),
+-            delta=datetime.timedelta(seconds=1),
++        self.assertLess(
++            timezone.now() - self.storage.get_modified_time(f_name),
++            datetime.timedelta(seconds=2),
+         )
+ 
+     @requires_tz_support
+diff --git a/tests/logging_tests/tests.py b/tests/logging_tests/tests.py
+index 870a31948c..c8de1e415e 100644
+--- a/tests/logging_tests/tests.py
++++ b/tests/logging_tests/tests.py
+@@ -1,7 +1,7 @@
+ import logging
+ from contextlib import contextmanager
+ from io import StringIO
+-from unittest import TestCase, mock
++from unittest import mock
+ 
+ from admin_scripts.tests import AdminScriptTestCase
+ 
+@@ -10,7 +10,6 @@ from django.core import mail
+ from django.core.exceptions import DisallowedHost, PermissionDenied, SuspiciousOperation
+ from django.core.files.temp import NamedTemporaryFile
+ from django.core.management import color
+-from django.http import HttpResponse
+ from django.http.multipartparser import MultiPartParserError
+ from django.test import RequestFactory, SimpleTestCase, override_settings
+ from django.test.utils import LoggingCaptureMixin
+@@ -21,7 +20,6 @@ from django.utils.log import (
+     RequireDebugFalse,
+     RequireDebugTrue,
+     ServerFormatter,
+-    log_response,
+ )
+ from django.views.debug import ExceptionReporter
+ 
+@@ -94,28 +92,6 @@ class DefaultLoggingTests(
+ 
+ 
+ class LoggingAssertionMixin:
+-
+-    def assertLogRecord(
+-        self,
+-        logger_cm,
+-        level,
+-        msg,
+-        status_code,
+-        exc_class=None,
+-    ):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Wrong number of calls for {logger_cm=} in {level=} (expected 1, got "
+-            f"{records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.status_code, status_code)
+-        if exc_class:
+-            self.assertIsNotNone(record.exc_info)
+-            self.assertEqual(record.exc_info[0], exc_class)
+-
+     def assertLogsRequest(
+         self, url, level, msg, status_code, logger="django.request", exc_class=None
+     ):
+@@ -124,7 +100,17 @@ class LoggingAssertionMixin:
+                 self.client.get(url)
+             except views.UncaughtException:
+                 pass
+-            self.assertLogRecord(cm, level, msg, status_code, exc_class)
++            self.assertEqual(
++                len(cm.records),
++                1,
++                "Wrong number of calls for logger %r in %r level." % (logger, level),
++            )
++            record = cm.records[0]
++            self.assertEqual(record.getMessage(), msg)
++            self.assertEqual(record.status_code, status_code)
++            if exc_class:
++                self.assertIsNotNone(record.exc_info)
++                self.assertEqual(record.exc_info[0], exc_class)
+ 
+ 
+ @override_settings(DEBUG=True, ROOT_URLCONF="logging_tests.urls")
+@@ -147,14 +133,6 @@ class HandlerLoggingTests(
+             msg="Not Found: /does_not_exist/",
+         )
+ 
+-    async def test_async_page_not_found_warning(self):
+-        logger = "django.request"
+-        level = "WARNING"
+-        with self.assertLogs(logger, level) as cm:
+-            await self.async_client.get("/does_not_exist/")
+-
+-        self.assertLogRecord(cm, level, "Not Found: /does_not_exist/", 404)
+-
+     def test_page_not_found_raised(self):
+         self.assertLogsRequest(
+             url="/does_not_exist_raised/",
+@@ -687,122 +665,3 @@ class LogFormattersTests(SimpleTestCase):
+             self.assertRegex(
+                 logger_output.getvalue(), r"^\[[/:,\w\s\d]+\] %s\n" % log_msg
+             )
+-
+-
+-class LogResponseRealLoggerTests(TestCase):
+-
+-    request = RequestFactory().get("/test-path/")
+-
+-    def assertResponseLogged(self, logger_cm, msg, levelno, status_code, request):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, status_code)
+-        self.assertEqual(record.request, request)
+-
+-    def test_missing_response_raises_attribute_error(self):
+-        with self.assertRaises(AttributeError):
+-            log_response("No response provided", response=None, request=self.request)
+-
+-    def test_missing_request_logs_with_none(self):
+-        response = HttpResponse(status=403)
+-        with self.assertLogs("django.request", level="INFO") as cm:
+-            log_response(msg := "Missing request", response=response, request=None)
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 403, request=None)
+-
+-    def test_logs_5xx_as_error(self):
+-        response = HttpResponse(status=508)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response(
+-                msg := "Server error occurred", response=response, request=self.request
+-            )
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 508, self.request)
+-
+-    def test_logs_4xx_as_warning(self):
+-        response = HttpResponse(status=418)
+-        with self.assertLogs("django.request", level="WARNING") as cm:
+-            log_response(
+-                msg := "This is a teapot!", response=response, request=self.request
+-            )
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 418, self.request)
+-
+-    def test_logs_2xx_as_info(self):
+-        response = HttpResponse(status=201)
+-        with self.assertLogs("django.request", level="INFO") as cm:
+-            log_response(msg := "OK response", response=response, request=self.request)
+-        self.assertResponseLogged(cm, msg, logging.INFO, 201, self.request)
+-
+-    def test_custom_log_level(self):
+-        response = HttpResponse(status=403)
+-        with self.assertLogs("django.request", level="DEBUG") as cm:
+-            log_response(
+-                msg := "Debug level log",
+-                response=response,
+-                request=self.request,
+-                level="debug",
+-            )
+-        self.assertResponseLogged(cm, msg, logging.DEBUG, 403, self.request)
+-
+-    def test_logs_only_once_per_response(self):
+-        response = HttpResponse(status=500)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response("First log", response=response, request=self.request)
+-            log_response("Second log", response=response, request=self.request)
+-        self.assertResponseLogged(cm, "First log", logging.ERROR, 500, self.request)
+-
+-    def test_exc_info_output(self):
+-        response = HttpResponse(status=500)
+-        try:
+-            raise ValueError("Simulated failure")
+-        except ValueError as exc:
+-            with self.assertLogs("django.request", level="ERROR") as cm:
+-                log_response(
+-                    "With exception",
+-                    response=response,
+-                    request=self.request,
+-                    exception=exc,
+-                )
+-        self.assertResponseLogged(
+-            cm, "With exception", logging.ERROR, 500, self.request
+-        )
+-        self.assertIn("ValueError", "\n".join(cm.output))  # Stack trace included
+-
+-    def test_format_args_are_applied(self):
+-        response = HttpResponse(status=500)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response(
+-                "Something went wrong: %s (%d)",
+-                "DB error",
+-                42,
+-                response=response,
+-                request=self.request,
+-            )
+-        msg = "Something went wrong: DB error (42)"
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 500, self.request)
+-
+-    def test_logs_with_custom_logger(self):
+-        handler = logging.StreamHandler(log_stream := StringIO())
+-        handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
+-
+-        custom_logger = logging.getLogger("my.custom.logger")
+-        custom_logger.setLevel(logging.DEBUG)
+-        custom_logger.addHandler(handler)
+-        self.addCleanup(custom_logger.removeHandler, handler)
+-
+-        response = HttpResponse(status=404)
+-        log_response(
+-            msg := "Handled by custom logger",
+-            response=response,
+-            request=self.request,
+-            logger=custom_logger,
+-        )
+-
+-        self.assertEqual(
+-            f"WARNING:my.custom.logger:{msg}", log_stream.getvalue().strip()
+-        )
+diff --git a/tests/postgres_tests/test_aggregates.py b/tests/postgres_tests/test_aggregates.py
+index 621fa43d91..ae386b6659 100644
+--- a/tests/postgres_tests/test_aggregates.py
++++ b/tests/postgres_tests/test_aggregates.py
+@@ -364,18 +364,6 @@ class TestGeneralAggregate(PostgreSQLTestCase):
+                         [[], [], [], []],
+                     )
+ 
+-    def test_array_agg_with_order_by_outer_ref(self):
+-        StatTestModel.objects.annotate(
+-            atm_ids=Subquery(
+-                AggregateTestModel.objects.annotate(
+-                    ids=ArrayAgg(
+-                        "id",
+-                        order_by=[OuterRef("int1")],
+-                    )
+-                ).values("ids")[:1]
+-            )
+-        )
+-
+     def test_bit_and_general(self):
+         values = AggregateTestModel.objects.filter(integer_field__in=[0, 1]).aggregate(
+             bitand=BitAnd("integer_field")

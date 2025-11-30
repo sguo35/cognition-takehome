@@ -1,0 +1,867 @@
+diff --git a/.github/workflows/python_matrix.yml b/.github/workflows/python_matrix.yml
+index 5901e584aa..ab48c2be83 100644
+--- a/.github/workflows/python_matrix.yml
++++ b/.github/workflows/python_matrix.yml
+@@ -49,4 +49,4 @@ jobs:
+         run: python -m pip install --upgrade pip setuptools wheel
+       - run: python -m pip install -r tests/requirements/py3.txt -e .
+       - name: Run tests
+-        run: python -Wall tests/runtests.py -v2
++        run: python tests/runtests.py -v2
+diff --git a/.github/workflows/schedule_tests.yml b/.github/workflows/schedule_tests.yml
+index 5e6038fb31..1ca766f7f3 100644
+--- a/.github/workflows/schedule_tests.yml
++++ b/.github/workflows/schedule_tests.yml
+@@ -36,7 +36,7 @@ jobs:
+         run: python -m pip install --upgrade pip setuptools wheel
+       - run: python -m pip install -r tests/requirements/py3.txt -e .
+       - name: Run tests
+-        run: python -Wall tests/runtests.py -v2
++        run: python tests/runtests.py -v2
+ 
+   pyc-only:
+     runs-on: ubuntu-latest
+@@ -62,7 +62,7 @@ jobs:
+           find $DJANGO_PACKAGE_ROOT -name '*.py' -print -delete
+       - run: python -m pip install -r tests/requirements/py3.txt
+       - name: Run tests
+-        run: python -Wall tests/runtests.py --verbosity=2
++        run: python tests/runtests.py --verbosity=2
+ 
+   pypy-sqlite:
+     runs-on: ubuntu-latest
+diff --git a/.github/workflows/tests.yml b/.github/workflows/tests.yml
+index 3373f82e0a..5de554721d 100644
+--- a/.github/workflows/tests.yml
++++ b/.github/workflows/tests.yml
+@@ -38,7 +38,7 @@ jobs:
+         run: python -m pip install --upgrade pip setuptools wheel
+       - run: python -m pip install -r tests/requirements/py3.txt -e .
+       - name: Run tests
+-        run: python -Wall tests/runtests.py -v2
++        run: python tests/runtests.py -v2
+ 
+   javascript-tests:
+     runs-on: ubuntu-latest
+diff --git a/django/contrib/admin/templates/admin/auth/user/add_form.html b/django/contrib/admin/templates/admin/auth/user/add_form.html
+index 7c7ca1d1ad..a13e75e89a 100644
+--- a/django/contrib/admin/templates/admin/auth/user/add_form.html
++++ b/django/contrib/admin/templates/admin/auth/user/add_form.html
+@@ -3,7 +3,7 @@
+ 
+ {% block form_top %}
+   {% if not is_popup %}
+-    <p>{% translate "After you’ve created a user, you’ll be able to edit more user options." %}</p>
++    <p>{% translate "After you've created a user, you’ll be able to edit more user options." %}</p>
+   {% endif %}
+ {% endblock %}
+ {% block extrahead %}
+diff --git a/django/contrib/gis/db/backends/mysql/operations.py b/django/contrib/gis/db/backends/mysql/operations.py
+index 5c02d5e5a7..1004cfb564 100644
+--- a/django/contrib/gis/db/backends/mysql/operations.py
++++ b/django/contrib/gis/db/backends/mysql/operations.py
+@@ -45,7 +45,6 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+             "bboverlaps": SpatialOperator(func="MBROverlaps"),  # ...
+             "contained": SpatialOperator(func="MBRWithin"),  # ...
+             "contains": SpatialOperator(func="ST_Contains"),
+-            "coveredby": SpatialOperator(func="MBRCoveredBy"),
+             "crosses": SpatialOperator(func="ST_Crosses"),
+             "disjoint": SpatialOperator(func="ST_Disjoint"),
+             "equals": SpatialOperator(func="ST_Equals"),
+@@ -58,10 +57,6 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         }
+         if self.connection.mysql_is_mariadb:
+             operators["relate"] = SpatialOperator(func="ST_Relate")
+-            if self.connection.mysql_version < (11, 7):
+-                del operators["coveredby"]
+-        else:
+-            operators["covers"] = SpatialOperator(func="MBRCovers")
+         return operators
+ 
+     @cached_property
+@@ -73,10 +68,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+             models.Union,
+         ]
+         is_mariadb = self.connection.mysql_is_mariadb
+-        if is_mariadb:
+-            if self.connection.mysql_version < (11, 7):
+-                disallowed_aggregates.insert(0, models.Collect)
+-        elif self.connection.mysql_version < (8, 0, 24):
++        if is_mariadb or self.connection.mysql_version < (8, 0, 24):
+             disallowed_aggregates.insert(0, models.Collect)
+         return tuple(disallowed_aggregates)
+ 
+@@ -110,8 +102,7 @@ class MySQLOperations(BaseSpatialOperations, DatabaseOperations):
+         }
+         if self.connection.mysql_is_mariadb:
+             unsupported.remove("PointOnSurface")
+-            if self.connection.mysql_version < (11, 7):
+-                unsupported.update({"GeoHash", "IsValid"})
++            unsupported.update({"GeoHash", "IsValid"})
+         return unsupported
+ 
+     def geo_db_type(self, f):
+diff --git a/django/utils/version.py b/django/utils/version.py
+index 4ef8cfbcfe..55509f4c85 100644
+--- a/django/utils/version.py
++++ b/django/utils/version.py
+@@ -19,7 +19,6 @@ PY310 = sys.version_info >= (3, 10)
+ PY311 = sys.version_info >= (3, 11)
+ PY312 = sys.version_info >= (3, 12)
+ PY313 = sys.version_info >= (3, 13)
+-PY314 = sys.version_info >= (3, 14)
+ 
+ 
+ def get_version(version=None):
+diff --git a/docs/Makefile b/docs/Makefile
+index 596e7fc2dd..d97a7ff07c 100644
+--- a/docs/Makefile
++++ b/docs/Makefile
+@@ -61,7 +61,7 @@ html:
+ 	@echo "Build finished. The HTML pages are in $(BUILDDIR)/html."
+ 
+ htmlview: html
+-	$(PYTHON) -m webbrowser "$(BUILDDIR)/html/index.html"
++	$(PYTHON) -c "import webbrowser; webbrowser.open('_build/html/index.html')"
+ 
+ dirhtml:
+ 	$(SPHINXBUILD) -b dirhtml $(ALLSPHINXOPTS) $(BUILDDIR)/dirhtml
+diff --git a/docs/howto/auth-remote-user.txt b/docs/howto/auth-remote-user.txt
+index f8492e367a..19b25432fe 100644
+--- a/docs/howto/auth-remote-user.txt
++++ b/docs/howto/auth-remote-user.txt
+@@ -6,11 +6,12 @@ This document describes how to make use of external authentication sources
+ (where the web server sets the ``REMOTE_USER`` environment variable) in your
+ Django applications.  This type of authentication solution is typically seen on
+ intranet sites, with single sign-on solutions such as IIS and Integrated
+-Windows Authentication or Apache and `mod_authnz_ldap`_, `CAS`_, `WebAuth`_,
+-`mod_auth_sspi`_, etc.
++Windows Authentication or Apache and `mod_authnz_ldap`_, `CAS`_, `Cosign`_,
++`WebAuth`_, `mod_auth_sspi`_, etc.
+ 
+-.. _mod_authnz_ldap: https://httpd.apache.org/docs/current/mod/mod_authnz_ldap.html
++.. _mod_authnz_ldap: https://httpd.apache.org/docs/2.2/mod/mod_authnz_ldap.html
+ .. _CAS: https://www.apereo.org/projects/cas
++.. _Cosign: http://weblogin.org
+ .. _WebAuth: https://uit.stanford.edu/service/authentication
+ .. _mod_auth_sspi: https://sourceforge.net/projects/mod-auth-sspi
+ 
+diff --git a/docs/internals/_images/triage_process.svg b/docs/internals/_images/triage_process.svg
+index 6fbf1cbcc7..2b5e0d3ced 100644
+--- a/docs/internals/_images/triage_process.svg
++++ b/docs/internals/_images/triage_process.svg
+@@ -232,47 +232,47 @@
+       </g>
+       <g id="Graphic_89">
+         <rect x="189" y="144" width="243" height="54" fill="white"/>
+-        <path d="M 432 198 L 189 198 L 189 144 L 432 144 Z" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+-        <text transform="translate(193 150)" fill="#595959">
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="19.789062" y="11">The ticket was already reported, was </tspan>
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x=".8017578" y="25">already rejected, isn&apos;t a bug, doesn&apos;t contain </tspan>
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="1.2792969" y="39">enough information, or can&apos;t be reproduced.</tspan>
++        <path d="M 432 198 L 189 198 L 189 144 L 432 144 Z" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <text transform="translate(193 150)" fill="#797979">
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="19.789062" y="11">The ticket was already reported, was </tspan>
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x=".8017578" y="25">already rejected, isn&apos;t a bug, doesn&apos;t contain </tspan>
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="1.2792969" y="39">enough information, or can&apos;t be reproduced.</tspan>
+         </text>
+       </g>
+       <g id="Line_90">
+-        <line x1="252" y1="278.5" x2="252" y2="198" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <line x1="252" y1="278.5" x2="252" y2="198" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+       </g>
+       <g id="Graphic_91">
+-        <path d="M 258.36395 281.63605 C 261.8787 285.15076 261.8787 290.84924 258.36395 294.36395 C 254.84924 297.8787 249.15076 297.8787 245.63605 294.36395 C 242.1213 290.84924 242.1213 285.15076 245.63605 281.63605 C 249.15076 278.1213 254.84924 278.1213 258.36395 281.63605" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <path d="M 258.36395 281.63605 C 261.8787 285.15076 261.8787 290.84924 258.36395 294.36395 C 254.84924 297.8787 249.15076 297.8787 245.63605 294.36395 C 242.1213 290.84924 242.1213 285.15076 245.63605 281.63605 C 249.15076 278.1213 254.84924 278.1213 258.36395 281.63605" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+       </g>
+       <g id="Graphic_96">
+         <rect x="72" y="144" width="99" height="54" fill="white"/>
+-        <path d="M 171 198 L 72 198 L 72 144 L 171 144 Z" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+-        <text transform="translate(76 150)" fill="#595959">
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="8.486328" y="11">The ticket is a </tspan>
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="4.463867" y="25">bug and should </tspan>
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="22.81836" y="39">be fixed.</tspan>
++        <path d="M 171 198 L 72 198 L 72 144 L 171 144 Z" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <text transform="translate(76 150)" fill="#797979">
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="8.486328" y="11">The ticket is a </tspan>
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="4.463867" y="25">bug and should </tspan>
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="22.81836" y="39">be fixed.</tspan>
+         </text>
+       </g>
+       <g id="Graphic_97">
+-        <path d="M 150.36395 317.63605 C 153.87869 321.15076 153.87869 326.84924 150.36395 330.36395 C 146.84924 333.8787 141.15076 333.8787 137.63605 330.36395 C 134.12131 326.84924 134.12131 321.15076 137.63605 317.63605 C 141.15076 314.1213 146.84924 314.1213 150.36395 317.63605" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <path d="M 150.36395 317.63605 C 153.87869 321.15076 153.87869 326.84924 150.36395 330.36395 C 146.84924 333.8787 141.15076 333.8787 137.63605 330.36395 C 134.12131 326.84924 134.12131 321.15076 137.63605 317.63605 C 141.15076 314.1213 146.84924 314.1213 150.36395 317.63605" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+       </g>
+       <g id="Line_98">
+-        <path d="M 134.5 324 L 81 324 L 81 198" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <path d="M 134.5 324 L 81 324 L 81 198" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+       </g>
+       <g id="Graphic_102">
+         <rect x="72" y="522" width="342" height="36" fill="white"/>
+-        <path d="M 414 558 L 72 558 L 72 522 L 414 522 Z" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+-        <text transform="translate(76 526)" fill="#595959">
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="7.241211" y="11">The ticket has a patch which applies cleanly and includes all </tspan>
+-          <tspan font-family="Helvetica" font-size="12" fill="#595959" x="26.591797" y="25">needed tests and docs. A merger can commit it as is.</tspan>
++        <path d="M 414 558 L 72 558 L 72 522 L 414 522 Z" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <text transform="translate(76 526)" fill="#797979">
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="7.241211" y="11">The ticket has a patch which applies cleanly and includes all </tspan>
++          <tspan font-family="Helvetica" font-size="12" fill="#797979" x="26.591797" y="25">needed tests and docs. A merger can commit it as is.</tspan>
+         </text>
+       </g>
+       <g id="Graphic_103">
+-        <path d="M 150.36395 407.63605 C 153.87869 411.15076 153.87869 416.84924 150.36395 420.36395 C 146.84924 423.8787 141.15076 423.8787 137.63605 420.36395 C 134.12131 416.84924 134.12131 411.15076 137.63605 407.63605 C 141.15076 404.1213 146.84924 404.1213 150.36395 407.63605" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <path d="M 150.36395 407.63605 C 153.87869 411.15076 153.87869 416.84924 150.36395 420.36395 C 146.84924 423.8787 141.15076 423.8787 137.63605 420.36395 C 134.12131 416.84924 134.12131 411.15076 137.63605 407.63605 C 141.15076 404.1213 146.84924 404.1213 150.36395 407.63605" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+       </g>
+       <g id="Line_104">
+-        <path d="M 134.5 414 L 81 414 L 81 522" stroke="#595959" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
++        <path d="M 134.5 414 L 81 414 L 81 522" stroke="#aaa" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4.0,4.0" stroke-width="1"/>
+       </g>
+       <g id="Line_151">
+         <line x1="252" y1="288" x2="303.79966" y2="317.5998" marker-end="url(#FilledArrow_Marker)" stroke="#008f00" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+diff --git a/docs/internals/contributing/triaging-tickets.txt b/docs/internals/contributing/triaging-tickets.txt
+index 7987d63e9a..852219c96c 100644
+--- a/docs/internals/contributing/triaging-tickets.txt
++++ b/docs/internals/contributing/triaging-tickets.txt
+@@ -49,8 +49,8 @@ attribute easily tells us what and who each ticket is waiting on.
+ Since a picture is worth a thousand words, let's start there:
+ 
+ .. image:: /internals/_images/triage_process.*
+-   :height: 750
+-   :width: 600
++   :height: 501
++   :width: 400
+    :alt: Django's ticket triage workflow
+ 
+ We've got two roles in this diagram:
+diff --git a/docs/internals/contributing/writing-documentation.txt b/docs/internals/contributing/writing-documentation.txt
+index a8db5d93fd..763039e61a 100644
+--- a/docs/internals/contributing/writing-documentation.txt
++++ b/docs/internals/contributing/writing-documentation.txt
+@@ -159,14 +159,9 @@ Spelling check
+ 
+ Before you commit your docs, it's a good idea to run the spelling checker.
+ You'll need to install :pypi:`sphinxcontrib-spelling` first. Then from the
+-``docs`` directory, run:
+-
+-.. console::
+-
+-     $ make spelling
+-
+-Wrong words (if any) along with the file and line number where they occur will
+-be saved to ``_build/spelling/output.txt``.
++``docs`` directory, run ``make spelling``. Wrong words (if any) along with the
++file and line number where they occur will be saved to
++``_build/spelling/output.txt``.
+ 
+ If you encounter false-positives (error output that actually is correct), do
+ one of the following:
+@@ -184,21 +179,10 @@ Link check
+ 
+ Links in documentation can become broken or changed such that they are no
+ longer the canonical link. Sphinx provides a builder that can check whether the
+-links in the documentation are working. From the ``docs`` directory, run:
+-
+-.. console::
+-
+-     $ make linkcheck
+-
+-Output is printed to the terminal, but can also be found in
++links in the documentation are working. From the ``docs`` directory, run ``make
++linkcheck``. Output is printed to the terminal, but can also be found in
+ ``_build/linkcheck/output.txt`` and ``_build/linkcheck/output.json``.
+ 
+-.. warning::
+-
+-    The execution of the command requires an internet connection and takes
+-    several minutes to complete, because the command tests all the links
+-    that are found in the documentation.
+-    
+ Entries that have a status of "working" are fine, those that are "unchecked" or
+ "ignored" have been skipped because they either cannot be checked or have
+ matched ignore rules in the configuration.
+@@ -306,8 +290,7 @@ documentation:
+   display a link with the title "auth".
+ 
+ * All Python code blocks should be formatted using the :pypi:`blacken-docs`
+-  auto-formatter. This will be run by :ref:`pre-commit
+-  <coding-style-pre-commit>` if that is configured.
++  auto-formatter. This will be run by ``pre-commit`` if that is configured.
+ 
+ * Use :mod:`~sphinx.ext.intersphinx` to reference Python's and Sphinx'
+   documentation.
+@@ -341,9 +324,8 @@ documentation:
+     Five
+     ^^^^
+ 
+-* Use :rst:role:`:rfc:<rfc>` to reference a Request for Comments (RFC) and
+-  try to link to the relevant section if possible. For example, use
+-  ``:rfc:`2324#section-2.3.2``` or
++* Use :rst:role:`:rfc:<rfc>` to reference RFC and try to link to the relevant
++  section if possible. For example, use ``:rfc:`2324#section-2.3.2``` or
+   ``:rfc:`Custom link text <2324#section-2.3.2>```.
+ 
+ * Use :rst:role:`:pep:<pep>` to reference a Python Enhancement Proposal (PEP)
+@@ -357,9 +339,6 @@ documentation:
+   also need to define a reference to the documentation for that environment
+   variable using :rst:dir:`.. envvar:: <envvar>`.
+ 
+-* Use :rst:role:`:cve:<cve>` to reference a Common Vulnerabilities and
+-  Exposures (CVE) identifier. For example, use ``:cve:`2019-14232```.
+-
+ Django-specific markup
+ ======================
+ 
+@@ -539,7 +518,7 @@ Minimizing images
+ Optimize image compression where possible. For PNG files, use OptiPNG and
+ AdvanceCOMP's ``advpng``:
+ 
+-.. console::
++.. code-block:: console
+ 
+    $ cd docs
+    $ optipng -o7 -zm1-9 -i0 -strip all `find . -type f -not -path "./_build/*" -name "*.png"`
+@@ -640,10 +619,6 @@ included in the Django repository and the releases as
+ ``docs/man/django-admin.1``. There isn't a need to update this file when
+ updating the documentation, as it's updated once as part of the release process.
+ 
+-To generate an updated version of the man page, in the ``docs`` directory, run:
+-
+-.. console::
+-
+-     $ make man
+-
+-The new man page will be written in ``docs/_build/man/django-admin.1``.
++To generate an updated version of the man page, run ``make man`` in the
++``docs`` directory. The new man page will be written in
++``docs/_build/man/django-admin.1``.
+diff --git a/docs/intro/tutorial05.txt b/docs/intro/tutorial05.txt
+index 28a634b8c3..921670aa5e 100644
+--- a/docs/intro/tutorial05.txt
++++ b/docs/intro/tutorial05.txt
+@@ -456,7 +456,7 @@ and then we must amend the ``get_queryset`` method like so:
+ 
+ ``Question.objects.filter(pub_date__lte=timezone.now())`` returns a queryset
+ containing ``Question``\s whose ``pub_date`` is less than or equal to - that
+-is, earlier than or equal to - ``timezone.now``.
++is, earlier than or equal to - ``timezone.now()``.
+ 
+ Testing our new view
+ --------------------
+diff --git a/docs/ref/contrib/admin/index.txt b/docs/ref/contrib/admin/index.txt
+index 716e3180db..407dd88e71 100644
+--- a/docs/ref/contrib/admin/index.txt
++++ b/docs/ref/contrib/admin/index.txt
+@@ -1465,27 +1465,6 @@ templates used by the :class:`ModelAdmin` views:
+ 
+     See also :ref:`saving-objects-in-the-formset`.
+ 
+-.. warning::
+-
+-    All hooks that return a ``ModelAdmin`` property return the property itself
+-    rather than a copy of its value. Dynamically modifying the value can lead
+-    to surprising results.
+-
+-    Let's take :meth:`ModelAdmin.get_readonly_fields` as an example::
+-
+-        class PersonAdmin(admin.ModelAdmin):
+-            readonly_fields = ["name"]
+-
+-            def get_readonly_fields(self, request, obj=None):
+-                readonly = super().get_readonly_fields(request, obj)
+-                if not request.user.is_superuser:
+-                    readonly.append("age")  # Edits the class attribute.
+-                return readonly
+-
+-    This results in ``readonly_fields`` becoming
+-    ``["name", "age", "age", ...]``, even for a superuser, as ``"age"`` is added
+-    each time non-superuser visits the page.
+-
+ .. method:: ModelAdmin.get_ordering(request)
+ 
+     The ``get_ordering`` method takes a ``request`` as parameter and
+diff --git a/docs/ref/contrib/gis/db-api.txt b/docs/ref/contrib/gis/db-api.txt
+index e33d9a514f..bce6f2efcc 100644
+--- a/docs/ref/contrib/gis/db-api.txt
++++ b/docs/ref/contrib/gis/db-api.txt
+@@ -339,42 +339,42 @@ divided into the three categories described in the :ref:`raster lookup details
+ <spatial-lookup-raster>`: native support ``N``, bilateral native support ``B``,
+ and geometry conversion support ``C``.
+ 
+-=================================  =========  ======== ========== ============ ========== ========
+-Lookup Type                        PostGIS    Oracle   MariaDB    MySQL [#]_   SpatiaLite PGRaster
+-=================================  =========  ======== ========== ============ ========== ========
+-:lookup:`bbcontains`               X                   X          X            X          N
+-:lookup:`bboverlaps`               X                   X          X            X          N
+-:lookup:`contained`                X                   X          X            X          N
+-:lookup:`contains <gis-contains>`  X          X        X          X            X          B
+-:lookup:`contains_properly`        X                                                      B
+-:lookup:`coveredby`                X          X        X (≥ 11.7) X            X          B
+-:lookup:`covers`                   X          X                   X            X          B
+-:lookup:`crosses`                  X                   X          X            X          C
+-:lookup:`disjoint`                 X          X        X          X            X          B
+-:lookup:`distance_gt`              X          X        X          X            X          N
+-:lookup:`distance_gte`             X          X        X          X            X          N
+-:lookup:`distance_lt`              X          X        X          X            X          N
+-:lookup:`distance_lte`             X          X        X          X            X          N
+-:lookup:`dwithin`                  X          X                                X          B
+-:lookup:`equals`                   X          X        X          X            X          C
+-:lookup:`exact <same_as>`          X          X        X          X            X          B
+-:lookup:`intersects`               X          X        X          X            X          B
++=================================  =========  ======== ========= ============ ========== ========
++Lookup Type                        PostGIS    Oracle   MariaDB   MySQL [#]_   SpatiaLite PGRaster
++=================================  =========  ======== ========= ============ ========== ========
++:lookup:`bbcontains`               X                   X         X            X          N
++:lookup:`bboverlaps`               X                   X         X            X          N
++:lookup:`contained`                X                   X         X            X          N
++:lookup:`contains <gis-contains>`  X          X        X         X            X          B
++:lookup:`contains_properly`        X                                                     B
++:lookup:`coveredby`                X          X                               X          B
++:lookup:`covers`                   X          X                               X          B
++:lookup:`crosses`                  X                   X         X            X          C
++:lookup:`disjoint`                 X          X        X         X            X          B
++:lookup:`distance_gt`              X          X        X         X            X          N
++:lookup:`distance_gte`             X          X        X         X            X          N
++:lookup:`distance_lt`              X          X        X         X            X          N
++:lookup:`distance_lte`             X          X        X         X            X          N
++:lookup:`dwithin`                  X          X                               X          B
++:lookup:`equals`                   X          X        X         X            X          C
++:lookup:`exact <same_as>`          X          X        X         X            X          B
++:lookup:`intersects`               X          X        X         X            X          B
+ :lookup:`isempty`                  X
+-:lookup:`isvalid`                  X          X        X (≥ 11.7) X            X
+-:lookup:`overlaps`                 X          X        X          X            X          B
+-:lookup:`relate`                   X          X        X                       X          C
+-:lookup:`same_as`                  X          X        X          X            X          B
+-:lookup:`touches`                  X          X        X          X            X          B
+-:lookup:`within`                   X          X        X          X            X          B
+-:lookup:`left`                     X                                                      C
+-:lookup:`right`                    X                                                      C
+-:lookup:`overlaps_left`            X                                                      B
+-:lookup:`overlaps_right`           X                                                      B
+-:lookup:`overlaps_above`           X                                                      C
+-:lookup:`overlaps_below`           X                                                      C
+-:lookup:`strictly_above`           X                                                      C
+-:lookup:`strictly_below`           X                                                      C
+-=================================  =========  ======== ========== ============ ========== ========
++:lookup:`isvalid`                  X          X                  X            X
++:lookup:`overlaps`                 X          X        X         X            X          B
++:lookup:`relate`                   X          X        X                      X          C
++:lookup:`same_as`                  X          X        X         X            X          B
++:lookup:`touches`                  X          X        X         X            X          B
++:lookup:`within`                   X          X        X         X            X          B
++:lookup:`left`                     X                                                     C
++:lookup:`right`                    X                                                     C
++:lookup:`overlaps_left`            X                                                     B
++:lookup:`overlaps_right`           X                                                     B
++:lookup:`overlaps_above`           X                                                     C
++:lookup:`overlaps_below`           X                                                     C
++:lookup:`strictly_above`           X                                                     C
++:lookup:`strictly_below`           X                                                     C
++=================================  =========  ======== ========= ============ ========== ========
+ 
+ .. _database-functions-compatibility:
+ 
+@@ -406,10 +406,10 @@ Function                              PostGIS  Oracle         MariaDB      MySQL
+ :class:`ForcePolygonCW`               X                                                X
+ :class:`FromWKB`                      X        X              X            X           X
+ :class:`FromWKT`                      X        X              X            X           X
+-:class:`GeoHash`                      X                       X (≥ 11.7)   X           X (LWGEOM/RTTOPO)
++:class:`GeoHash`                      X                                    X           X (LWGEOM/RTTOPO)
+ :class:`Intersection`                 X        X              X            X           X
+ :class:`IsEmpty`                      X
+-:class:`IsValid`                      X        X              X (≥ 11.7)   X           X
++:class:`IsValid`                      X        X                           X           X
+ :class:`Length`                       X        X              X            X           X
+ :class:`LineLocatePoint`              X                                                X
+ :class:`MakeValid`                    X                                                X (LWGEOM/RTTOPO)
+@@ -431,19 +431,20 @@ Aggregate Functions
+ -------------------
+ 
+ The following table provides a summary of what GIS-specific aggregate functions
+-are available on each spatial backend.
++are available on each spatial backend. Please note that MariaDB does not
++support any of these aggregates, and is thus excluded from the table.
+ 
+ .. currentmodule:: django.contrib.gis.db.models
+ 
+-=======================  =======  ======  ==========  ============  ==========
+-Aggregate                PostGIS  Oracle  MariaDB     MySQL         SpatiaLite
+-=======================  =======  ======  ==========  ============  ==========
+-:class:`Collect`         X                X (≥ 11.7)  X (≥ 8.0.24)  X
+-:class:`Extent`          X        X                                 X
++=======================  =======  ======  ============  ==========
++Aggregate                PostGIS  Oracle  MySQL         SpatiaLite
++=======================  =======  ======  ============  ==========
++:class:`Collect`         X                X (≥ 8.0.24)  X
++:class:`Extent`          X        X                     X
+ :class:`Extent3D`        X
+-:class:`MakeLine`        X                                          X
+-:class:`Union`           X        X                                 X
+-=======================  =======  ======  ==========  ============  ==========
++:class:`MakeLine`        X                              X
++:class:`Union`           X        X                     X
++=======================  =======  ======  ============  ==========
+ 
+ .. rubric:: Footnotes
+ .. [#fnwkt] *See* Open Geospatial Consortium, Inc., `OpenGIS Simple Feature Specification For SQL <https://portal.ogc.org/files/?artifact_id=829>`_, Document 99-049 (May 5, 1999), at  Ch. 3.2.5, p. 3-11 (SQL Textual Representation of Geometry).
+diff --git a/docs/ref/contrib/gis/functions.txt b/docs/ref/contrib/gis/functions.txt
+index ff62c17580..ff05d0ec96 100644
+--- a/docs/ref/contrib/gis/functions.txt
++++ b/docs/ref/contrib/gis/functions.txt
+@@ -393,7 +393,7 @@ Creates geometry from `Well-known text (WKT)`_ representation. The optional
+ 
+ .. class:: GeoHash(expression, precision=None, **extra)
+ 
+-*Availability*: MariaDB, `MySQL
++*Availability*: `MySQL
+ <https://dev.mysql.com/doc/refman/en/spatial-geohash-functions.html#function_st-geohash>`__,
+ `PostGIS <https://postgis.net/docs/ST_GeoHash.html>`__, SpatiaLite
+ (LWGEOM/RTTOPO)
+@@ -406,10 +406,6 @@ result.
+ 
+ __ https://en.wikipedia.org/wiki/Geohash
+ 
+-.. versionchanged:: 5.2
+-
+-    MariaDB 11.7+ support was added.
+-
+ ``GeometryDistance``
+ ====================
+ 
+@@ -448,17 +444,13 @@ geometry. Returns ``True`` if its value is empty and ``False`` otherwise.
+ 
+ .. class:: IsValid(expr)
+ 
+-*Availability*: MariaDB, `MySQL
++*Availability*: `MySQL
+ <https://dev.mysql.com/doc/refman/en/spatial-convenience-functions.html#function_st-isvalid>`__,
+ `PostGIS <https://postgis.net/docs/ST_IsValid.html>`__, Oracle, SpatiaLite
+ 
+ Accepts a geographic field or expression and tests if the value is well formed.
+ Returns ``True`` if its value is a valid geometry and ``False`` otherwise.
+ 
+-.. versionchanged:: 5.2
+-
+-    MariaDB 11.7+ support was added.
+-
+ ``Length``
+ ==========
+ 
+diff --git a/docs/ref/contrib/gis/geoquerysets.txt b/docs/ref/contrib/gis/geoquerysets.txt
+index 19411b7304..b639c5271e 100644
+--- a/docs/ref/contrib/gis/geoquerysets.txt
++++ b/docs/ref/contrib/gis/geoquerysets.txt
+@@ -183,7 +183,7 @@ PostGIS     ``ST_ContainsProperly(poly, geom)``
+ -------------
+ 
+ *Availability*: `PostGIS <https://postgis.net/docs/ST_CoveredBy.html>`__,
+-Oracle, MariaDB 11.7+, MySQL, PGRaster (Bilateral), SpatiaLite
++Oracle, PGRaster (Bilateral), SpatiaLite
+ 
+ Tests if no point in the geometry field is outside the lookup geometry.
+ [#fncovers]_
+@@ -197,22 +197,16 @@ Backend     SQL Equivalent
+ ==========  =============================
+ PostGIS     ``ST_CoveredBy(poly, geom)``
+ Oracle      ``SDO_COVEREDBY(poly, geom)``
+-MariaDB     ``MBRCoveredBy(poly, geom)``
+-MySQL       ``MBRCoveredBy(poly, geom)``
+ SpatiaLite  ``CoveredBy(poly, geom)``
+ ==========  =============================
+ 
+-.. versionchanged:: 5.2
+-
+-    MySQL and MariaDB 11.7+ support was added.
+-
+ .. fieldlookup:: covers
+ 
+ ``covers``
+ ----------
+ 
+ *Availability*: `PostGIS <https://postgis.net/docs/ST_Covers.html>`__,
+-Oracle, MySQL, PGRaster (Bilateral), SpatiaLite
++Oracle, PGRaster (Bilateral), SpatiaLite
+ 
+ Tests if no point in the lookup geometry is outside the geometry field.
+ [#fncovers]_
+@@ -226,14 +220,9 @@ Backend     SQL Equivalent
+ ==========  ==========================
+ PostGIS     ``ST_Covers(poly, geom)``
+ Oracle      ``SDO_COVERS(poly, geom)``
+-MySQL       ``MBRCovers(poly, geom)``
+ SpatiaLite  ``Covers(poly, geom)``
+ ==========  ==========================
+ 
+-.. versionchanged:: 5.2
+-
+-    MySQL support was added.
+-
+ .. fieldlookup:: crosses
+ 
+ ``crosses``
+@@ -375,8 +364,8 @@ Example::
+ ``isvalid``
+ -----------
+ 
+-*Availability*: MariaDB, MySQL,
+-`PostGIS <https://postgis.net/docs/ST_IsValid.html>`__, Oracle, SpatiaLite
++*Availability*: MySQL, `PostGIS <https://postgis.net/docs/ST_IsValid.html>`__,
++Oracle, SpatiaLite
+ 
+ Tests if the geometry is valid.
+ 
+@@ -384,16 +373,12 @@ Example::
+ 
+     Zipcode.objects.filter(poly__isvalid=True)
+ 
+-===================================  ================================================================
+-Backend                              SQL Equivalent
+-===================================  ================================================================
+-MariaDB, MySQL, PostGIS, SpatiaLite  ``ST_IsValid(poly)``
+-Oracle                               ``SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT(poly, 0.05) = 'TRUE'``
+-===================================  ================================================================
+-
+-.. versionchanged:: 5.2
+-
+-    MariaDB 11.7+ support was added.
++==========================  ================================================================
++Backend                     SQL Equivalent
++==========================  ================================================================
++MySQL, PostGIS, SpatiaLite  ``ST_IsValid(poly)``
++Oracle                      ``SDO_GEOM.VALIDATE_GEOMETRY_WITH_CONTEXT(poly, 0.05) = 'TRUE'``
++==========================  ================================================================
+ 
+ .. fieldlookup:: overlaps
+ 
+@@ -885,8 +870,8 @@ Example:
+ 
+ .. class:: Collect(geo_field, filter=None)
+ 
+-*Availability*: `PostGIS <https://postgis.net/docs/ST_Collect.html>`__,
+-MariaDB, MySQL, SpatiaLite
++*Availability*: `PostGIS <https://postgis.net/docs/ST_Collect.html>`__, MySQL,
++SpatiaLite
+ 
+ Returns a ``GEOMETRYCOLLECTION`` or a ``MULTI`` geometry object from the geometry
+ column. This is analogous to a simplified version of the :class:`Union`
+@@ -898,10 +883,6 @@ caring about dissolving boundaries.
+ 
+     MySQL 8.0.24+ support was added.
+ 
+-.. versionchanged:: 5.2
+-
+-    MariaDB 11.7+ support was added.
+-
+ ``Extent``
+ ~~~~~~~~~~
+ 
+diff --git a/docs/ref/files/storage.txt b/docs/ref/files/storage.txt
+index 52c8f90427..f7c290a150 100644
+--- a/docs/ref/files/storage.txt
++++ b/docs/ref/files/storage.txt
+@@ -11,25 +11,7 @@ Django provides convenient ways to access the default storage class:
+ 
+ .. data:: storages
+ 
+-    A dictionary-like object that allows retrieving a storage instance using
+-    its alias as defined by :setting:`STORAGES`.
+-
+-    ``storages`` has an attribute ``backends``, which defaults to the raw value
+-    provided in :setting:`STORAGES`.
+-
+-    Additionally, ``storages`` provides a ``create_storage()`` method that
+-    accepts the dictionary used in :setting:`STORAGES` for a backend, and
+-    returns a storage instance based on that backend definition. This may be
+-    useful for third-party packages needing to instantiate storages in tests:
+-
+-    .. code-block:: pycon
+-
+-        >>> from django.core.files.storage import storages
+-        >>> storages.backends
+-        {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+-         'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'},
+-         'custom': {'BACKEND': 'package.storage.CustomStorage'}}
+-        >>> storage_instance = storages.create_storage({"BACKEND": "package.storage.CustomStorage"})
++    Storage instances as defined by :setting:`STORAGES`.
+ 
+ .. class:: DefaultStorage
+ 
+diff --git a/docs/releases/5.2.txt b/docs/releases/5.2.txt
+index e103de847b..507676d998 100644
+--- a/docs/releases/5.2.txt
++++ b/docs/releases/5.2.txt
+@@ -100,14 +100,6 @@ Minor features
+   :meth:`.OGRGeometry.get_linear_geometry` and
+   :meth:`.OGRGeometry.get_curve_geometry` methods.
+ 
+-* :lookup:`coveredby` and :lookup:`covers` lookup are now supported on MySQL.
+-
+-* :lookup:`coveredby` and :lookup:`isvalid` lookups,
+-  :class:`~django.contrib.gis.db.models.Collect` aggregation, and
+-  :class:`~django.contrib.gis.db.models.functions.GeoHash` and
+-  :class:`~django.contrib.gis.db.models.functions.IsValid` database functions
+-  are now supported on MariaDB 11.7+.
+-
+ :mod:`django.contrib.messages`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+diff --git a/tests/admin_scripts/tests.py b/tests/admin_scripts/tests.py
+index fefe4f50bb..29023b74c3 100644
+--- a/tests/admin_scripts/tests.py
++++ b/tests/admin_scripts/tests.py
+@@ -34,7 +34,7 @@ from django.db.migrations.recorder import MigrationRecorder
+ from django.test import LiveServerTestCase, SimpleTestCase, TestCase, override_settings
+ from django.test.utils import captured_stderr, captured_stdout
+ from django.urls import path
+-from django.utils.version import PY313, PY314, get_docs_version
++from django.utils.version import PY313, get_docs_version
+ from django.views.static import serve
+ 
+ from . import urls
+@@ -2355,16 +2355,10 @@ class Discovery(SimpleTestCase):
+ 
+ class CommandDBOptionChoiceTests(SimpleTestCase):
+     def test_invalid_choice_db_option(self):
+-        if PY314:
+-            expected_error = (
+-                "Error: argument --database: invalid choice: 'deflaut' "
+-                "(choose from default, other)"
+-            )
+-        else:
+-            expected_error = (
+-                "Error: argument --database: invalid choice: 'deflaut' "
+-                "(choose from 'default', 'other')"
+-            )
++        expected_error = (
++            "Error: argument --database: invalid choice: "
++            "'deflaut' (choose from 'default', 'other')"
++        )
+         args = [
+             "changepassword",
+             "createsuperuser",
+diff --git a/tests/gis_tests/geoapp/tests.py b/tests/gis_tests/geoapp/tests.py
+index 962d4f2217..7ee47ee9a8 100644
+--- a/tests/gis_tests/geoapp/tests.py
++++ b/tests/gis_tests/geoapp/tests.py
+@@ -496,42 +496,6 @@ class GeoLookupTest(TestCase):
+         with self.assertNoLogs("django.contrib.gis", "ERROR"):
+             State.objects.filter(poly__intersects="LINESTRING(0 0, 1 1, 5 5)")
+ 
+-    @skipUnlessGISLookup("coveredby")
+-    def test_coveredby_lookup(self):
+-        poly = Polygon(LinearRing((0, 0), (0, 5), (5, 5), (5, 0), (0, 0)))
+-        state = State.objects.create(name="Test", poly=poly)
+-
+-        small_poly = Polygon(LinearRing((0, 0), (1, 4), (4, 4), (4, 1), (0, 0)))
+-        qs = State.objects.filter(poly__coveredby=small_poly)
+-        self.assertSequenceEqual(qs, [])
+-
+-        large_poly = Polygon(LinearRing((0, 0), (-1, 6), (6, 6), (6, -1), (0, 0)))
+-        qs = State.objects.filter(poly__coveredby=large_poly)
+-        self.assertSequenceEqual(qs, [state])
+-
+-        if not connection.ops.oracle:
+-            # On Oracle, COVEREDBY doesn't match for EQUAL objects.
+-            qs = State.objects.filter(poly__coveredby=poly)
+-            self.assertSequenceEqual(qs, [state])
+-
+-    @skipUnlessGISLookup("covers")
+-    def test_covers_lookup(self):
+-        poly = Polygon(LinearRing((0, 0), (0, 5), (5, 5), (5, 0), (0, 0)))
+-        state = State.objects.create(name="Test", poly=poly)
+-
+-        small_poly = Polygon(LinearRing((0, 0), (1, 4), (4, 4), (4, 1), (0, 0)))
+-        qs = State.objects.filter(poly__covers=small_poly)
+-        self.assertSequenceEqual(qs, [state])
+-
+-        large_poly = Polygon(LinearRing((-1, -1), (-1, 6), (6, 6), (6, -1), (-1, -1)))
+-        qs = State.objects.filter(poly__covers=large_poly)
+-        self.assertSequenceEqual(qs, [])
+-
+-        if not connection.ops.oracle:
+-            # On Oracle, COVERS doesn't match for EQUAL objects.
+-            qs = State.objects.filter(poly__covers=poly)
+-            self.assertSequenceEqual(qs, [state])
+-
+     @skipUnlessDBFeature("supports_relate_lookup")
+     def test_relate_lookup(self):
+         "Testing the 'relate' lookup type."
+diff --git a/tests/test_runner/test_discover_runner.py b/tests/test_runner/test_discover_runner.py
+index 4f13cceeff..a845f6dd67 100644
+--- a/tests/test_runner/test_discover_runner.py
++++ b/tests/test_runner/test_discover_runner.py
+@@ -45,7 +45,6 @@ def change_loader_patterns(patterns):
+ @mock.patch.dict(os.environ, {}, clear=True)
+ @mock.patch.object(multiprocessing, "cpu_count", return_value=12)
+ # Python 3.8 on macOS defaults to 'spawn' mode.
+-# Python 3.14 on POSIX systems defaults to 'forkserver' mode.
+ @mock.patch.object(multiprocessing, "get_start_method", return_value="fork")
+ class DiscoverRunnerParallelArgumentTests(SimpleTestCase):
+     def get_parser(self):
+diff --git a/tests/test_runner/tests.py b/tests/test_runner/tests.py
+index fba8dd3b6f..b900ff69ea 100644
+--- a/tests/test_runner/tests.py
++++ b/tests/test_runner/tests.py
+@@ -506,7 +506,6 @@ class ManageCommandTests(unittest.TestCase):
+ @mock.patch.dict(os.environ, {}, clear=True)
+ @mock.patch.object(multiprocessing, "cpu_count", return_value=12)
+ class ManageCommandParallelTests(SimpleTestCase):
+-    @mock.patch.object(multiprocessing, "get_start_method", return_value="fork")
+     def test_parallel_default(self, *mocked_objects):
+         with captured_stderr() as stderr:
+             call_command(
+@@ -516,7 +515,6 @@ class ManageCommandParallelTests(SimpleTestCase):
+             )
+         self.assertIn("parallel=12", stderr.getvalue())
+ 
+-    @mock.patch.object(multiprocessing, "get_start_method", return_value="fork")
+     def test_parallel_auto(self, *mocked_objects):
+         with captured_stderr() as stderr:
+             call_command(
+@@ -552,14 +550,12 @@ class ManageCommandParallelTests(SimpleTestCase):
+         self.assertEqual(stderr.getvalue(), "")
+ 
+     @mock.patch.dict(os.environ, {"DJANGO_TEST_PROCESSES": "7"})
+-    @mock.patch.object(multiprocessing, "get_start_method", return_value="fork")
+     def test_no_parallel_django_test_processes_env(self, *mocked_objects):
+         with captured_stderr() as stderr:
+             call_command("test", testrunner="test_runner.tests.MockTestRunner")
+         self.assertEqual(stderr.getvalue(), "")
+ 
+     @mock.patch.dict(os.environ, {"DJANGO_TEST_PROCESSES": "invalid"})
+-    @mock.patch.object(multiprocessing, "get_start_method", return_value="fork")
+     def test_django_test_processes_env_non_int(self, *mocked_objects):
+         with self.assertRaises(ValueError):
+             call_command(
+@@ -569,7 +565,6 @@ class ManageCommandParallelTests(SimpleTestCase):
+             )
+ 
+     @mock.patch.dict(os.environ, {"DJANGO_TEST_PROCESSES": "7"})
+-    @mock.patch.object(multiprocessing, "get_start_method", return_value="fork")
+     def test_django_test_processes_parallel_default(self, *mocked_objects):
+         for parallel in ["--parallel", "--parallel=auto"]:
+             with self.subTest(parallel=parallel):
+diff --git a/tests/user_commands/tests.py b/tests/user_commands/tests.py
+index 8dd07e1c67..65e176620d 100644
+--- a/tests/user_commands/tests.py
++++ b/tests/user_commands/tests.py
+@@ -20,7 +20,6 @@ from django.db import connection
+ from django.test import SimpleTestCase, override_settings
+ from django.test.utils import captured_stderr, extend_sys_path
+ from django.utils import translation
+-from django.utils.version import PY314
+ 
+ from .management.commands import dance
+ 
+@@ -401,10 +400,7 @@ class CommandTests(SimpleTestCase):
+         self.assertIn("bar", out.getvalue())
+ 
+     def test_subparser_invalid_option(self):
+-        if PY314:
+-            msg = "invalid choice: 'test' (choose from foo)"
+-        else:
+-            msg = "invalid choice: 'test' (choose from 'foo')"
++        msg = "invalid choice: 'test' (choose from 'foo')"
+         with self.assertRaisesMessage(CommandError, msg):
+             management.call_command("subparser", "test", 12)
+         msg = "Error: the following arguments are required: subcommand"

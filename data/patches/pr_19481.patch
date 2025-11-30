@@ -1,0 +1,13 @@
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 7dd9a1dc51..b950412e20 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -394,7 +394,7 @@ to remove usage of these features.
+ * The ``get_joining_columns()`` method of ``ForeignObject`` and
+   ``ForeignObjectRel`` is removed.
+ 
+-* The ``ForeignObject.get_reverse_joining_columns()`` method is be removed.
++* The ``ForeignObject.get_reverse_joining_columns()`` method is removed.
+ 
+ * Support for ``cx_Oracle`` is removed.
+ 

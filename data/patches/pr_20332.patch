@@ -1,0 +1,26 @@
+diff --git a/docs/releases/4.2.27.txt b/docs/releases/4.2.27.txt
+index e4a61d9568..7ffa5fa458 100644
+--- a/docs/releases/4.2.27.txt
++++ b/docs/releases/4.2.27.txt
+@@ -10,4 +10,7 @@ with severity "moderate", and one bug in 4.2.26.
+ Bugfixes
+ ========
+ 
+-* ...
++* Fixed a regression in Django 4.2.26 where ``DisallowedRedirect`` was raised
++  by :class:`~django.http.HttpResponseRedirect` and
++  :class:`~django.http.HttpResponsePermanentRedirect` for URLs longer than 2048
++  characters. The limit is now 16384 characters (:ticket:`36743`).
+diff --git a/docs/releases/5.1.15.txt b/docs/releases/5.1.15.txt
+index 9e1bfa91b9..2c4e029590 100644
+--- a/docs/releases/5.1.15.txt
++++ b/docs/releases/5.1.15.txt
+@@ -10,4 +10,7 @@ with severity "moderate", and one bug in 5.1.14.
+ Bugfixes
+ ========
+ 
+-* ...
++* Fixed a regression in Django 5.1.14 where ``DisallowedRedirect`` was raised
++  by :class:`~django.http.HttpResponseRedirect` and
++  :class:`~django.http.HttpResponsePermanentRedirect` for URLs longer than 2048
++  characters. The limit is now 16384 characters (:ticket:`36743`).

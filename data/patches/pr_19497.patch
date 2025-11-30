@@ -1,0 +1,369 @@
+diff --git a/tests/aggregation/tests.py b/tests/aggregation/tests.py
+index db61716e2e..6d284da63d 100644
+--- a/tests/aggregation/tests.py
++++ b/tests/aggregation/tests.py
+@@ -576,7 +576,7 @@ class AggregateTestCase(TestCase):
+         books = Book.objects.aggregate(
+             ratings=StringAgg(Cast(F("rating"), CharField()), Value(","), distinct=True)
+         )
+-        self.assertEqual(books["ratings"], "3,4,4.5,5")
++        self.assertCountEqual(books["ratings"].split(","), ["3", "4", "4.5", "5"])
+ 
+     @skipIfDBFeature("supports_aggregate_distinct_multiple_argument")
+     def test_raises_error_on_multiple_argument_distinct(self):
+diff --git a/tests/csrf_tests/tests.py b/tests/csrf_tests/tests.py
+index 899e0f6ddd..956cff11d9 100644
+--- a/tests/csrf_tests/tests.py
++++ b/tests/csrf_tests/tests.py
+@@ -1,4 +1,3 @@
+-import logging
+ import re
+ 
+ from django.conf import settings
+@@ -56,21 +55,6 @@ class CsrfFunctionTestMixin:
+         actual = _unmask_cipher_token(masked_secret)
+         self.assertEqual(actual, secret)
+ 
+-    def assertForbiddenReason(
+-        self, response, logger_cm, reason, levelno=logging.WARNING
+-    ):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), "Forbidden (%s): " % reason)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, 403)
+-        self.assertEqual(response.status_code, 403)
+-
+ 
+ class CsrfFunctionTests(CsrfFunctionTestMixin, SimpleTestCase):
+     def test_unmask_cipher_token(self):
+@@ -361,7 +345,8 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, expected)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % expected)
+ 
+     def test_no_csrf_cookie(self):
+         """
+@@ -386,8 +371,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(403, resp.status_code)
+         self.assertEqual(resp["Content-Type"], "text/html; charset=utf-8")
+-        self.assertForbiddenReason(resp, cm, expected)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % expected)
+ 
+     def test_csrf_cookie_bad_or_missing_token(self):
+         """
+@@ -492,12 +478,18 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw = CsrfViewMiddleware(post_form_view)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_NO_CSRF_COOKIE)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(
++            cm.records[0].getMessage(), "Forbidden (%s): " % REASON_NO_CSRF_COOKIE
++        )
+ 
+         req = self._get_request(method="DELETE")
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_NO_CSRF_COOKIE)
++        self.assertEqual(403, resp.status_code)
++        self.assertEqual(
++            cm.records[0].getMessage(), "Forbidden (%s): " % REASON_NO_CSRF_COOKIE
++        )
+ 
+     def test_put_and_delete_allowed(self):
+         """
+@@ -881,7 +873,11 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         mw.process_request(req)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             resp = mw.process_view(req, post_form_view, (), {})
+-        self.assertForbiddenReason(resp, cm, REASON_CSRF_TOKEN_MISSING)
++        self.assertEqual(resp.status_code, 403)
++        self.assertEqual(
++            cm.records[0].getMessage(),
++            "Forbidden (%s): " % REASON_CSRF_TOKEN_MISSING,
++        )
+ 
+     def test_reading_post_data_raises_os_error(self):
+         """
+@@ -906,8 +902,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_bad_origin_null_origin(self):
+@@ -920,8 +917,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_bad_origin_bad_protocol(self):
+@@ -935,8 +933,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(
+         ALLOWED_HOSTS=["www.example.com"],
+@@ -961,8 +960,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+         self.assertEqual(mw.allowed_origins_exact, {"http://no-match.com"})
+         self.assertEqual(
+             mw.allowed_origin_subdomains,
+@@ -986,8 +986,9 @@ class CsrfViewMiddlewareTestMixin(CsrfFunctionTestMixin):
+         self.assertIs(mw._origin_verified(req), False)
+         with self.assertLogs("django.security.csrf", "WARNING") as cm:
+             response = mw.process_view(req, post_form_view, (), {})
++        self.assertEqual(response.status_code, 403)
+         msg = REASON_BAD_ORIGIN % req.META["HTTP_ORIGIN"]
+-        self.assertForbiddenReason(response, cm, msg)
++        self.assertEqual(cm.records[0].getMessage(), "Forbidden (%s): " % msg)
+ 
+     @override_settings(ALLOWED_HOSTS=["www.example.com"])
+     def test_good_origin_insecure(self):
+diff --git a/tests/logging_tests/tests.py b/tests/logging_tests/tests.py
+index 870a31948c..c8de1e415e 100644
+--- a/tests/logging_tests/tests.py
++++ b/tests/logging_tests/tests.py
+@@ -1,7 +1,7 @@
+ import logging
+ from contextlib import contextmanager
+ from io import StringIO
+-from unittest import TestCase, mock
++from unittest import mock
+ 
+ from admin_scripts.tests import AdminScriptTestCase
+ 
+@@ -10,7 +10,6 @@ from django.core import mail
+ from django.core.exceptions import DisallowedHost, PermissionDenied, SuspiciousOperation
+ from django.core.files.temp import NamedTemporaryFile
+ from django.core.management import color
+-from django.http import HttpResponse
+ from django.http.multipartparser import MultiPartParserError
+ from django.test import RequestFactory, SimpleTestCase, override_settings
+ from django.test.utils import LoggingCaptureMixin
+@@ -21,7 +20,6 @@ from django.utils.log import (
+     RequireDebugFalse,
+     RequireDebugTrue,
+     ServerFormatter,
+-    log_response,
+ )
+ from django.views.debug import ExceptionReporter
+ 
+@@ -94,28 +92,6 @@ class DefaultLoggingTests(
+ 
+ 
+ class LoggingAssertionMixin:
+-
+-    def assertLogRecord(
+-        self,
+-        logger_cm,
+-        level,
+-        msg,
+-        status_code,
+-        exc_class=None,
+-    ):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Wrong number of calls for {logger_cm=} in {level=} (expected 1, got "
+-            f"{records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.status_code, status_code)
+-        if exc_class:
+-            self.assertIsNotNone(record.exc_info)
+-            self.assertEqual(record.exc_info[0], exc_class)
+-
+     def assertLogsRequest(
+         self, url, level, msg, status_code, logger="django.request", exc_class=None
+     ):
+@@ -124,7 +100,17 @@ class LoggingAssertionMixin:
+                 self.client.get(url)
+             except views.UncaughtException:
+                 pass
+-            self.assertLogRecord(cm, level, msg, status_code, exc_class)
++            self.assertEqual(
++                len(cm.records),
++                1,
++                "Wrong number of calls for logger %r in %r level." % (logger, level),
++            )
++            record = cm.records[0]
++            self.assertEqual(record.getMessage(), msg)
++            self.assertEqual(record.status_code, status_code)
++            if exc_class:
++                self.assertIsNotNone(record.exc_info)
++                self.assertEqual(record.exc_info[0], exc_class)
+ 
+ 
+ @override_settings(DEBUG=True, ROOT_URLCONF="logging_tests.urls")
+@@ -147,14 +133,6 @@ class HandlerLoggingTests(
+             msg="Not Found: /does_not_exist/",
+         )
+ 
+-    async def test_async_page_not_found_warning(self):
+-        logger = "django.request"
+-        level = "WARNING"
+-        with self.assertLogs(logger, level) as cm:
+-            await self.async_client.get("/does_not_exist/")
+-
+-        self.assertLogRecord(cm, level, "Not Found: /does_not_exist/", 404)
+-
+     def test_page_not_found_raised(self):
+         self.assertLogsRequest(
+             url="/does_not_exist_raised/",
+@@ -687,122 +665,3 @@ class LogFormattersTests(SimpleTestCase):
+             self.assertRegex(
+                 logger_output.getvalue(), r"^\[[/:,\w\s\d]+\] %s\n" % log_msg
+             )
+-
+-
+-class LogResponseRealLoggerTests(TestCase):
+-
+-    request = RequestFactory().get("/test-path/")
+-
+-    def assertResponseLogged(self, logger_cm, msg, levelno, status_code, request):
+-        self.assertEqual(
+-            records_len := len(logger_cm.records),
+-            1,
+-            f"Unexpected number of records for {logger_cm=} in {levelno=} (expected 1, "
+-            f"got {records_len}).",
+-        )
+-        record = logger_cm.records[0]
+-        self.assertEqual(record.getMessage(), msg)
+-        self.assertEqual(record.levelno, levelno)
+-        self.assertEqual(record.status_code, status_code)
+-        self.assertEqual(record.request, request)
+-
+-    def test_missing_response_raises_attribute_error(self):
+-        with self.assertRaises(AttributeError):
+-            log_response("No response provided", response=None, request=self.request)
+-
+-    def test_missing_request_logs_with_none(self):
+-        response = HttpResponse(status=403)
+-        with self.assertLogs("django.request", level="INFO") as cm:
+-            log_response(msg := "Missing request", response=response, request=None)
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 403, request=None)
+-
+-    def test_logs_5xx_as_error(self):
+-        response = HttpResponse(status=508)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response(
+-                msg := "Server error occurred", response=response, request=self.request
+-            )
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 508, self.request)
+-
+-    def test_logs_4xx_as_warning(self):
+-        response = HttpResponse(status=418)
+-        with self.assertLogs("django.request", level="WARNING") as cm:
+-            log_response(
+-                msg := "This is a teapot!", response=response, request=self.request
+-            )
+-        self.assertResponseLogged(cm, msg, logging.WARNING, 418, self.request)
+-
+-    def test_logs_2xx_as_info(self):
+-        response = HttpResponse(status=201)
+-        with self.assertLogs("django.request", level="INFO") as cm:
+-            log_response(msg := "OK response", response=response, request=self.request)
+-        self.assertResponseLogged(cm, msg, logging.INFO, 201, self.request)
+-
+-    def test_custom_log_level(self):
+-        response = HttpResponse(status=403)
+-        with self.assertLogs("django.request", level="DEBUG") as cm:
+-            log_response(
+-                msg := "Debug level log",
+-                response=response,
+-                request=self.request,
+-                level="debug",
+-            )
+-        self.assertResponseLogged(cm, msg, logging.DEBUG, 403, self.request)
+-
+-    def test_logs_only_once_per_response(self):
+-        response = HttpResponse(status=500)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response("First log", response=response, request=self.request)
+-            log_response("Second log", response=response, request=self.request)
+-        self.assertResponseLogged(cm, "First log", logging.ERROR, 500, self.request)
+-
+-    def test_exc_info_output(self):
+-        response = HttpResponse(status=500)
+-        try:
+-            raise ValueError("Simulated failure")
+-        except ValueError as exc:
+-            with self.assertLogs("django.request", level="ERROR") as cm:
+-                log_response(
+-                    "With exception",
+-                    response=response,
+-                    request=self.request,
+-                    exception=exc,
+-                )
+-        self.assertResponseLogged(
+-            cm, "With exception", logging.ERROR, 500, self.request
+-        )
+-        self.assertIn("ValueError", "\n".join(cm.output))  # Stack trace included
+-
+-    def test_format_args_are_applied(self):
+-        response = HttpResponse(status=500)
+-        with self.assertLogs("django.request", level="ERROR") as cm:
+-            log_response(
+-                "Something went wrong: %s (%d)",
+-                "DB error",
+-                42,
+-                response=response,
+-                request=self.request,
+-            )
+-        msg = "Something went wrong: DB error (42)"
+-        self.assertResponseLogged(cm, msg, logging.ERROR, 500, self.request)
+-
+-    def test_logs_with_custom_logger(self):
+-        handler = logging.StreamHandler(log_stream := StringIO())
+-        handler.setFormatter(logging.Formatter("%(levelname)s:%(name)s:%(message)s"))
+-
+-        custom_logger = logging.getLogger("my.custom.logger")
+-        custom_logger.setLevel(logging.DEBUG)
+-        custom_logger.addHandler(handler)
+-        self.addCleanup(custom_logger.removeHandler, handler)
+-
+-        response = HttpResponse(status=404)
+-        log_response(
+-            msg := "Handled by custom logger",
+-            response=response,
+-            request=self.request,
+-            logger=custom_logger,
+-        )
+-
+-        self.assertEqual(
+-            f"WARNING:my.custom.logger:{msg}", log_stream.getvalue().strip()
+-        )

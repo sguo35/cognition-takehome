@@ -1,0 +1,172 @@
+diff --git a/django/db/models/base.py b/django/db/models/base.py
+index 36b16c1132..82ea520065 100644
+--- a/django/db/models/base.py
++++ b/django/db/models/base.py
+@@ -1142,30 +1142,23 @@ class Model(AltersData, metaclass=ModelBase):
+                         ),
+                     )["_order__max"]
+                 )
+-            insert_fields = [
++            fields = [
+                 f
+                 for f in meta.local_concrete_fields
+                 if not f.generated and (pk_set or f is not meta.auto_field)
+             ]
+             returning_fields = list(meta.db_returning_fields)
+-            can_return_columns_from_insert = connections[
+-                using
+-            ].features.can_return_columns_from_insert
+-            for field in insert_fields:
++            for field in fields:
+                 value = (
+                     getattr(self, field.attname) if raw else field.pre_save(self, False)
+                 )
+                 if hasattr(value, "resolve_expression"):
+                     if field not in returning_fields:
+                         returning_fields.append(field)
+-                elif (
+-                    field.db_returning
+-                    and not can_return_columns_from_insert
+-                    and not (pk_set and field is meta.auto_field)
+-                ):
++                elif field.db_returning:
+                     returning_fields.remove(field)
+             results = self._do_insert(
+-                cls._base_manager, using, insert_fields, returning_fields, raw
++                cls._base_manager, using, fields, returning_fields, raw
+             )
+             if results:
+                 self._assign_returned_values(results[0], returning_fields)
+diff --git a/docs/topics/serialization.txt b/docs/topics/serialization.txt
+index eb99283504..e8a3d322dd 100644
+--- a/docs/topics/serialization.txt
++++ b/docs/topics/serialization.txt
+@@ -19,7 +19,7 @@ At the highest level, you can serialize data like this::
+ 
+     from django.core import serializers
+ 
+-    data = serializers.serialize("xml", SomeModel.objects.all())
++    data = serializers.serialize("json", SomeModel.objects.all())
+ 
+ The arguments to the ``serialize`` function are the format to serialize the
+ data to (see `Serialization formats`_) and a
+@@ -31,16 +31,16 @@ almost always be a QuerySet).
+ 
+ You can also use a serializer object directly::
+ 
+-    XMLSerializer = serializers.get_serializer("xml")
+-    xml_serializer = XMLSerializer()
+-    xml_serializer.serialize(queryset)
+-    data = xml_serializer.getvalue()
++    JSONSerializer = serializers.get_serializer("json")
++    json_serializer = JSONSerializer()
++    json_serializer.serialize(queryset)
++    data = json_serializer.getvalue()
+ 
+ This is useful if you want to serialize data directly to a file-like object
+ (which includes an :class:`~django.http.HttpResponse`)::
+ 
+-    with open("file.xml", "w") as out:
+-        xml_serializer.serialize(SomeModel.objects.all(), stream=out)
++    with open("file.json", "w") as out:
++        json_serializer.serialize(SomeModel.objects.all(), stream=out)
+ 
+ .. note::
+ 
+@@ -58,7 +58,7 @@ specify a ``fields`` argument to the serializer::
+ 
+     from django.core import serializers
+ 
+-    data = serializers.serialize("xml", SomeModel.objects.all(), fields=["name", "size"])
++    data = serializers.serialize("json", SomeModel.objects.all(), fields=["name", "size"])
+ 
+ In this example, only the ``name`` and ``size`` attributes of each model will
+ be serialized. The primary key is always serialized as the ``pk`` element in
+@@ -94,7 +94,7 @@ model will be serialized. For example, consider the following models::
+ 
+ If you only serialize the Restaurant model::
+ 
+-    data = serializers.serialize("xml", Restaurant.objects.all())
++    data = serializers.serialize("json", Restaurant.objects.all())
+ 
+ the fields on the serialized output will only contain the ``serves_hot_dogs``
+ attribute. The ``name`` attribute of the base class will be ignored.
+@@ -103,14 +103,14 @@ In order to fully serialize your ``Restaurant`` instances, you will need to
+ serialize the ``Place`` models as well::
+ 
+     all_objects = [*Restaurant.objects.all(), *Place.objects.all()]
+-    data = serializers.serialize("xml", all_objects)
++    data = serializers.serialize("json", all_objects)
+ 
+ Deserializing data
+ ==================
+ 
+ Deserializing data is very similar to serializing it::
+ 
+-    for obj in serializers.deserialize("xml", data):
++    for obj in serializers.deserialize("json", data):
+         do_something_with(obj)
+ 
+ As you can see, the ``deserialize`` function takes the same format argument as
+@@ -133,7 +133,7 @@ data in your serialized representation doesn't match what's currently in the
+ database. Usually, working with these ``DeserializedObject`` instances looks
+ something like::
+ 
+-    for deserialized_object in serializers.deserialize("xml", data):
++    for deserialized_object in serializers.deserialize("json", data):
+         if object_should_be_saved(deserialized_object):
+             deserialized_object.save()
+ 
+@@ -146,7 +146,7 @@ If fields in the serialized data do not exist on a model, a
+ ``DeserializationError`` will be raised unless the ``ignorenonexistent``
+ argument is passed in as ``True``::
+ 
+-    serializers.deserialize("xml", data, ignorenonexistent=True)
++    serializers.deserialize("json", data, ignorenonexistent=True)
+ 
+ .. _serialization-formats:
+ 
+@@ -672,7 +672,7 @@ Typical usage looks like this::
+ 
+     objs_with_deferred_fields = []
+ 
+-    for obj in serializers.deserialize("xml", data, handle_forward_references=True):
++    for obj in serializers.deserialize("json", data, handle_forward_references=True):
+         obj.save()
+         if obj.deferred_fields is not None:
+             objs_with_deferred_fields.append(obj)
+diff --git a/tests/basic/tests.py b/tests/basic/tests.py
+index 38d7d2a3d6..38e7278210 100644
+--- a/tests/basic/tests.py
++++ b/tests/basic/tests.py
+@@ -215,14 +215,6 @@ class ModelInstanceCreationTests(TestCase):
+         with self.assertNumQueries(1):
+             PrimaryKeyWithFalseyDbDefault().save()
+ 
+-    def test_auto_field_with_value_refreshed(self):
+-        """
+-        An auto field must be refreshed by Model.save() even when a value is
+-        set because the database may return a value of a different type.
+-        """
+-        a = Article.objects.create(pk="123456", pub_date=datetime(2025, 9, 16))
+-        self.assertEqual(a.pk, 123456)
+-
+ 
+ class ModelTest(TestCase):
+     def test_objects_attribute_is_only_available_on_the_class_itself(self):
+diff --git a/tests/queries/test_db_returning.py b/tests/queries/test_db_returning.py
+index 032a2823cb..06efe023e1 100644
+--- a/tests/queries/test_db_returning.py
++++ b/tests/queries/test_db_returning.py
+@@ -26,11 +26,6 @@ class ReturningValuesTests(TestCase):
+         self.assertTrue(obj.created)
+         self.assertIsInstance(obj.created, datetime.datetime)
+ 
+-    def test_insert_returning_non_integer_from_literal_value(self):
+-        obj = NonIntegerPKReturningModel.objects.create(pk="2025-01-01")
+-        self.assertTrue(obj.created)
+-        self.assertIsInstance(obj.created, datetime.datetime)
+-
+     def test_insert_returning_multiple(self):
+         with CaptureQueriesContext(connection) as captured_queries:
+             obj = ReturningModel.objects.create()

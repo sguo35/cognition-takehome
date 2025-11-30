@@ -1,0 +1,506 @@
+diff --git a/django/core/management/commands/inspectdb.py b/django/core/management/commands/inspectdb.py
+index e44edcfe91..8c271498c6 100644
+--- a/django/core/management/commands/inspectdb.py
++++ b/django/core/management/commands/inspectdb.py
+@@ -4,7 +4,6 @@ import re
+ from django.core.management.base import BaseCommand, CommandError
+ from django.db import DEFAULT_DB_ALIAS, connections
+ from django.db.models.constants import LOOKUP_SEP
+-from django.db.models.deletion import DatabaseOnDelete
+ 
+ 
+ class Command(BaseCommand):
+@@ -164,9 +163,7 @@ class Command(BaseCommand):
+                         extra_params["unique"] = True
+ 
+                     if is_relation:
+-                        ref_db_column, ref_db_table, db_on_delete = relations[
+-                            column_name
+-                        ]
++                        ref_db_column, ref_db_table = relations[column_name]
+                         if extra_params.pop("unique", False) or extra_params.get(
+                             "primary_key"
+                         ):
+@@ -194,8 +191,6 @@ class Command(BaseCommand):
+                                 model_name.lower(),
+                                 att_name,
+                             )
+-                        if db_on_delete and isinstance(db_on_delete, DatabaseOnDelete):
+-                            extra_params["on_delete"] = f"models.{db_on_delete}"
+                         used_relations.add(rel_to)
+                     else:
+                         # Calling `get_field_type` to get the field type string
+@@ -232,12 +227,8 @@ class Command(BaseCommand):
+                         "" if "." in field_type else "models.",
+                         field_type,
+                     )
+-                    on_delete_qualname = extra_params.pop("on_delete", None)
+                     if field_type.startswith(("ForeignKey(", "OneToOneField(")):
+-                        if on_delete_qualname:
+-                            field_desc += f", {on_delete_qualname}"
+-                        else:
+-                            field_desc += ", models.DO_NOTHING"
++                        field_desc += ", models.DO_NOTHING"
+ 
+                     # Add comment.
+                     if connection.features.supports_comments and row.comment:
+diff --git a/django/db/backends/base/introspection.py b/django/db/backends/base/introspection.py
+index b86f5b6124..3a62ab6327 100644
+--- a/django/db/backends/base/introspection.py
++++ b/django/db/backends/base/introspection.py
+@@ -1,7 +1,5 @@
+ from collections import namedtuple
+ 
+-from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING
+-
+ # Structure returned by DatabaseIntrospection.get_table_list()
+ TableInfo = namedtuple("TableInfo", ["name", "type"])
+ 
+@@ -17,13 +15,6 @@ class BaseDatabaseIntrospection:
+     """Encapsulate backend-specific introspection utilities."""
+ 
+     data_types_reverse = {}
+-    on_delete_types = {
+-        "CASCADE": DB_CASCADE,
+-        "NO ACTION": DO_NOTHING,
+-        "SET DEFAULT": DB_SET_DEFAULT,
+-        "SET NULL": DB_SET_NULL,
+-        # DB_RESTRICT - "RESTRICT" is not supported.
+-    }
+ 
+     def __init__(self, connection):
+         self.connection = connection
+@@ -178,11 +169,8 @@ class BaseDatabaseIntrospection:
+ 
+     def get_relations(self, cursor, table_name):
+         """
+-        Return a dictionary of
+-            {
+-                field_name: (field_name_other_table, other_table, db_on_delete)
+-            }
+-        representing all foreign keys in the given table.
++        Return a dictionary of {field_name: (field_name_other_table,
++        other_table)} representing all foreign keys in the given table.
+         """
+         raise NotImplementedError(
+             "subclasses of BaseDatabaseIntrospection may require a "
+diff --git a/django/db/backends/mysql/base.py b/django/db/backends/mysql/base.py
+index 514db70d23..d4b98971fa 100644
+--- a/django/db/backends/mysql/base.py
++++ b/django/db/backends/mysql/base.py
+@@ -334,7 +334,6 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+                 for column_name, (
+                     referenced_column_name,
+                     referenced_table_name,
+-                    _,
+                 ) in relations.items():
+                     cursor.execute(
+                         """
+diff --git a/django/db/backends/mysql/introspection.py b/django/db/backends/mysql/introspection.py
+index 59105b4e76..24f773f009 100644
+--- a/django/db/backends/mysql/introspection.py
++++ b/django/db/backends/mysql/introspection.py
+@@ -196,36 +196,24 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+ 
+     def get_relations(self, cursor, table_name):
+         """
+-        Return a dictionary of
+-            {
+-                field_name: (field_name_other_table, other_table, db_on_delete)
+-            }
+-        representing all foreign keys in the given table.
++        Return a dictionary of {field_name: (field_name_other_table,
++        other_table)} representing all foreign keys in the given table.
+         """
+         cursor.execute(
+             """
+-            SELECT
+-                kcu.column_name,
+-                kcu.referenced_column_name,
+-                kcu.referenced_table_name,
+-                rc.delete_rule
+-            FROM
+-                information_schema.key_column_usage kcu
+-            JOIN
+-                information_schema.referential_constraints rc
+-                ON rc.constraint_name = kcu.constraint_name
+-                AND rc.constraint_schema = kcu.constraint_schema
+-            WHERE kcu.table_name = %s
+-                AND kcu.table_schema = DATABASE()
+-                AND kcu.referenced_table_schema = DATABASE()
+-                AND kcu.referenced_table_name IS NOT NULL
+-                AND kcu.referenced_column_name IS NOT NULL
++            SELECT column_name, referenced_column_name, referenced_table_name
++            FROM information_schema.key_column_usage
++            WHERE table_name = %s
++                AND table_schema = DATABASE()
++                AND referenced_table_schema = DATABASE()
++                AND referenced_table_name IS NOT NULL
++                AND referenced_column_name IS NOT NULL
+             """,
+             [table_name],
+         )
+         return {
+-            field_name: (other_field, other_table, self.on_delete_types.get(on_delete))
+-            for field_name, other_field, other_table, on_delete in cursor.fetchall()
++            field_name: (other_field, other_table)
++            for field_name, other_field, other_table in cursor.fetchall()
+         }
+ 
+     def get_storage_engine(self, cursor, table_name):
+diff --git a/django/db/backends/oracle/introspection.py b/django/db/backends/oracle/introspection.py
+index 6a0947f8ab..12b9b9a097 100644
+--- a/django/db/backends/oracle/introspection.py
++++ b/django/db/backends/oracle/introspection.py
+@@ -254,16 +254,13 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+ 
+     def get_relations(self, cursor, table_name):
+         """
+-        Return a dictionary of
+-            {
+-                field_name: (field_name_other_table, other_table, db_on_delete)
+-            }
+-        representing all foreign keys in the given table.
++        Return a dictionary of {field_name: (field_name_other_table,
++        other_table)} representing all foreign keys in the given table.
+         """
+         table_name = table_name.upper()
+         cursor.execute(
+             """
+-    SELECT ca.column_name, cb.table_name, cb.column_name, user_constraints.delete_rule
++    SELECT ca.column_name, cb.table_name, cb.column_name
+     FROM   user_constraints, USER_CONS_COLUMNS ca, USER_CONS_COLUMNS cb
+     WHERE  user_constraints.table_name = %s AND
+            user_constraints.constraint_name = ca.constraint_name AND
+@@ -276,14 +273,8 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+             self.identifier_converter(field_name): (
+                 self.identifier_converter(rel_field_name),
+                 self.identifier_converter(rel_table_name),
+-                self.on_delete_types.get(on_delete),
+             )
+-            for (
+-                field_name,
+-                rel_table_name,
+-                rel_field_name,
+-                on_delete,
+-            ) in cursor.fetchall()
++            for field_name, rel_table_name, rel_field_name in cursor.fetchall()
+         }
+ 
+     def get_primary_key_columns(self, cursor, table_name):
+diff --git a/django/db/backends/postgresql/introspection.py b/django/db/backends/postgresql/introspection.py
+index 30edaf10da..fc69e0a381 100644
+--- a/django/db/backends/postgresql/introspection.py
++++ b/django/db/backends/postgresql/introspection.py
+@@ -3,7 +3,7 @@ from collections import namedtuple
+ from django.db.backends.base.introspection import BaseDatabaseIntrospection
+ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
+ from django.db.backends.base.introspection import TableInfo as BaseTableInfo
+-from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING, Index
++from django.db.models import Index
+ 
+ FieldInfo = namedtuple("FieldInfo", [*BaseFieldInfo._fields, "is_autofield", "comment"])
+ TableInfo = namedtuple("TableInfo", [*BaseTableInfo._fields, "comment"])
+@@ -38,14 +38,6 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+ 
+     ignored_tables = []
+ 
+-    on_delete_types = {
+-        "a": DO_NOTHING,
+-        "c": DB_CASCADE,
+-        "d": DB_SET_DEFAULT,
+-        "n": DB_SET_NULL,
+-        # DB_RESTRICT - "r" is not supported.
+-    }
+-
+     def get_field_type(self, data_type, description):
+         field_type = super().get_field_type(data_type, description)
+         if description.is_autofield or (
+@@ -162,15 +154,12 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+ 
+     def get_relations(self, cursor, table_name):
+         """
+-        Return a dictionary of
+-            {
+-                field_name: (field_name_other_table, other_table, db_on_delete)
+-            }
+-        representing all foreign keys in the given table.
++        Return a dictionary of {field_name: (field_name_other_table,
++        other_table)} representing all foreign keys in the given table.
+         """
+         cursor.execute(
+             """
+-            SELECT a1.attname, c2.relname, a2.attname, con.confdeltype
++            SELECT a1.attname, c2.relname, a2.attname
+             FROM pg_constraint con
+             LEFT JOIN pg_class c1 ON con.conrelid = c1.oid
+             LEFT JOIN pg_class c2 ON con.confrelid = c2.oid
+@@ -186,10 +175,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+         """,
+             [table_name],
+         )
+-        return {
+-            row[0]: (row[2], row[1], self.on_delete_types.get(row[3]))
+-            for row in cursor.fetchall()
+-        }
++        return {row[0]: (row[2], row[1]) for row in cursor.fetchall()}
+ 
+     def get_constraints(self, cursor, table_name):
+         """
+diff --git a/django/db/backends/sqlite3/introspection.py b/django/db/backends/sqlite3/introspection.py
+index b90f126505..1404c71e1e 100644
+--- a/django/db/backends/sqlite3/introspection.py
++++ b/django/db/backends/sqlite3/introspection.py
+@@ -153,27 +153,20 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+ 
+     def get_relations(self, cursor, table_name):
+         """
+-        Return a dictionary of
+-            {column_name: (ref_column_name, ref_table_name, db_on_delete)}
++        Return a dictionary of {column_name: (ref_column_name, ref_table_name)}
+         representing all foreign keys in the given table.
+         """
+         cursor.execute(
+             "PRAGMA foreign_key_list(%s)" % self.connection.ops.quote_name(table_name)
+         )
+         return {
+-            column_name: (
+-                ref_column_name,
+-                ref_table_name,
+-                self.on_delete_types.get(on_delete),
+-            )
++            column_name: (ref_column_name, ref_table_name)
+             for (
+                 _,
+                 _,
+                 ref_table_name,
+                 column_name,
+                 ref_column_name,
+-                _,
+-                on_delete,
+                 *_,
+             ) in cursor.fetchall()
+         }
+@@ -414,10 +407,7 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+                     "check": False,
+                     "index": False,
+                 }
+-                for index, (
+-                    column_name,
+-                    (ref_column_name, ref_table_name, _),
+-                ) in relations
++                for index, (column_name, (ref_column_name, ref_table_name)) in relations
+             }
+         )
+         return constraints
+diff --git a/django/db/migrations/serializer.py b/django/db/migrations/serializer.py
+index 013bb0fb00..17dc95fe6e 100644
+--- a/django/db/migrations/serializer.py
++++ b/django/db/migrations/serializer.py
+@@ -222,6 +222,17 @@ class FunctoolsPartialSerializer(BaseSerializer):
+         )
+ 
+ 
++class GenericAliasSerializer(BaseSerializer):
++    def serialize(self):
++        imports = set()
++        # Avoid iterating self.value, because it returns itself.
++        # https://github.com/python/cpython/issues/103450
++        for item in self.value.__args__:
++            _, item_imports = serializer_factory(item).serialize()
++            imports.update(item_imports)
++        return repr(self.value), imports
++
++
+ class IterableSerializer(BaseSerializer):
+     def serialize(self):
+         imports = set()
+@@ -364,6 +375,7 @@ class Serializer:
+         decimal.Decimal: DecimalSerializer,
+         (functools.partial, functools.partialmethod): FunctoolsPartialSerializer,
+         FUNCTION_TYPES: FunctionTypeSerializer,
++        types.GenericAlias: GenericAliasSerializer,
+         collections.abc.Iterable: IterableSerializer,
+         (COMPILED_REGEX_TYPE, RegexObject): RegexSerializer,
+         uuid.UUID: UUIDSerializer,
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 036fee53cf..dba26cca05 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -314,11 +314,6 @@ backends.
+   database has native support for ``DurationField``, override this method to
+   simply return the value.
+ 
+-* The ``DatabaseIntrospection.get_relations()`` should now return a dictionary
+-  with 3-tuples containing (``field_name_other_table``, ``other_table``,
+-  ``db_on_delete``) as values. ``db_on_delete`` is one of the database-level
+-  delete options e.g. :attr:`~django.db.models.DB_CASCADE`.
+-
+ :mod:`django.contrib.gis`
+ -------------------------
+ 
+diff --git a/tests/inspectdb/models.py b/tests/inspectdb/models.py
+index 3d6388a7be..515a6cd207 100644
+--- a/tests/inspectdb/models.py
++++ b/tests/inspectdb/models.py
+@@ -161,11 +161,3 @@ class CompositePKModel(models.Model):
+     pk = models.CompositePrimaryKey("column_1", "column_2")
+     column_1 = models.IntegerField()
+     column_2 = models.IntegerField()
+-
+-
+-class DbOnDeleteModel(models.Model):
+-    fk_do_nothing = models.ForeignKey(UniqueTogether, on_delete=models.DO_NOTHING)
+-    fk_db_cascade = models.ForeignKey(ColumnTypes, on_delete=models.DB_CASCADE)
+-    fk_set_null = models.ForeignKey(
+-        DigitsInColumnName, on_delete=models.DB_SET_NULL, null=True
+-    )
+diff --git a/tests/inspectdb/tests.py b/tests/inspectdb/tests.py
+index 9104671b4f..c554488c10 100644
+--- a/tests/inspectdb/tests.py
++++ b/tests/inspectdb/tests.py
+@@ -299,27 +299,6 @@ class InspectDBTestCase(TestCase):
+             out.getvalue(),
+         )
+ 
+-    @skipUnlessDBFeature("can_introspect_foreign_keys")
+-    def test_foreign_key_db_on_delete(self):
+-        out = StringIO()
+-        call_command("inspectdb", "inspectdb_dbondeletemodel", stdout=out)
+-        output = out.getvalue()
+-        self.assertIn(
+-            "fk_do_nothing = models.ForeignKey('InspectdbUniquetogether', "
+-            "models.DO_NOTHING)",
+-            output,
+-        )
+-        self.assertIn(
+-            "fk_db_cascade = models.ForeignKey('InspectdbColumntypes', "
+-            "models.DB_CASCADE)",
+-            output,
+-        )
+-        self.assertIn(
+-            "fk_set_null = models.ForeignKey('InspectdbDigitsincolumnname', "
+-            "models.DB_SET_NULL, blank=True, null=True)",
+-            output,
+-        )
+-
+     def test_digits_column_name_introspection(self):
+         """
+         Introspection of column names consist/start with digits (#16536/#17676)
+diff --git a/tests/introspection/models.py b/tests/introspection/models.py
+index 6c94f5212c..c4a60ab182 100644
+--- a/tests/introspection/models.py
++++ b/tests/introspection/models.py
+@@ -110,18 +110,3 @@ class DbCommentModel(models.Model):
+     class Meta:
+         db_table_comment = "Custom table comment"
+         required_db_features = {"supports_comments"}
+-
+-
+-class DbOnDeleteModel(models.Model):
+-    fk_do_nothing = models.ForeignKey(Country, on_delete=models.DO_NOTHING)
+-    fk_db_cascade = models.ForeignKey(City, on_delete=models.DB_CASCADE)
+-    fk_set_null = models.ForeignKey(Reporter, on_delete=models.DB_SET_NULL, null=True)
+-
+-
+-class DbOnDeleteSetDefaultModel(models.Model):
+-    fk_db_set_default = models.ForeignKey(
+-        Country, on_delete=models.DB_SET_DEFAULT, db_default=models.Value(1)
+-    )
+-
+-    class Meta:
+-        required_db_features = {"supports_on_delete_db_default"}
+diff --git a/tests/introspection/tests.py b/tests/introspection/tests.py
+index 1f7f22b2dc..327e5cc8c6 100644
+--- a/tests/introspection/tests.py
++++ b/tests/introspection/tests.py
+@@ -1,5 +1,5 @@
+ from django.db import DatabaseError, connection
+-from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING, Index
++from django.db.models import Index
+ from django.test import TransactionTestCase, skipUnlessDBFeature
+ 
+ from .models import (
+@@ -10,8 +10,6 @@ from .models import (
+     Comment,
+     Country,
+     DbCommentModel,
+-    DbOnDeleteModel,
+-    DbOnDeleteSetDefaultModel,
+     District,
+     Reporter,
+     UniqueConstraintConditionModel,
+@@ -221,14 +219,10 @@ class IntrospectionTests(TransactionTestCase):
+                 cursor, Article._meta.db_table
+             )
+ 
+-        if connection.vendor == "mysql" and connection.mysql_is_mariadb:
+-            no_db_on_delete = None
+-        else:
+-            no_db_on_delete = DO_NOTHING
+-        # {field_name: (field_name_other_table, other_table, db_on_delete)}
++        # That's {field_name: (field_name_other_table, other_table)}
+         expected_relations = {
+-            "reporter_id": ("id", Reporter._meta.db_table, no_db_on_delete),
+-            "response_to_id": ("id", Article._meta.db_table, no_db_on_delete),
++            "reporter_id": ("id", Reporter._meta.db_table),
++            "response_to_id": ("id", Article._meta.db_table),
+         }
+         self.assertEqual(relations, expected_relations)
+ 
+@@ -244,38 +238,6 @@ class IntrospectionTests(TransactionTestCase):
+             editor.add_field(Article, body)
+         self.assertEqual(relations, expected_relations)
+ 
+-    @skipUnlessDBFeature("can_introspect_foreign_keys")
+-    def test_get_relations_db_on_delete(self):
+-        with connection.cursor() as cursor:
+-            relations = connection.introspection.get_relations(
+-                cursor, DbOnDeleteModel._meta.db_table
+-            )
+-
+-        if connection.vendor == "mysql" and connection.mysql_is_mariadb:
+-            no_db_on_delete = None
+-        else:
+-            no_db_on_delete = DO_NOTHING
+-        # {field_name: (field_name_other_table, other_table, db_on_delete)}
+-        expected_relations = {
+-            "fk_db_cascade_id": ("id", City._meta.db_table, DB_CASCADE),
+-            "fk_do_nothing_id": ("id", Country._meta.db_table, no_db_on_delete),
+-            "fk_set_null_id": ("id", Reporter._meta.db_table, DB_SET_NULL),
+-        }
+-        self.assertEqual(relations, expected_relations)
+-
+-    @skipUnlessDBFeature("can_introspect_foreign_keys", "supports_on_delete_db_default")
+-    def test_get_relations_db_on_delete_default(self):
+-        with connection.cursor() as cursor:
+-            relations = connection.introspection.get_relations(
+-                cursor, DbOnDeleteSetDefaultModel._meta.db_table
+-            )
+-
+-        # {field_name: (field_name_other_table, other_table, db_on_delete)}
+-        expected_relations = {
+-            "fk_db_set_default_id": ("id", Country._meta.db_table, DB_SET_DEFAULT),
+-        }
+-        self.assertEqual(relations, expected_relations)
+-
+     def test_get_primary_key_column(self):
+         with connection.cursor() as cursor:
+             primary_key_column = connection.introspection.get_primary_key_column(
+diff --git a/tests/migrations/test_writer.py b/tests/migrations/test_writer.py
+index b7b199d8f1..c3f43afcb8 100644
+--- a/tests/migrations/test_writer.py
++++ b/tests/migrations/test_writer.py
+@@ -1237,6 +1237,12 @@ class WriterTests(SimpleTestCase):
+         self.assertEqual(result.args, instance.args)
+         self.assertEqual(result.kwargs, instance.kwargs)
+ 
++    def test_serialize_generic_alias(self):
++        self.assertSerializedEqual(dict[str, float])
++
++    def test_serialize_generic_alias_complex_args(self):
++        self.assertSerializedEqual(dict[str, models.Manager])
++
+     def test_register_serializer(self):
+         class ComplexSerializer(BaseSerializer):
+             def serialize(self):

@@ -1,0 +1,86 @@
+diff --git a/.git-blame-ignore-revs b/.git-blame-ignore-revs
+index bab7f55e1d..0ee1fa059b 100644
+--- a/.git-blame-ignore-revs
++++ b/.git-blame-ignore-revs
+@@ -11,4 +11,3 @@ ba755ca13123d2691a0926ddb64e5d0a2906a880
+ 1ecf6889cabc9f3f60d3fdd651468cddd8f4da6e
+ 69a93a88edb56ba47f624dac7a21aacc47ea474f
+ 78298b51629e14c0e472898b635bc819d47b7f27
+-f81e6e3a53ee36e3f730a71aa55a5744982dd016
+diff --git a/django/contrib/admin/static/admin/css/forms.css b/django/contrib/admin/static/admin/css/forms.css
+index 33f370eaba..057c5258f2 100644
+--- a/django/contrib/admin/static/admin/css/forms.css
++++ b/django/contrib/admin/static/admin/css/forms.css
+@@ -432,12 +432,9 @@ body.popup .submit-row {
+     border: none;
+ }
+ 
+-.inline-related.tabular div.wrapper {
+-    overflow-x: auto;
+-}
+-
+ .inline-related.tabular fieldset.module table {
+     width: 100%;
++    overflow-x: scroll;
+ }
+ 
+ .last-related fieldset {
+diff --git a/django/contrib/admin/templates/admin/edit_inline/tabular.html b/django/contrib/admin/templates/admin/edit_inline/tabular.html
+index 494d4677fa..9367ac9b63 100644
+--- a/django/contrib/admin/templates/admin/edit_inline/tabular.html
++++ b/django/contrib/admin/templates/admin/edit_inline/tabular.html
+@@ -15,8 +15,7 @@
+   </h2>
+   {% if inline_admin_formset.is_collapsible %}</summary>{% endif %}
+    {{ inline_admin_formset.formset.non_form_errors }}
+-  <div class="wrapper">
+-    <table>
++   <table>
+      <thead><tr>
+        <th class="original"></th>
+      {% for field in inline_admin_formset.fields %}
+@@ -63,8 +62,7 @@
+         </tr>
+      {% endfor %}
+      </tbody>
+-    </table>
+-  </div>
++   </table>
+   {% if inline_admin_formset.is_collapsible %}</details>{% endif %}
+ </fieldset>
+   </div>
+diff --git a/docs/internals/contributing/triaging-tickets.txt b/docs/internals/contributing/triaging-tickets.txt
+index aac1354e5e..993db7b268 100644
+--- a/docs/internals/contributing/triaging-tickets.txt
++++ b/docs/internals/contributing/triaging-tickets.txt
+@@ -350,8 +350,7 @@ Then, you can help out by:
+   "wontfix".
+ 
+ * Closing "Unreviewed" tickets as "needsinfo" when the description is too
+-  sparse to be actionable, or when they're feature requests requiring a
+-  discussion on the `Django Forum`_.
++  sparse to be actionable.
+ 
+ * Correcting the "Needs tests", "Needs documentation", or "Has patch"
+   flags for tickets where they are incorrectly set.
+diff --git a/tests/admin_inlines/tests.py b/tests/admin_inlines/tests.py
+index 7734c27873..e73f4fda6e 100644
+--- a/tests/admin_inlines/tests.py
++++ b/tests/admin_inlines/tests.py
+@@ -2501,16 +2501,6 @@ class SeleniumTests(AdminSeleniumTestCase):
+             tabular_inline.find_elements(By.CSS_SELECTOR, ".collapse"),
+             [],
+         )
+-        # The table does not overflow the content section.
+-        content = self.selenium.find_element(By.ID, "content-main")
+-        tabular_wrapper = self.selenium.find_element(
+-            By.CSS_SELECTOR, "div.tabular.inline-related div.wrapper"
+-        )
+-        self.assertGreater(
+-            tabular_wrapper.find_element(By.TAG_NAME, "table").size["width"],
+-            tabular_wrapper.size["width"],
+-        )
+-        self.assertLessEqual(tabular_wrapper.size["width"], content.size["width"])
+ 
+     @screenshot_cases(["desktop_size", "mobile_size", "rtl", "dark", "high_contrast"])
+     def test_tabular_inline_delete_layout(self):

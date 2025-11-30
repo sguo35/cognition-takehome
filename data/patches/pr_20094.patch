@@ -1,0 +1,848 @@
+diff --git a/django/contrib/admin/static/admin/js/SelectFilter2.js b/django/contrib/admin/static/admin/js/SelectFilter2.js
+index 99efa1e0ca..fde59d3029 100644
+--- a/django/contrib/admin/static/admin/js/SelectFilter2.js
++++ b/django/contrib/admin/static/admin/js/SelectFilter2.js
+@@ -18,6 +18,18 @@ Requires core.js and SelectBox.js.
+             from_box.setAttribute('aria-labelledby', field_id + '_from_label');
+             from_box.setAttribute('aria-describedby', `${field_id}_helptext ${field_id}_choose_helptext`);
+ 
++            for (const p of from_box.parentNode.getElementsByTagName('p')) {
++                if (p.classList.contains("info")) {
++                    // Remove <p class="info">, because it just gets in the way.
++                    from_box.parentNode.removeChild(p);
++                } else if (p.classList.contains("help")) {
++                    // Move help text up to the top so it isn't below the select
++                    // boxes or wrapped off on the side to the right of the add
++                    // button:
++                    from_box.parentNode.insertBefore(p, from_box.parentNode.firstChild);
++                }
++            }
++
+             // <div class="selector"> or <div class="selector stacked">
+             const selector_div = quickElement('div', from_box.parentNode);
+             // Make sure the selector div appears between the label and the add link.
+diff --git a/django/contrib/postgres/apps.py b/django/contrib/postgres/apps.py
+index 63fd9b274e..a8ee3fbf4b 100644
+--- a/django/contrib/postgres/apps.py
++++ b/django/contrib/postgres/apps.py
+@@ -65,11 +65,6 @@ class PostgresConfig(AppConfig):
+                         3910: "django.contrib.postgres.fields.DateTimeRangeField",
+                         3912: "django.contrib.postgres.fields.DateRangeField",
+                         3926: "django.contrib.postgres.fields.BigIntegerRangeField",
+-                        # PostgreSQL OIDs may vary depending on the
+-                        # installation, especially for datatypes from
+-                        # extensions, e.g. "hstore". In such cases, the
+-                        # type_display attribute (psycopg 3.2+) should be used.
+-                        "hstore": "django.contrib.postgres.fields.HStoreField",
+                     }
+                 )
+                 if conn.connection is not None:
+diff --git a/django/core/management/commands/inspectdb.py b/django/core/management/commands/inspectdb.py
+index 06adfe39ed..e44edcfe91 100644
+--- a/django/core/management/commands/inspectdb.py
++++ b/django/core/management/commands/inspectdb.py
+@@ -359,15 +359,21 @@ class Command(BaseCommand):
+         if field_type in {"CharField", "TextField"} and row.collation:
+             field_params["db_collation"] = row.collation
+ 
+-        if field_type == "DecimalField" and (
+-            # This can generate DecimalFields with only one of max_digits and
+-            # decimal_fields specified. This configuration would be incorrect,
+-            # but nothing more correct could be generated.
+-            row.precision is not None
+-            or row.scale is not None
+-        ):
+-            field_params["max_digits"] = row.precision
+-            field_params["decimal_places"] = row.scale
++        if field_type == "DecimalField":
++            if row.precision is None or row.scale is None:
++                field_notes.append(
++                    "max_digits and decimal_places have been guessed, as this "
++                    "database handles decimal fields as float"
++                )
++                field_params["max_digits"] = (
++                    row.precision if row.precision is not None else 10
++                )
++                field_params["decimal_places"] = (
++                    row.scale if row.scale is not None else 5
++                )
++            else:
++                field_params["max_digits"] = row.precision
++                field_params["decimal_places"] = row.scale
+ 
+         return field_type, field_params, field_notes
+ 
+diff --git a/django/db/backends/base/features.py b/django/db/backends/base/features.py
+index ecc283ff6b..2ada5177be 100644
+--- a/django/db/backends/base/features.py
++++ b/django/db/backends/base/features.py
+@@ -383,9 +383,6 @@ class BaseDatabaseFeatures:
+     # Does the backend support unlimited character columns?
+     supports_unlimited_charfield = False
+ 
+-    # Does the backend support numeric columns with no precision?
+-    supports_no_precision_decimalfield = False
+-
+     # Does the backend support native tuple lookups (=, >, <, IN)?
+     supports_tuple_lookups = True
+ 
+diff --git a/django/db/backends/oracle/base.py b/django/db/backends/oracle/base.py
+index 9114777030..48fa01ebee 100644
+--- a/django/db/backends/oracle/base.py
++++ b/django/db/backends/oracle/base.py
+@@ -106,12 +106,6 @@ class _UninitializedOperatorsDescriptor:
+         return instance.__dict__["operators"]
+ 
+ 
+-def _get_decimal_column(data):
+-    if data["max_digits"] is None and data["decimal_places"] is None:
+-        return "NUMBER"
+-    return "NUMBER(%(max_digits)s, %(decimal_places)s)" % data
+-
+-
+ class DatabaseWrapper(BaseDatabaseWrapper):
+     vendor = "oracle"
+     display_name = "Oracle"
+@@ -131,7 +125,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "CharField": "NVARCHAR2(%(max_length)s)",
+         "DateField": "DATE",
+         "DateTimeField": "TIMESTAMP",
+-        "DecimalField": _get_decimal_column,
++        "DecimalField": "NUMBER(%(max_digits)s, %(decimal_places)s)",
+         "DurationField": "INTERVAL DAY(9) TO SECOND(6)",
+         "FileField": "NVARCHAR2(%(max_length)s)",
+         "FilePathField": "NVARCHAR2(%(max_length)s)",
+diff --git a/django/db/backends/oracle/features.py b/django/db/backends/oracle/features.py
+index dd356181e3..c07d9f1ed0 100644
+--- a/django/db/backends/oracle/features.py
++++ b/django/db/backends/oracle/features.py
+@@ -79,7 +79,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_json_negative_indexing = False
+     supports_collation_on_textfield = False
+     supports_on_delete_db_default = False
+-    supports_no_precision_decimalfield = True
+     test_now_utc_template = "CURRENT_TIMESTAMP AT TIME ZONE 'UTC'"
+     django_test_expected_failures = {
+         # A bug in Django/oracledb with respect to string handling (#23843).
+diff --git a/django/db/backends/oracle/introspection.py b/django/db/backends/oracle/introspection.py
+index 07b7cad840..6a0947f8ab 100644
+--- a/django/db/backends/oracle/introspection.py
++++ b/django/db/backends/oracle/introspection.py
+@@ -194,21 +194,14 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+                 comment,
+             ) = field_map[name]
+             name %= {}  # oracledb, for some reason, doubles percent signs.
+-            if desc[1] == oracledb.NUMBER and desc[5] == -127 and desc[4] == 0:
+-                # DecimalField with no precision.
+-                precision = None
+-                scale = None
+-            else:
+-                precision = desc[4] or 0
+-                scale = desc[5] or 0
+             description.append(
+                 FieldInfo(
+                     self.identifier_converter(name),
+                     desc[1],
+                     display_size,
+                     desc[3],
+-                    precision,
+-                    scale,
++                    desc[4] or 0,
++                    desc[5] or 0,
+                     *desc[6:],
+                     default,
+                     collation,
+diff --git a/django/db/backends/postgresql/base.py b/django/db/backends/postgresql/base.py
+index 42b37ab3c2..17ac417fff 100644
+--- a/django/db/backends/postgresql/base.py
++++ b/django/db/backends/postgresql/base.py
+@@ -8,7 +8,6 @@ import asyncio
+ import threading
+ import warnings
+ from contextlib import contextmanager
+-from functools import lru_cache
+ 
+ from django.conf import settings
+ from django.core.exceptions import ImproperlyConfigured
+@@ -30,7 +29,6 @@ except ImportError:
+     raise ImproperlyConfigured("Error loading psycopg2 or psycopg module")
+ 
+ 
+-@lru_cache
+ def psycopg_version():
+     version = Database.__version__.split(" ", 1)[0]
+     return get_version_tuple(version)
+@@ -89,12 +87,6 @@ def _get_varchar_column(data):
+     return "varchar(%(max_length)s)" % data
+ 
+ 
+-def _get_decimal_column(data):
+-    if data["max_digits"] is None and data["decimal_places"] is None:
+-        return "numeric"
+-    return "numeric(%(max_digits)s, %(decimal_places)s)" % data
+-
+-
+ class DatabaseWrapper(BaseDatabaseWrapper):
+     vendor = "postgresql"
+     display_name = "PostgreSQL"
+@@ -111,7 +103,7 @@ class DatabaseWrapper(BaseDatabaseWrapper):
+         "CharField": _get_varchar_column,
+         "DateField": "date",
+         "DateTimeField": "timestamp with time zone",
+-        "DecimalField": _get_decimal_column,
++        "DecimalField": "numeric(%(max_digits)s, %(decimal_places)s)",
+         "DurationField": "interval",
+         "FileField": "varchar(%(max_length)s)",
+         "FilePathField": "varchar(%(max_length)s)",
+diff --git a/django/db/backends/postgresql/features.py b/django/db/backends/postgresql/features.py
+index 5e4ed320be..5bbf4b86cb 100644
+--- a/django/db/backends/postgresql/features.py
++++ b/django/db/backends/postgresql/features.py
+@@ -68,7 +68,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     supports_covering_indexes = True
+     supports_stored_generated_columns = True
+     supports_nulls_distinct_unique_constraints = True
+-    supports_no_precision_decimalfield = True
+     can_rename_index = True
+     test_collations = {
+         "deterministic": "C",
+diff --git a/django/db/backends/postgresql/introspection.py b/django/db/backends/postgresql/introspection.py
+index 69dd776aa3..30edaf10da 100644
+--- a/django/db/backends/postgresql/introspection.py
++++ b/django/db/backends/postgresql/introspection.py
+@@ -3,7 +3,6 @@ from collections import namedtuple
+ from django.db.backends.base.introspection import BaseDatabaseIntrospection
+ from django.db.backends.base.introspection import FieldInfo as BaseFieldInfo
+ from django.db.backends.base.introspection import TableInfo as BaseTableInfo
+-from django.db.backends.postgresql.base import psycopg_version
+ from django.db.models import DB_CASCADE, DB_SET_DEFAULT, DB_SET_NULL, DO_NOTHING, Index
+ 
+ FieldInfo = namedtuple("FieldInfo", [*BaseFieldInfo._fields, "is_autofield", "comment"])
+@@ -121,26 +120,15 @@ class DatabaseIntrospection(BaseDatabaseIntrospection):
+         cursor.execute(
+             "SELECT * FROM %s LIMIT 1" % self.connection.ops.quote_name(table_name)
+         )
+-
+-        # PostgreSQL OIDs may vary depending on the installation, especially
+-        # for datatypes from extensions, e.g. "hstore". In such cases, the
+-        # type_display attribute (psycopg 3.2+) should be used.
+-        type_display_available = psycopg_version() >= (3, 2)
+         return [
+             FieldInfo(
+                 line.name,
+-                (
+-                    line.type_display
+-                    if type_display_available and line.type_display == "hstore"
+-                    else line.type_code
+-                ),
++                line.type_code,
+                 # display_size is always None on psycopg2.
+                 line.internal_size if line.display_size is None else line.display_size,
+                 line.internal_size,
+-                # precision and scale are always 2^16 - 1 on psycopg2 for
+-                # DecimalFields with no precision.
+-                None if line.precision == 2**16 - 1 else line.precision,
+-                None if line.scale == 2**16 - 1 else line.scale,
++                line.precision,
++                line.scale,
+                 *field_map[line.name],
+             )
+             for line in cursor.description
+diff --git a/django/db/backends/sqlite3/features.py b/django/db/backends/sqlite3/features.py
+index 09a0b7fc22..4fa6ab831b 100644
+--- a/django/db/backends/sqlite3/features.py
++++ b/django/db/backends/sqlite3/features.py
+@@ -55,7 +55,6 @@ class DatabaseFeatures(BaseDatabaseFeatures):
+     insert_test_table_with_defaults = 'INSERT INTO {} ("null") VALUES (1)'
+     supports_default_keyword_in_insert = False
+     supports_unlimited_charfield = True
+-    supports_no_precision_decimalfield = True
+     can_return_columns_from_insert = True
+     can_return_rows_from_bulk_insert = True
+     can_return_rows_from_update = True
+diff --git a/django/db/migrations/executor.py b/django/db/migrations/executor.py
+index 1ad7d0c18c..074d7b2d28 100644
+--- a/django/db/migrations/executor.py
++++ b/django/db/migrations/executor.py
+@@ -304,8 +304,7 @@ class MigrationExecutor:
+         """
+         applied = self.recorder.applied_migrations()
+         for key, migration in self.loader.replacements.items():
+-            all_applied = all(m in applied for m in migration.replaces)
+-            if all_applied and key not in applied:
++            if key not in applied and self.loader.all_replaced_applied(key, applied):
+                 self.recorder.record_applied(*key)
+ 
+     def detect_soft_applied(self, project_state, migration):
+diff --git a/django/db/migrations/loader.py b/django/db/migrations/loader.py
+index db81f6f78f..af2d521d89 100644
+--- a/django/db/migrations/loader.py
++++ b/django/db/migrations/loader.py
+@@ -356,11 +356,8 @@ class MigrationLoader:
+                 if parent not in applied:
+                     # Skip unapplied squashed migrations that have all of their
+                     # `replaces` applied.
+-                    if parent in self.replacements:
+-                        if all(
+-                            m in applied for m in self.replacements[parent].replaces
+-                        ):
+-                            continue
++                    if self.all_replaced_applied(parent.key, applied):
++                        continue
+                     raise InconsistentMigrationHistory(
+                         "Migration {}.{} is applied before its dependency "
+                         "{}.{} on database '{}'.".format(
+@@ -372,6 +369,20 @@ class MigrationLoader:
+                         )
+                     )
+ 
++    def all_replaced_applied(self, migration_key, applied):
++        """
++        Checks (recursively) whether all replaced migrations are applied.
++        """
++        if migration_key in self.replacements:
++            for replaced_key in self.replacements[migration_key].replaces:
++                if replaced_key not in applied and not self.all_replaced_applied(
++                    replaced_key, applied
++                ):
++                    return False
++            return True
++
++        return False
++
+     def detect_conflicts(self):
+         """
+         Look through the loaded graph and detect any conflicts - apps
+diff --git a/django/db/models/fields/__init__.py b/django/db/models/fields/__init__.py
+index 27d5657078..3e2258e064 100644
+--- a/django/db/models/fields/__init__.py
++++ b/django/db/models/fields/__init__.py
+@@ -1725,84 +1725,54 @@ class DecimalField(Field):
+         return errors
+ 
+     def _check_decimal_places(self):
+-        if self.decimal_places is None:
+-            if (
+-                not connection.features.supports_no_precision_decimalfield
+-                and "supports_no_precision_decimalfield"
+-                not in self.model._meta.required_db_features
+-            ):
+-                return [
+-                    checks.Error(
+-                        "DecimalFields must define a 'decimal_places' attribute.",
+-                        obj=self,
+-                        id="fields.E130",
+-                    )
+-                ]
+-            elif self.max_digits is not None:
+-                return [
+-                    checks.Error(
+-                        "DecimalField’s max_digits and decimal_places must both "
+-                        "be defined or both omitted.",
+-                        obj=self,
+-                        id="fields.E135",
+-                    ),
+-                ]
++        try:
++            decimal_places = int(self.decimal_places)
++            if decimal_places < 0:
++                raise ValueError()
++        except TypeError:
++            return [
++                checks.Error(
++                    "DecimalFields must define a 'decimal_places' attribute.",
++                    obj=self,
++                    id="fields.E130",
++                )
++            ]
++        except ValueError:
++            return [
++                checks.Error(
++                    "'decimal_places' must be a non-negative integer.",
++                    obj=self,
++                    id="fields.E131",
++                )
++            ]
+         else:
+-            try:
+-                decimal_places = int(self.decimal_places)
+-                if decimal_places < 0:
+-                    raise ValueError()
+-            except ValueError:
+-                return [
+-                    checks.Error(
+-                        "'decimal_places' must be a non-negative integer.",
+-                        obj=self,
+-                        id="fields.E131",
+-                    )
+-                ]
+-        return []
++            return []
+ 
+     def _check_max_digits(self):
+-        if self.max_digits is None:
+-            if (
+-                not connection.features.supports_no_precision_decimalfield
+-                and "supports_no_precision_decimalfield"
+-                not in self.model._meta.required_db_features
+-            ):
+-                return [
+-                    checks.Error(
+-                        "DecimalFields must define a 'max_digits' attribute.",
+-                        obj=self,
+-                        id="fields.E132",
+-                    )
+-                ]
+-            elif self.decimal_places is not None:
+-                return [
+-                    checks.Error(
+-                        "DecimalField’s max_digits and decimal_places must both "
+-                        "be defined or both omitted.",
+-                        obj=self,
+-                        id="fields.E135",
+-                    ),
+-                ]
++        try:
++            max_digits = int(self.max_digits)
++            if max_digits <= 0:
++                raise ValueError()
++        except TypeError:
++            return [
++                checks.Error(
++                    "DecimalFields must define a 'max_digits' attribute.",
++                    obj=self,
++                    id="fields.E132",
++                )
++            ]
++        except ValueError:
++            return [
++                checks.Error(
++                    "'max_digits' must be a positive integer.",
++                    obj=self,
++                    id="fields.E133",
++                )
++            ]
+         else:
+-            try:
+-                max_digits = int(self.max_digits)
+-                if max_digits <= 0:
+-                    raise ValueError()
+-            except ValueError:
+-                return [
+-                    checks.Error(
+-                        "'max_digits' must be a positive integer.",
+-                        obj=self,
+-                        id="fields.E133",
+-                    )
+-                ]
+-        return []
++            return []
+ 
+     def _check_decimal_places_and_max_digits(self, **kwargs):
+-        if self.decimal_places is None or self.max_digits is None:
+-            return []
+         if int(self.decimal_places) > int(self.max_digits):
+             return [
+                 checks.Error(
+diff --git a/docs/ref/checks.txt b/docs/ref/checks.txt
+index 1a79023b89..c297938f45 100644
+--- a/docs/ref/checks.txt
++++ b/docs/ref/checks.txt
+@@ -196,8 +196,6 @@ Model fields
+ * **fields.E133**: ``max_digits`` must be a positive integer.
+ * **fields.E134**: ``max_digits`` must be greater or equal to
+   ``decimal_places``.
+-* **fields.E135**: ``DecimalField``’s ``max_digits`` and ``decimal_places``
+-  must both be defined or both omitted.
+ * **fields.E140**: ``FilePathField``\s must have either ``allow_files`` or
+   ``allow_folders`` set to True.
+ * **fields.E150**: ``GenericIPAddressField``\s cannot have ``blank=True`` if
+diff --git a/docs/ref/models/fields.txt b/docs/ref/models/fields.txt
+index 9aacbd2922..649073b708 100644
+--- a/docs/ref/models/fields.txt
++++ b/docs/ref/models/fields.txt
+@@ -862,22 +862,16 @@ A fixed-precision decimal number, represented in Python by a
+ :class:`~decimal.Decimal` instance. It validates the input using
+ :class:`~django.core.validators.DecimalValidator`.
+ 
+-Has the following arguments:
++Has the following **required** arguments:
+ 
+ .. attribute:: DecimalField.max_digits
+ 
+     The maximum number of digits allowed in the number. Note that this number
+-    must be greater than or equal to ``decimal_places``. It's always required
+-    on MySQL because this database doesn't support numeric fields with no
+-    precision. It's also required for all database backends when
+-    :attr:`~DecimalField.decimal_places` is provided.
++    must be greater than or equal to ``decimal_places``.
+ 
+ .. attribute:: DecimalField.decimal_places
+ 
+-    The number of decimal places to store with the number. It's always required
+-    on MySQL because this database doesn't support numeric fields with no
+-    precision. It's also required for all database backends when
+-    :attr:`~DecimalField.max_digits` is provided.
++    The number of decimal places to store with the number.
+ 
+ For example, to store numbers up to ``999.99`` with a resolution of 2 decimal
+ places, you'd use::
+@@ -901,11 +895,6 @@ when :attr:`~django.forms.Field.localize` is ``False`` or
+     should also be aware of :ref:`SQLite limitations <sqlite-decimal-handling>`
+     of decimal fields.
+ 
+-.. versionchanged:: 6.1
+-
+-    Support for ``DecimalField`` with no precision was added on Oracle,
+-    PostgreSQL, and SQLite.
+-
+ ``DurationField``
+ -----------------
+ 
+diff --git a/docs/releases/6.1.txt b/docs/releases/6.1.txt
+index 425419529b..e0edf6876a 100644
+--- a/docs/releases/6.1.txt
++++ b/docs/releases/6.1.txt
+@@ -126,9 +126,7 @@ Minor features
+ :mod:`django.contrib.postgres`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* :djadmin:`inspectdb` now introspects
+-  :class:`~django.contrib.postgres.fields.HStoreField` when ``psycopg`` 3.2+ is
+-  installed and ``django.contrib.postgres`` is in :setting:`INSTALLED_APPS`.
++* ...
+ 
+ :mod:`django.contrib.redirects`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+@@ -247,11 +245,6 @@ Models
+   top-level or nested JSON ``null`` values. See
+   :ref:`storing-and-querying-for-none` for usage examples and some caveats.
+ 
+-* :attr:`DecimalField.max_digits <django.db.models.DecimalField.max_digits>`
+-  and :attr:`DecimalField.decimal_places
+-  <django.db.models.DecimalField.decimal_places>` are no longer required to be
+-  set on Oracle, PostgreSQL, and SQLite.
+-
+ Pagination
+ ~~~~~~~~~~
+ 
+diff --git a/docs/topics/db/queries.txt b/docs/topics/db/queries.txt
+index 0a63ffb553..b3b6ec125d 100644
+--- a/docs/topics/db/queries.txt
++++ b/docs/topics/db/queries.txt
+@@ -655,8 +655,6 @@ contained in a single :meth:`~django.db.models.query.QuerySet.filter` call.
+         ... )
+         <QuerySet [<Blog: Beatles Blog>, <Blog: Beatles Blog>, <Blog: Pop Music Blog]>
+ 
+-.. _exclude-implementation:
+-
+ .. note::
+ 
+     The behavior of :meth:`~django.db.models.query.QuerySet.filter` for queries
+@@ -1968,71 +1966,6 @@ relationships accept primary key values. For example, if ``e1`` and ``e2`` are
+     a.entry_set.set([e1, e2])
+     a.entry_set.set([e1.pk, e2.pk])
+ 
+-Filtering on many-to-many relationships
+-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+-
+-When calling ``filter()`` on a many-to-many relationship, be aware that the
+-join between ``Entry`` and the intermediary model to ``Author`` is performed
+-only once, resulting in a restrictive, or "sticky", filter. Consider the
+-following example:
+-
+-.. code-block:: pycon
+-
+-    >>> from datetime import date
+-    >>> batucada = Blog.objects.create(name="Batucada Blog")
+-    >>> e = Entry.objects.create(
+-    ...     blog=batucada,
+-    ...     headline="Supporting social movements with drums",
+-    ...     pub_date=date(2019, 6, 14),
+-    ... )
+-
+-    >>> gloria = Author.objects.create(name="Gloria")
+-    >>> anna = Author.objects.create(name="Anna")
+-    >>> e.authors.add(gloria, anna)
+-
+-    >>> anna.entry_set.filter(authors__name="Gloria")
+-    <QuerySet []>
+-
+-This filtered query is looking for blog entries that are co-authored by
+-``anna`` and ``gloria``. You would expect it to return the entry ``e``.
+-However, the filter condition, which traverses the many-to-many
+-relationship between ``Entry`` and ``Author``, yields an empty
+-``QuerySet``.
+-
+-Since the join between ``Entry`` and the intermediary model to ``Author``
+-happens only once, no single object of the joined models - i.e., a relation
+-between one author and one entry - can fulfill the query condition (entries
+-that are co-authored by ``anna`` and ``gloria``). You can circumvent this
+-behavior by chaining two consecutive ``filter()`` calls, resulting in two
+-separate joins and thus a more permissive filter:
+-
+-.. code-block:: pycon
+-
+-    >>> anna.entry_set.filter().filter(authors__name="Gloria")
+-    <QuerySet [<Entry: Supporting social movements with drums>]>
+-
+-.. admonition:: exclude() is also sticky
+-
+-    Please note that for this example,
+-    :meth:`~django.db.models.query.QuerySet.exclude` behaves similarly
+-    to :meth:`~django.db.models.query.QuerySet.filter` despite being
+-    implemented differently. When traversing the many-to-many relationship,
+-    it does not exclude the entry ``e`` despite being co-authored by Gloria:
+-
+-    >>> anna.entry_set.exclude(authors__name="Gloria")
+-    <QuerySet [<Entry: Supporting social movements with drums>]>
+-
+-    When chaining a second ``exclude()`` call, an empty ``QuerySet`` is
+-    returned, as expected:
+-
+-    >>> anna.entry_set.exclude().exclude(authors__name="Gloria")
+-    <QuerySet []>
+-
+-    However, in other cases, :meth:`~django.db.models.query.QuerySet.exclude`
+-    behaves differently from :meth:`~django.db.models.query.QuerySet.filter`.
+-    See the :ref:`note <exclude-implementation>` in the "Spanning multi-valued
+-    relationships" section above.
+-
+ One-to-one relationships
+ ------------------------
+ 
+diff --git a/tests/backends/postgresql/tests.py b/tests/backends/postgresql/tests.py
+index e03c37cb57..f7e7d1e68c 100644
+--- a/tests/backends/postgresql/tests.py
++++ b/tests/backends/postgresql/tests.py
+@@ -517,11 +517,8 @@ class Tests(TestCase):
+     def test_correct_extraction_psycopg_version(self):
+         from django.db.backends.postgresql.base import Database, psycopg_version
+ 
+-        psycopg_version.cache_clear()
+         with mock.patch.object(Database, "__version__", "4.2.1 (dt dec pq3 ext lo64)"):
+-            self.addCleanup(psycopg_version.cache_clear)
+             self.assertEqual(psycopg_version(), (4, 2, 1))
+-        psycopg_version.cache_clear()
+         with mock.patch.object(
+             Database, "__version__", "4.2b0.dev1 (dt dec pq3 ext lo64)"
+         ):
+diff --git a/tests/inspectdb/models.py b/tests/inspectdb/models.py
+index fbe1df8a95..3d6388a7be 100644
+--- a/tests/inspectdb/models.py
++++ b/tests/inspectdb/models.py
+@@ -121,15 +121,6 @@ class CharFieldUnlimited(models.Model):
+         required_db_features = {"supports_unlimited_charfield"}
+ 
+ 
+-class DecimalFieldNoPrec(models.Model):
+-    decimal_field_no_precision = models.DecimalField(
+-        max_digits=None, decimal_places=None
+-    )
+-
+-    class Meta:
+-        required_db_features = {"supports_no_precision_decimalfield"}
+-
+-
+ class UniqueTogether(models.Model):
+     field1 = models.IntegerField()
+     field2 = models.CharField(max_length=10)
+diff --git a/tests/inspectdb/tests.py b/tests/inspectdb/tests.py
+index c16258b0eb..9104671b4f 100644
+--- a/tests/inspectdb/tests.py
++++ b/tests/inspectdb/tests.py
+@@ -202,13 +202,6 @@ class InspectDBTestCase(TestCase):
+         output = out.getvalue()
+         self.assertIn("char_field = models.CharField()", output)
+ 
+-    @skipUnlessDBFeature("supports_no_precision_decimalfield")
+-    def test_decimal_field_no_precision(self):
+-        out = StringIO()
+-        call_command("inspectdb", "inspectdb_decimalfieldnoprec", stdout=out)
+-        output = out.getvalue()
+-        self.assertIn("decimal_field_no_precision = models.DecimalField()", output)
+-
+     def test_number_field_types(self):
+         """Test introspection of various Django field types"""
+         assertFieldType = self.make_field_type_asserter()
+@@ -235,8 +228,13 @@ class InspectDBTestCase(TestCase):
+             assertFieldType(
+                 "decimal_field", "models.DecimalField(max_digits=6, decimal_places=1)"
+             )
+-        else:
+-            assertFieldType("decimal_field", "models.DecimalField()")
++        else:  # Guessed arguments on SQLite, see #5014
++            assertFieldType(
++                "decimal_field",
++                "models.DecimalField(max_digits=10, decimal_places=5)  "
++                "# max_digits and decimal_places have been guessed, "
++                "as this database handles decimal fields as float",
++            )
+ 
+         assertFieldType("float_field", "models.FloatField()")
+         assertFieldType(
+diff --git a/tests/invalid_models_tests/test_ordinary_fields.py b/tests/invalid_models_tests/test_ordinary_fields.py
+index 2c2653a538..1fcf3f708d 100644
+--- a/tests/invalid_models_tests/test_ordinary_fields.py
++++ b/tests/invalid_models_tests/test_ordinary_fields.py
+@@ -599,16 +599,15 @@ class DateTimeFieldTests(SimpleTestCase):
+ 
+ 
+ @isolate_apps("invalid_models_tests")
+-class DecimalFieldTests(TestCase):
+-    def test_both_attributes_omitted(self):
++class DecimalFieldTests(SimpleTestCase):
++    def test_required_attributes(self):
+         class Model(models.Model):
+             field = models.DecimalField()
+ 
+         field = Model._meta.get_field("field")
+-        if connection.features.supports_no_precision_decimalfield:
+-            expected = []
+-        else:
+-            expected = [
++        self.assertEqual(
++            field.check(),
++            [
+                 Error(
+                     "DecimalFields must define a 'decimal_places' attribute.",
+                     obj=field,
+@@ -619,52 +618,6 @@ class DecimalFieldTests(TestCase):
+                     obj=field,
+                     id="fields.E132",
+                 ),
+-            ]
+-        self.assertEqual(field.check(), expected)
+-
+-    def test_both_attributes_omitted_required_db_features(self):
+-        class Model(models.Model):
+-            field = models.DecimalField()
+-
+-            class Meta:
+-                required_db_features = {"supports_no_precision_decimalfield"}
+-
+-        field = Model._meta.get_field("field")
+-        self.assertEqual(field.check(databases=self.databases), [])
+-
+-    @skipUnlessDBFeature("supports_no_precision_decimalfield")
+-    def test_only_max_digits_defined(self):
+-        class Model(models.Model):
+-            field = models.DecimalField(max_digits=13)
+-
+-        field = Model._meta.get_field("field")
+-        self.assertEqual(
+-            field.check(),
+-            [
+-                Error(
+-                    "DecimalField’s max_digits and decimal_places must both "
+-                    "be defined or both omitted.",
+-                    obj=field,
+-                    id="fields.E135",
+-                ),
+-            ],
+-        )
+-
+-    @skipUnlessDBFeature("supports_no_precision_decimalfield")
+-    def test_only_decimal_places_defined(self):
+-        class Model(models.Model):
+-            field = models.DecimalField(decimal_places=5)
+-
+-        field = Model._meta.get_field("field")
+-        self.assertEqual(
+-            field.check(),
+-            [
+-                Error(
+-                    "DecimalField’s max_digits and decimal_places must both "
+-                    "be defined or both omitted.",
+-                    obj=field,
+-                    id="fields.E135",
+-                ),
+             ],
+         )
+ 
+diff --git a/tests/migrations/test_commands.py b/tests/migrations/test_commands.py
+index 83c5575fd3..6a0d9bd6d2 100644
+--- a/tests/migrations/test_commands.py
++++ b/tests/migrations/test_commands.py
+@@ -3161,6 +3161,60 @@ class SquashMigrationsTests(MigrationTestBase):
+             ]
+             self.assertNotIn("migrations", applied_app_labels)
+ 
++    def test_double_replaced_migrations_are_checked_correctly(self):
++        """
++        If replaced migrations are already applied and replacing migrations
++        are not, then migrate should not fail with
++        InconsistentMigrationHistory.
++        """
++        with self.temporary_migration_module():
++            call_command(
++                "makemigrations",
++                "migrations",
++                "--empty",
++                interactive=False,
++                verbosity=0,
++            )
++            call_command(
++                "makemigrations",
++                "migrations",
++                "--empty",
++                interactive=False,
++                verbosity=0,
++            )
++            call_command(
++                "makemigrations",
++                "migrations",
++                "--empty",
++                interactive=False,
++                verbosity=0,
++            )
++            call_command(
++                "makemigrations",
++                "migrations",
++                "--empty",
++                interactive=False,
++                verbosity=0,
++            )
++            call_command("migrate", "migrations", interactive=False, verbosity=0)
++            call_command(
++                "squashmigrations",
++                "migrations",
++                "0001",
++                "0002",
++                interactive=False,
++                verbosity=0,
++            )
++            call_command(
++                "squashmigrations",
++                "migrations",
++                "0001_initial_squashed",
++                "0003",
++                interactive=False,
++                verbosity=0,
++            )
++            call_command("migrate", "migrations", interactive=False, verbosity=0)
++
+     def test_squashmigrations_initial_attribute(self):
+         with self.temporary_migration_module(
+             module="migrations.test_migrations"
+diff --git a/tests/postgres_tests/test_introspection.py b/tests/postgres_tests/test_introspection.py
+index 1ae940fdb9..73c426d1ba 100644
+--- a/tests/postgres_tests/test_introspection.py
++++ b/tests/postgres_tests/test_introspection.py
+@@ -33,16 +33,3 @@ class InspectDBTests(PostgreSQLTestCase):
+                 "null=True)",
+             ],
+         )
+-
+-    def test_hstore_field(self):
+-        from django.db.backends.postgresql.base import psycopg_version
+-
+-        if psycopg_version() < (3, 2):
+-            self.skipTest("psycopg 3.2+ is required.")
+-        self.assertFieldsInModel(
+-            "postgres_tests_hstoremodel",
+-            [
+-                "field = django.contrib.postgres.fields.HStoreField(blank=True, "
+-                "null=True)",
+-            ],
+-        )

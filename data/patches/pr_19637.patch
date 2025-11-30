@@ -1,0 +1,234 @@
+diff --git a/django/core/paginator.py b/django/core/paginator.py
+index 4376d6db85..2bf858cd54 100644
+--- a/django/core/paginator.py
++++ b/django/core/paginator.py
+@@ -1,9 +1,10 @@
+ import collections.abc
+ import inspect
+ import warnings
++from asyncio import iscoroutinefunction
+ from math import ceil
+ 
+-from asgiref.sync import iscoroutinefunction, sync_to_async
++from asgiref.sync import sync_to_async
+ 
+ from django.utils.deprecation import RemovedInDjango70Warning
+ from django.utils.functional import cached_property
+diff --git a/django/db/backends/postgresql/compiler.py b/django/db/backends/postgresql/compiler.py
+index 344773fb7a..c4080ac037 100644
+--- a/django/db/backends/postgresql/compiler.py
++++ b/django/db/backends/postgresql/compiler.py
+@@ -40,8 +40,7 @@ class SQLInsertCompiler(BaseSQLInsertCompiler):
+             # unnest'able (e.g. array and geometry types are known to be
+             # problematic).
+             or any(
+-                (field.target_field if field.is_relation else field).get_internal_type()
+-                not in self.connection.data_types
++                field.get_internal_type() not in self.connection.data_types
+                 for field in fields
+             )
+             # Compilable cannot be combined in an array of literal values.
+diff --git a/django/db/migrations/autodetector.py b/django/db/migrations/autodetector.py
+index 648bac389c..731612b318 100644
+--- a/django/db/migrations/autodetector.py
++++ b/django/db/migrations/autodetector.py
+@@ -196,8 +196,8 @@ class MigrationAutodetector:
+ 
+         # Create the renamed fields and store them in self.renamed_fields.
+         # They are used by create_altered_indexes(), generate_altered_fields(),
+-        # generate_removed_altered_unique_together(), and
+-        # generate_altered_unique_together().
++        # generate_removed_altered_index/unique_together(), and
++        # generate_altered_index/unique_together().
+         self.create_renamed_fields()
+         # Create the altered indexes and store them in self.altered_indexes.
+         # This avoids the same computation in generate_removed_indexes()
+diff --git a/django/db/models/fields/related_descriptors.py b/django/db/models/fields/related_descriptors.py
+index 56a464f2d2..274b8257a3 100644
+--- a/django/db/models/fields/related_descriptors.py
++++ b/django/db/models/fields/related_descriptors.py
+@@ -602,7 +602,7 @@ class ReverseManyToOneDescriptor:
+     ``Parent.children`` is a ``ReverseManyToOneDescriptor`` instance.
+ 
+     Most of the implementation is delegated to a dynamically defined manager
+-    class built by ``create_reverse_many_to_one_manager()`` defined below.
++    class built by ``create_forward_many_to_many_manager()`` defined below.
+     """
+ 
+     def __init__(self, rel):
+diff --git a/docs/faq/general.txt b/docs/faq/general.txt
+index 3748d41295..3861ac7814 100644
+--- a/docs/faq/general.txt
++++ b/docs/faq/general.txt
+@@ -218,14 +218,3 @@ If you need a publication date, use the year of release of the version you're
+ referencing (e.g., 2013 for v1.5)
+ 
+ .. _APA style: https://apastyle.apa.org/
+-
+-Where can I find more Django resources?
+-=======================================
+-
+-The Steering Council maintains a collection of Django third-party packages,
+-organizations and resources at
+-https://www.djangoproject.com/community/ecosystem/.
+-
+-That page will be updated to contain links to various Django content such as
+-podcasts, videos, conferences, blogs, books, and learning resources. It also
+-features popular, robust, community-maintained packages.
+diff --git a/docs/internals/contributing/index.txt b/docs/internals/contributing/index.txt
+index ff74c16bb2..0749bc9a6e 100644
+--- a/docs/internals/contributing/index.txt
++++ b/docs/internals/contributing/index.txt
+@@ -110,9 +110,7 @@ encounter or assist in triaging existing tickets to ensure a smooth development
+ workflow.
+ 
+ Django also has a :ref:`process for suggesting ideas <requesting-features>`
+-where you can join the community in discussing ideas for new features. Beyond
+-the Django codebase, there's a `vibrant ecosystem`_ that is maintained by the
+-community that you can contribute to.
++where you can join the community in discussing ideas for new features.
+ 
+ Explore the ways you can make a difference below, and join us in making Django
+ better for everyone.
+@@ -124,6 +122,5 @@ better for everyone.
+    triaging-tickets
+ 
+ .. _ticket tracker: https://code.djangoproject.com/
+-.. _vibrant ecosystem: https://www.djangoproject.com/community/ecosystem/
+ 
+ We're looking forward to working with you. Welcome aboard!
+diff --git a/docs/internals/contributing/writing-code/unit-tests.txt b/docs/internals/contributing/writing-code/unit-tests.txt
+index f7651f1d4f..489b651c4b 100644
+--- a/docs/internals/contributing/writing-code/unit-tests.txt
++++ b/docs/internals/contributing/writing-code/unit-tests.txt
+@@ -308,7 +308,7 @@ dependencies:
+ 
+ * :pypi:`aiosmtpd` 1.4.5+
+ * :pypi:`argon2-cffi` 23.1.0+
+-* :pypi:`asgiref` 3.9.1+ (required)
++* :pypi:`asgiref` 3.8.1+ (required)
+ * :pypi:`bcrypt` 4.1.1+
+ * :pypi:`colorama` 0.4.6+
+ * :pypi:`docutils` 0.19+
+diff --git a/docs/intro/whatsnext.txt b/docs/intro/whatsnext.txt
+index 22207c217e..9d5ea692d7 100644
+--- a/docs/intro/whatsnext.txt
++++ b/docs/intro/whatsnext.txt
+@@ -11,9 +11,7 @@ So what's next?
+ 
+ Well, we've always been big fans of learning by doing. At this point you should
+ know enough to start a project of your own and start fooling around. As you need
+-to learn new tricks, come back to the documentation. There's also a bigger
+-`Django ecosystem`_ out there for you to explore that the community has
+-created.
++to learn new tricks, come back to the documentation.
+ 
+ We've put a lot of effort into making Django's documentation useful, clear and
+ as complete as possible. The rest of this document explains more about how the
+@@ -22,8 +20,6 @@ documentation works so that you can get the most out of it.
+ (Yes, this is documentation about documentation. Rest assured we have no plans
+ to write a document about how to read the document about documentation.)
+ 
+-.. _Django ecosystem: https://www.djangoproject.com/community/ecosystem/
+-
+ Finding documentation
+ =====================
+ 
+diff --git a/docs/ref/utils.txt b/docs/ref/utils.txt
+index 3f72672622..63f98dc2c3 100644
+--- a/docs/ref/utils.txt
++++ b/docs/ref/utils.txt
+@@ -741,7 +741,7 @@ escaping HTML.
+     is anything contained within ``<>``.
+ 
+     Absolutely NO guarantee is provided about the resulting string being
+-    HTML safe. So NEVER mark safe the result of a ``strip_tag`` call without
++    HTML safe. So NEVER mark safe the result of a ``strip_tags`` call without
+     escaping it first, for example with :func:`~django.utils.html.escape`.
+ 
+     For example::
+diff --git a/docs/releases/5.2.5.txt b/docs/releases/5.2.5.txt
+index a72a3fe078..9454c0a67d 100644
+--- a/docs/releases/5.2.5.txt
++++ b/docs/releases/5.2.5.txt
+@@ -9,6 +9,4 @@ Django 5.2.5 fixes several bugs in 5.2.4.
+ Bugfixes
+ ========
+ 
+-* Fixed a regression in Django 5.2.1 that prevented the usage of ``UNNEST``
+-  PostgreSQL strategy of ``QuerySet.bulk_create()`` with foreign keys
+-  (:ticket:`36502`).
++* ...
+diff --git a/docs/releases/6.0.txt b/docs/releases/6.0.txt
+index 6a819ecc3f..29912027ff 100644
+--- a/docs/releases/6.0.txt
++++ b/docs/releases/6.0.txt
+@@ -394,9 +394,6 @@ Miscellaneous
+   set the level to ``messages.SUCCESS`` to retain the previous icon and
+   styling.
+ 
+-* The minimum supported version of ``asgiref`` is increased from 3.8.1 to
+-  3.9.1.
+-
+ .. _deprecated-features-6.0:
+ 
+ Features deprecated in 6.0
+diff --git a/pyproject.toml b/pyproject.toml
+index 5b15d37116..b9e82334cd 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -7,7 +7,7 @@ name = "Django"
+ dynamic = ["version"]
+ requires-python = ">= 3.12"
+ dependencies = [
+-    "asgiref>=3.9.1",
++    "asgiref>=3.8.1",
+     "sqlparse>=0.5.0",
+     "tzdata; sys_platform == 'win32'",
+ ]
+diff --git a/tests/backends/postgresql/test_compilation.py b/tests/backends/postgresql/test_compilation.py
+index 275660607d..5a86a427ff 100644
+--- a/tests/backends/postgresql/test_compilation.py
++++ b/tests/backends/postgresql/test_compilation.py
+@@ -1,11 +1,10 @@
+ import unittest
+-from datetime import date
+ 
+ from django.db import connection
+ from django.db.models.expressions import RawSQL
+ from django.test import TestCase
+ 
+-from ..models import Article, Reporter, Square
++from ..models import Square
+ 
+ 
+ @unittest.skipUnless(connection.vendor == "postgresql", "PostgreSQL tests")
+@@ -34,17 +33,3 @@ class BulkCreateUnnestTests(TestCase):
+             squares = Square.objects.bulk_create([Square(root=3), Square(root=3)])
+         self.assertIn("UNNEST", ctx[0]["sql"])
+         self.assertEqual([square.square for square in squares], [9, 9])
+-
+-    def test_unnest_eligible_foreign_keys(self):
+-        reporter = Reporter.objects.create()
+-        with self.assertNumQueries(1) as ctx:
+-            articles = Article.objects.bulk_create(
+-                [
+-                    Article(pub_date=date.today(), reporter=reporter),
+-                    Article(pub_date=date.today(), reporter=reporter),
+-                ]
+-            )
+-        self.assertIn("UNNEST", ctx[0]["sql"])
+-        self.assertEqual(
+-            [article.reporter for article in articles], [reporter, reporter]
+-        )
+diff --git a/tests/requirements/py3.txt b/tests/requirements/py3.txt
+index 7d5db0cc6f..1708ad2965 100644
+--- a/tests/requirements/py3.txt
++++ b/tests/requirements/py3.txt
+@@ -1,5 +1,5 @@
+ aiosmtpd >= 1.4.5
+-asgiref >= 3.9.1
++asgiref >= 3.8.1
+ argon2-cffi >= 23.1.0; sys.platform != 'win32' or python_version < '3.14'
+ bcrypt >= 4.1.1
+ black >= 25.1.0
